@@ -1,16 +1,15 @@
 # GroupBy 查询
 
-> Apache Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
-> This document describes a query
-> type in the native language. For information about when Druid SQL will use this query type, refer to the
-> [SQL documentation](sql.md#query-types).
+> Apache Druid支持两种查询语言：[Druid SQL](../querying/sql.md) 和 [原生查询](../querying/querying.md)。
+> 该文档对其中的原生查询方式进行了说明。
+> 有关在 Druid SQL 中如何使用这种查询类型的相关信息，请参考 [SQL 文档](../querying/sql.md#query-types) 中的内容。
 
-These types of Apache Druid queries take a groupBy query object and return an array of JSON objects where each object represents a
-grouping asked for by the query.
+本查询类型为在 Apache Druid 查询获取一个 GroupBy 的查询对象，并返回一个 JSON 对象数组。在返回的 JSON 数组中对象表示查询所请求的分组。
 
-> Note: If you are doing aggregations with time as your only grouping, or an ordered groupBy over a single dimension,
-> consider [Timeseries](timeseriesquery.md) and [TopN](topnquery.md) queries as well as
-> groupBy. Their performance may be better in some cases. See [Alternatives](#alternatives) below for more details.
+> 注意：如果你在分组查询的时候使用时间为唯一的分组进行聚合，或者在单维度（single dimension）上进行分组，请考虑使用  [Timeseries](../querying/timeseriesquery.md) 
+> 和 [TopN](../querying/topnquery.md) 来作为分组查询（groupBy）。
+> 这是因为在某些情况下，上面 2 种的查询方式的性能会更好。请查看  [可选方案（Alternatives）](#alternatives) 中的内容来获得更多信息。
+
 
 一个分组查询（groupBy query）对象的查询脚本如下示例：
 
@@ -447,3 +446,4 @@ Each row is positional, and has the following fields, in order:
 
 This schema is not available on the response, so it must be computed from the issued query in order to properly read
 the results.
+
