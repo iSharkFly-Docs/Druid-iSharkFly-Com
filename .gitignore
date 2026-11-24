@@ -233,3 +233,9 @@ fabric.properties
 
 # Sonarlint plugin
 .idea/sonarlint
+
+### VitePress ###
+.vitepress/node_modules/
+.vitepress/cache/
+.vitepress/dist/
+node_modules/

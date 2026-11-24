@@ -385,7 +385,7 @@ Returns audit history of rules for all datasources. default value of interval ca
 
 * `/druid/coordinator/v1/rules/history?count=<n>`
 
-Returns last <n> entries of audit history of rules for all datasources.
+Returns last `n` entries of audit history of rules for all datasources.
 
 * `/druid/coordinator/v1/rules/{dataSourceName}/history?interval=<interval>`
 
@@ -393,7 +393,7 @@ Returns audit history of rules for a specified datasource. default value of inte
 
 * `/druid/coordinator/v1/rules/{dataSourceName}/history?count=<n>`
 
-Returns last <n> entries of audit history of rules for a specified datasource.
+Returns last `n` entries of audit history of rules for a specified datasource.
 
 ##### POST
 

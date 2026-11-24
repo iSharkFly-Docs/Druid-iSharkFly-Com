@@ -159,11 +159,11 @@ For more information on loading batch data, please see [the native batch ingesti
 
 浏览器访问 [localhost:8888](http://localhost:8888) 然后点击控制台中的 `Load data`
 
-![](img-1/tutorial-batch-data-loader-01.png)
+![](../assets/tutorial-batch-data-loader-01.png)
 
 选择 `Local disk` 然后点击 `Connect data`
 
-![](img-1/tutorial-batch-data-loader-02.png)
+![](../assets/tutorial-batch-data-loader-02.png)
 
 在 `Base directory` 中输入 `quickstart/tutorial/`, 在 `File filter` 中输入 `wikiticker-2015-09-12-sampled.json.gz`。 `Base directory` 和 `File filter` 分开是因为可能需要同时从多个文件中摄取数据。
 
@@ -171,41 +171,41 @@ For more information on loading batch data, please see [the native batch ingesti
 
 数据定位后，您可以点击"Next: Parse data"来进入下一步。
 
-![](img-1/tutorial-batch-data-loader-03.png)
+![](../assets/tutorial-batch-data-loader-03.png)
 
 数据加载器将尝试自动为数据确定正确的解析器。在这种情况下，它将成功确定`json`。可以随意使用不同的解析器选项来预览Druid如何解析您的数据。
 
 `json` 选择器被选中后，点击 `Next：Parse time` 进入下一步来决定您的主时间列。
 
-![](img-1/tutorial-batch-data-loader-04.png)
+![](../assets/tutorial-batch-data-loader-04.png)
 
 Druid的体系结构需要一个主时间列（内部存储为名为__time的列）。如果您的数据中没有时间戳，请选择 `固定值（Constant Value）` 。在我们的示例中，数据加载器将确定原始数据中的时间列是唯一可用作主时间列的候选者。
 
 点击"Next:..."两次完成 `Transform` 和 `Filter` 步骤。您无需在这些步骤中输入任何内容，因为使用摄取时间变换和过滤器不在本教程范围内。
 
-![](img-1/tutorial-batch-data-loader-05.png)
+![](../assets/tutorial-batch-data-loader-05.png)
 
 在 `Configure schema` 步骤中，您可以配置将哪些维度和指标摄入到Druid中，这些正是数据在被Druid中摄取后出现的样子。 由于我们的数据集非常小，关掉rollup、确认更改。
 
 一旦对schema满意后，点击 `Next` 后进入 `Partition` 步骤，该步骤中可以调整数据如何划分为段文件的方式。
 
-![](img-1/tutorial-batch-data-loader-06.png)
+![](../assets/tutorial-batch-data-loader-06.png)
 
 在这里，您可以调整如何在Druid中将数据拆分为多个段。 由于这是一个很小的数据集，因此在此步骤中无需进行任何调整。
 
 点击完成 `Tune` 步骤，进入到 `Publish` 步。
 
-![](img-1/tutorial-batch-data-loader-07.png)
+![](../assets/tutorial-batch-data-loader-07.png)
 
 在 `Publish` 步骤中，我们可以指定Druid中的数据源名称,让我们将此数据源命名为 `Wikipedia`。最后，单击 `Next` 来查看您的摄取规范。
 
-![](img-1/tutorial-batch-data-loader-08.png)
+![](../assets/tutorial-batch-data-loader-08.png)
 
 这就是您构建的规范，为了查看更改将如何更新规范是可以随意返回之前的步骤中进行更改，同样，您也可以直接编辑规范，并在前面的步骤中看到它。
 
 对摄取规范感到满意后，请单击 `Submit`，然后将创建一个数据摄取任务。
 
-![](img-1/tutorial-batch-data-loader-09.png)
+![](../assets/tutorial-batch-data-loader-09.png)
 
 您可以进入任务视图，重点关注新创建的任务。任务视图设置为自动刷新，请等待任务成功。
 
@@ -213,13 +213,13 @@ Druid的体系结构需要一个主时间列（内部存储为名为__time的列
 
 从标题导航到 `Datasources` 视图。
 
-![](img-1/tutorial-batch-data-loader-10.png)
+![](../assets/tutorial-batch-data-loader-10.png)
 
 等待直到您的数据源（Wikipedia）出现,加载段时可能需要几秒钟。
 
 一旦看到绿色（完全可用）圆圈，就可以查询数据源。此时，您可以转到 `Query` 视图以对数据源运行SQL查询。
 
-![](img-1/tutorial-batch-data-loader-11.png)
+![](../assets/tutorial-batch-data-loader-11.png)
 
 运行 `SELECT * FROM wikipedia` 查询可以看到详细的结果。
 
@@ -295,11 +295,11 @@ Druid的安装包中在 `quickstart/tutorial/wikipedia-index.json` 文件中包�
 
 在"Tasks"页面，点击 `Submit task` 后选择 `Raw JSON task`,
 
-![](img-1/tutorial-batch-submit-task-01.png)
+![](../assets/tutorial-batch-submit-task-01.png)
 
 然后会在页面中弹出任务规范输入框，您可以在上面粘贴规范
 
-![](img-1/tutorial-batch-submit-task-02.png)
+![](../assets/tutorial-batch-submit-task-02.png)
 
 提交任务规范后，您可以按照上述相同的规范等待数据加载然后查询。
 
