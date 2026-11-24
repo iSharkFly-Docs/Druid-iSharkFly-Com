@@ -1,15 +1,5 @@
 <!-- toc -->
 
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
-<ins class="adsbygoogle"
-     style="display:block; text-align:center;"
-     data-ad-layout="in-article"
-     data-ad-format="fluid"
-     data-ad-client="ca-pub-8828078415045620"
-     data-ad-slot="7586680510"></ins>
-<script>
-     (adsbygoogle = window.adsbygoogle || []).push({});
-</script>
 
 ## 查询过滤器（Query Filters）
 
@@ -20,7 +10,7 @@ Filter是一个JSON对象，指示查询的计算中应该包含哪些数据行�
 
 **注意**
 
-过滤器通常情况下应用于维度列，但是也可以使用在聚合后的指标上，例如，参见 [filtered-aggregator](Aggregations.md#过滤聚合器) 和 [having-filter](having.md)
+过滤器通常情况下应用于维度列，但是也可以使用在聚合后的指标上，例如，参见 [filtered-aggregator](aggregations.md#过滤聚合器) 和 [having-filter](having.md)
 
 ### **选择过滤器(Selector Filter)**
 

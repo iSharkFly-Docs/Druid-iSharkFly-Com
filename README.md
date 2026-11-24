@@ -1,7 +1,16 @@
 # Apache Druid 中文文档项目
 欢迎来到 Druid 中文文档项目。
 
-本项目文档使用 docsify 工具进行编译，编译渲染部署后的版本请访问页面：[https://druid.ossez.com/](https://druid.ossez.com/)。
+本项目文档使用 [VitePress](https://vitepress.dev/) 进行编译，并通过 Cloudflare Workers 部署，编译渲染部署后的版本请访问页面：[https://druid.isharkfly.com/](https://druid.isharkfly.com/)。
+
+本地预览（文档工具链安装在 `.vitepress/node_modules`，与 Jenkins 构建一致）：
+
+```bash
+npm install --prefix .vitepress --no-save --no-package-lock vitepress@1.6.3 vue@3.5.13
+node .vitepress/node_modules/vitepress/bin/vitepress.js dev .
+```
+
+左侧目录在 `.vitepress/sidebar.mts` 中维护。
 
 ---
 
@@ -65,8 +74,10 @@ Druid 为点击流、APM、供应链、网络监测、市场营销以及其他�
 Druid 可部署在 AWS/GCP/Azure, 混合云, Kubernetes, 以及裸机上，针对中文环境阿里的云计算平台也提供了无缝集成。
 无论在云上还是本地，Druid 都可以轻松部署在基于 *NIX 环境的任何商用硬件上。部署 Druid 是非常简单的，包括集群的扩容或者下线都也同样很简单。
 
-!> 本 Druid 技术文档结合了很多前期翻译和贡献者的内容，并且根据在实际使用遇到的问题总结，同时参考了官方的文档更新。
+::: warning
+本 Druid 技术文档结合了很多前期翻译和贡献者的内容，并且根据在实际使用遇到的问题总结，同时参考了官方的文档更新。
 目前托管在 [Github](https://github.com/cwiki-us-docs/) 上，欢迎更多的 Druid 使用者以及爱好者加入翻译行列，您可以 Fork 仓库后创建 PR。
 联系我们的方式，请参考导航栏中的联系我们，同时编译渲染部署后的版本请访问页面：[https://druid.ossez.com/](https://druid.ossez.com/)。
+:::
 
-[联系我们](CONTACT.md ':include')
+<!--@include: ./CONTACT.md-->

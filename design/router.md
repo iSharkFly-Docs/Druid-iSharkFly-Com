@@ -1,15 +1,5 @@
 <!-- toc -->
 
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
-<ins class="adsbygoogle"
-     style="display:block; text-align:center;"
-     data-ad-layout="in-article"
-     data-ad-format="fluid"
-     data-ad-client="ca-pub-8828078415045620"
-     data-ad-slot="7586680510"></ins>
-<script>
-     (adsbygoogle = window.adsbygoogle || []).push({});
-</script>
 
 ### Router
 
@@ -24,11 +14,11 @@ Apache Druid Router用于将查询路由到不同的Broker。默认情况下，B
 
 ### 配置
 
-对于Apache Druid Router的配置，请参见 [Router 配置](../Configuration/configuration.md#Router)
+对于Apache Druid Router的配置，请参见 [Router 配置](../configuration/human-readable-byte.md#Router)
 
 ### HTTP
 
-对于Router的API列表，请参见 [Router API](../operations/api.md#Router)
+对于Router的API列表，请参见 [Router API](../operations/api-reference.md#Router)
 
 ### 运行
 

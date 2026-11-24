@@ -1,37 +1,169 @@
-<!-- toc -->
+# 从本地文件中加载数据
+本指南演示了如何使用 Druid 的原生批量数据导入特性从本地文件中加载数据到 Apache Druid 中。
 
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
-<ins class="adsbygoogle"
-     style="display:block; text-align:center;"
-     data-ad-layout="in-article"
-     data-ad-format="fluid"
-     data-ad-client="ca-pub-8828078415045620"
-     data-ad-slot="7586680510"></ins>
-<script>
-     (adsbygoogle = window.adsbygoogle || []).push({});
-</script>
+要想将数据导入到 Druid 中，你需要提交一个 *数据导入任务（ingestion task）* 规范到 Druid Overlord 进程中。
+你可以手写这个规范，也可以通过使用 Druid 控制台提供的 _数据加载器（data loader）_ 来完成。
 
-## 加载本地文件
+[快速指南](../tutorials/index.md) 页面向你展示了如何使用数据加载器（data loader）来构建一个数据导入的规范。
 
-本教程演示了如何使用Apache Druid的本地批量数据摄取来执行批文件加载。
+在生产环境中，你可能需要你的数据加载器能够自动工作完成数据的导入。
+本页面中的指南先会向你展示如何通过 Druid 的控制台向 Druid 提交一个数据加载规范，然后再对这个数据加载规范设置自动化处理——从命令行和一个脚本中进行加载数据。
 
-在本教程中，我们假设您已经按照[快速入门](../GettingStarted/chapter-1.md)中的规范下载了Druid，并使用`micro-quickstart`单机配置使其在本地计算机上运行。您不需要加载任何数据。
 
-Druid的数据加载是通过向Overlord服务提交*摄取任务规范*来启动。对于本教程，我们将加载Wikipedia页面示例编辑数据。
+## 加载一个规范（使用控制台）
 
-*数据摄取任务规范*可以手动编写，也可以通过Druid控制台里内置的数据加载器编写。数据加载器可以通过采样摄入的数据并配置各种摄入参数来帮助您生成*摄取任务规范*。数据加载器当前仅支持本地批处理提取（将来的版本中将提供对流的支持，包括存储在Apache Kafka和AWS Kinesis中的数据）。目前只能通过手动书写摄入规范来进行流式摄入。
+在 Druid 的安装包中包含了一个原生批量导入（native batch ingestion）任务的规范，这个规范位于 `quickstart/tutorial/wikipedia-index.json` 文件中。
+为了方便我们将这个任务规范在这里展示出来，这个任务规范配置从 `quickstart/tutorial/wikiticker-2015-09-12-sampled.json.gz` 读取输入文件。
 
-我们提供了2015年9月12日起对Wikipedia进行编辑的示例，以帮助您入门。
+```json
+{
+  "type" : "index_parallel",
+  "spec" : {
+    "dataSchema" : {
+      "dataSource" : "wikipedia",
+      "dimensionsSpec" : {
+        "dimensions" : [
+          "channel",
+          "cityName",
+          "comment",
+          "countryIsoCode",
+          "countryName",
+          "isAnonymous",
+          "isMinor",
+          "isNew",
+          "isRobot",
+          "isUnpatrolled",
+          "metroCode",
+          "namespace",
+          "page",
+          "regionIsoCode",
+          "regionName",
+          "user",
+          { "name": "added", "type": "long" },
+          { "name": "deleted", "type": "long" },
+          { "name": "delta", "type": "long" }
+        ]
+      },
+      "timestampSpec": {
+        "column": "time",
+        "format": "iso"
+      },
+      "metricsSpec" : [],
+      "granularitySpec" : {
+        "type" : "uniform",
+        "segmentGranularity" : "day",
+        "queryGranularity" : "none",
+        "intervals" : ["2015-09-12/2015-09-13"],
+        "rollup" : false
+      }
+    },
+    "ioConfig" : {
+      "type" : "index_parallel",
+      "inputSource" : {
+        "type" : "local",
+        "baseDir" : "quickstart/tutorial/",
+        "filter" : "wikiticker-2015-09-12-sampled.json.gz"
+      },
+      "inputFormat" :  {
+        "type": "json"
+      },
+      "appendToExisting" : false
+    },
+    "tuningConfig" : {
+      "type" : "index_parallel",
+      "maxRowsPerSegment" : 5000000,
+      "maxRowsInMemory" : 25000
+    }
+  }
+}
+```
+
+这个任务规范完成载入后将会创建一个名为 "wikipedia" 的数据源
+
+在 Ingestion 视图中，单击 Tasks 任务后面的 ... 号，然后选择 `Submit JSON task`。
+
+![Tasks view add task](../assets/tutorial-batch-submit-task-01.png "Tasks view add task")
+
+这个将会显示一个配置提交窗口，你可以在这个窗口中将上面的规范张贴进来。
+
+![Query view](../assets/tutorial-batch-submit-task-02.png "Query view")
+
+当上面的规范被提交后，请等待一些时间来让数据被载入，当完成数据载入后你就可以对载入的数据进行查询了。
+
+
+## Loading data with a spec (via command line)
+
+For convenience, the Druid package includes a batch ingestion helper script at `bin/post-index-task`.
+
+This script will POST an ingestion task to the Druid Overlord and poll Druid until the data is available for querying.
+
+Run the following command from Druid package root:
+
+```bash
+bin/post-index-task --file quickstart/tutorial/wikipedia-index.json --url http://localhost:8081
+```
+
+You should see output like the following:
+
+```bash
+Beginning indexing data for wikipedia
+Task started: index_wikipedia_2018-07-27T06:37:44.323Z
+Task log:     http://localhost:8081/druid/indexer/v1/task/index_wikipedia_2018-07-27T06:37:44.323Z/log
+Task status:  http://localhost:8081/druid/indexer/v1/task/index_wikipedia_2018-07-27T06:37:44.323Z/status
+Task index_wikipedia_2018-07-27T06:37:44.323Z still running...
+Task index_wikipedia_2018-07-27T06:37:44.323Z still running...
+Task finished with status: SUCCESS
+Completed indexing data for wikipedia. Now loading indexed data onto the cluster...
+wikipedia loading complete! You may now query your data
+```
+
+Once the spec is submitted, you can follow the same instructions as above to wait for the data to load and then query it.
+
+
+## Loading data without the script
+
+Let's briefly discuss how we would've submitted the ingestion task without using the script. You do not need to run these commands.
+
+To submit the task, POST it to Druid in a new terminal window from the apache-druid-{{DRUIDVERSION}} directory:
+
+```bash
+curl -X 'POST' -H 'Content-Type:application/json' -d @quickstart/tutorial/wikipedia-index.json http://localhost:8081/druid/indexer/v1/task
+```
+
+Which will print the ID of the task if the submission was successful:
+
+```bash
+{"task":"index_wikipedia_2018-06-09T21:30:32.802Z"}
+```
+
+You can monitor the status of this task from the console as outlined above.
+
+
+## Querying your data
+
+Once the data is loaded, please follow the [query tutorial](../tutorials/tutorial-query.md) to run some example queries on the newly loaded data.
+
+
+## Cleanup
+
+If you wish to go through any of the other ingestion tutorials, you will need to shut down the cluster and reset the cluster state by removing the contents of the `var` directory under the druid package, as the other tutorials will write to the same "wikipedia" datasource.
+
+
+## Further reading
+
+For more information on loading batch data, please see [the native batch ingestion documentation](../ingestion/native-batch.md).
+
+
 
 ### 使用Data Loader来加载数据
 
 浏览器访问 [localhost:8888](http://localhost:8888) 然后点击控制台中的 `Load data`
 
-![](img-1/tutorial-batch-data-loader-01.png)
+![](../assets/tutorial-batch-data-loader-01.png)
 
 选择 `Local disk` 然后点击 `Connect data`
 
-![](img-1/tutorial-batch-data-loader-02.png)
+![](../assets/tutorial-batch-data-loader-02.png)
 
 在 `Base directory` 中输入 `quickstart/tutorial/`, 在 `File filter` 中输入 `wikiticker-2015-09-12-sampled.json.gz`。 `Base directory` 和 `File filter` 分开是因为可能需要同时从多个文件中摄取数据。
 
@@ -39,41 +171,41 @@ Druid的数据加载是通过向Overlord服务提交*摄取任务规范*来启�
 
 数据定位后，您可以点击"Next: Parse data"来进入下一步。
 
-![](img-1/tutorial-batch-data-loader-03.png)
+![](../assets/tutorial-batch-data-loader-03.png)
 
 数据加载器将尝试自动为数据确定正确的解析器。在这种情况下，它将成功确定`json`。可以随意使用不同的解析器选项来预览Druid如何解析您的数据。
 
 `json` 选择器被选中后，点击 `Next：Parse time` 进入下一步来决定您的主时间列。
 
-![](img-1/tutorial-batch-data-loader-04.png)
+![](../assets/tutorial-batch-data-loader-04.png)
 
 Druid的体系结构需要一个主时间列（内部存储为名为__time的列）。如果您的数据中没有时间戳，请选择 `固定值（Constant Value）` 。在我们的示例中，数据加载器将确定原始数据中的时间列是唯一可用作主时间列的候选者。
 
 点击"Next:..."两次完成 `Transform` 和 `Filter` 步骤。您无需在这些步骤中输入任何内容，因为使用摄取时间变换和过滤器不在本教程范围内。
 
-![](img-1/tutorial-batch-data-loader-05.png)
+![](../assets/tutorial-batch-data-loader-05.png)
 
 在 `Configure schema` 步骤中，您可以配置将哪些维度和指标摄入到Druid中，这些正是数据在被Druid中摄取后出现的样子。 由于我们的数据集非常小，关掉rollup、确认更改。
 
 一旦对schema满意后，点击 `Next` 后进入 `Partition` 步骤，该步骤中可以调整数据如何划分为段文件的方式。
 
-![](img-1/tutorial-batch-data-loader-06.png)
+![](../assets/tutorial-batch-data-loader-06.png)
 
 在这里，您可以调整如何在Druid中将数据拆分为多个段。 由于这是一个很小的数据集，因此在此步骤中无需进行任何调整。
 
 点击完成 `Tune` 步骤，进入到 `Publish` 步。
 
-![](img-1/tutorial-batch-data-loader-07.png)
+![](../assets/tutorial-batch-data-loader-07.png)
 
 在 `Publish` 步骤中，我们可以指定Druid中的数据源名称,让我们将此数据源命名为 `Wikipedia`。最后，单击 `Next` 来查看您的摄取规范。
 
-![](img-1/tutorial-batch-data-loader-08.png)
+![](../assets/tutorial-batch-data-loader-08.png)
 
 这就是您构建的规范，为了查看更改将如何更新规范是可以随意返回之前的步骤中进行更改，同样，您也可以直接编辑规范，并在前面的步骤中看到它。
 
 对摄取规范感到满意后，请单击 `Submit`，然后将创建一个数据摄取任务。
 
-![](img-1/tutorial-batch-data-loader-09.png)
+![](../assets/tutorial-batch-data-loader-09.png)
 
 您可以进入任务视图，重点关注新创建的任务。任务视图设置为自动刷新，请等待任务成功。
 
@@ -81,13 +213,13 @@ Druid的体系结构需要一个主时间列（内部存储为名为__time的列
 
 从标题导航到 `Datasources` 视图。
 
-![](img-1/tutorial-batch-data-loader-10.png)
+![](../assets/tutorial-batch-data-loader-10.png)
 
 等待直到您的数据源（Wikipedia）出现,加载段时可能需要几秒钟。
 
 一旦看到绿色（完全可用）圆圈，就可以查询数据源。此时，您可以转到 `Query` 视图以对数据源运行SQL查询。
 
-![](img-1/tutorial-batch-data-loader-11.png)
+![](../assets/tutorial-batch-data-loader-11.png)
 
 运行 `SELECT * FROM wikipedia` 查询可以看到详细的结果。
 
@@ -163,11 +295,11 @@ Druid的安装包中在 `quickstart/tutorial/wikipedia-index.json` 文件中包�
 
 在"Tasks"页面，点击 `Submit task` 后选择 `Raw JSON task`,
 
-![](img-1/tutorial-batch-submit-task-01.png)
+![](../assets/tutorial-batch-submit-task-01.png)
 
 然后会在页面中弹出任务规范输入框，您可以在上面粘贴规范
 
-![](img-1/tutorial-batch-submit-task-02.png)
+![](../assets/tutorial-batch-submit-task-02.png)
 
 提交任务规范后，您可以按照上述相同的规范等待数据加载然后查询。
 
@@ -222,4 +354,4 @@ curl -X 'POST' -H 'Content-Type:application/json' -d @quickstart/tutorial/wikipe
 
 ### 更多信息
 
-更多关于加载批数据的信息可以查看[原生批摄取文档](../DataIngestion/native.md)
+更多关于加载批数据的信息可以查看[原生批摄取文档](../ingestion/native.md)

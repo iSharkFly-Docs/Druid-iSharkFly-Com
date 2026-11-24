@@ -36,7 +36,7 @@ z = (p1 - p2) / S.E.  (assuming null hypothesis is true)
 Please see below for p1 and p2.
 Please note S.E. stands for standard error where
 
-S.E. = sqrt{ p1 * ( 1 - p1 )/n1 + p2 * (1 - p2)/n2) }
+`S.E. = sqrt{ p1 * ( 1 - p1 )/n1 + p2 * (1 - p2)/n2) }`
 
 (p1 – p2) is the observed difference between two sample proportions.
 

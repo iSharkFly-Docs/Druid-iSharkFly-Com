@@ -1,0 +1,18 @@
+/* Apache Druid 品牌色 */
+:root {
+  --vp-c-brand-1: #2c87c7;
+  --vp-c-brand-2: #2478b3;
+  --vp-c-brand-3: #1d669a;
+  --vp-c-brand-soft: rgba(44, 135, 199, 0.14);
+}
+
+.dark {
+  --vp-c-brand-1: #5aa9e0;
+  --vp-c-brand-2: #429bd9;
+  --vp-c-brand-3: #2c87c7;
+  --vp-c-brand-soft: rgba(90, 169, 224, 0.16);
+}
+
+.vp-doc img {
+  display: inline-block;
+}
