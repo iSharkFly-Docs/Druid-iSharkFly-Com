@@ -1,7 +1,6 @@
 ---
-title: "Configure Druid for mixed workloads"
-sidebar_label: "Mixed workloads"
-untranslated: true
+title: "为混合负载配置 Druid"
+sidebar_label: "混合负载"
 ---
 
 <!--
@@ -23,68 +22,68 @@ untranslated: true
   ~ under the License.
   -->
 
-# Configure Druid for mixed workloads
+# 为混合负载配置 Druid
 
-If you frequently run concurrent, heterogeneous workloads on your Apache&circledR; Druid cluster, configure Druid to properly allocate cluster resources to optimize your overall query performance.
+如果经常在 Apache&circledR; Druid 集群上并发运行异构负载，请配置 Druid 合理分配集群资源，以优化整体查询性能。
 
-Each Druid query consumes a certain amount of cluster resources, such as processing threads, memory buffers for intermediate query results, and HTTP threads for communicating between Brokers and data servers.
-"Heavy" queries that return large results are more resource-intensive than short-running, "light" queries.
-You typically do not want these long resource-intensive queries to throttle the performance of short interactive queries.
-For example, if you run both sets of queries in the same Druid cluster, heavy queries may employ all available HTTP threads.
-This situation slows down subsequent queries—heavy and light—and may trigger timeout errors for those queries.
-With proper resource isolation, you can execute long-running, low priority queries without interfering with short-running, high priority queries.
+每个 Druid 查询都会消耗一定的集群资源，例如处理线程、用于存放中间查询结果的内存缓冲区，以及 Broker 与数据服务器之间通信所用的 HTTP 线程。
+返回大量结果的“重型”查询比运行时间短的“轻型”查询更消耗资源。
+通常你不希望这些耗时长、资源密集的查询拖累短时交互式查询的性能。
+例如，如果在同一个 Druid 集群中同时运行这两类查询，重型查询可能会占用所有可用的 HTTP 线程。
+这会拖慢后续的查询（无论重型还是轻型），并可能导致这些查询出现超时错误。
+通过适当的资源隔离，可以在执行长时间运行的低优先级查询的同时，不影响短时运行的高优先级查询。
 
-Druid provides the following strategies to isolate resources and improve query concurrency:
-- **Query laning** where you set a limit on the maximum number of long-running queries executed on each Broker. 
-- **Service tiering** which defines separate groups of Historicals and Brokers to receive different query assignments based on query priority.
+Druid 提供以下策略来隔离资源并提升查询并发能力：
+- **查询分道（laning）**：限制每个 Broker 上执行的长时间运行查询的最大数量。
+- **服务分层（service tiering）**：定义不同的 Historical 和 Broker 组，根据查询优先级接收不同的查询分配。
 
-You can profile Druid queries using normal performance profiling techniques such as Druid query metrics analysis, thread dumps of JVM, or flame graphs to identify what resources are affected by mixed workloads.
-The largest bottleneck will likely be in the Broker HTTP threads.
-Mitigate resource contention of the Broker HTTP threads with query laning.
-However, mixed workloads also affect other resources, including processing threads and merge buffers.
-To reduce the burden on these resources, apply both service tiering and query laning.
+可以使用常规的性能分析手段（例如 Druid 查询指标分析、JVM 线程转储或火焰图）对 Druid 查询进行分析，找出哪些资源受到了混合负载的影响。
+最大的瓶颈很可能出现在 Broker 的 HTTP 线程上。
+可以通过查询分道来缓解 Broker HTTP 线程的资源争用。
+不过，混合负载也会影响其他资源，包括处理线程和合并缓冲区。
+为了减轻这些资源的负担，请同时应用服务分层和查询分道。
 
 
-## Query laning
+## 查询分道 {#query-laning}
 
-When you need to run many concurrent queries having heterogeneous workloads, start with query laning to optimize your query performance.
-Query laning restricts resource usage for less urgent queries to ensure dedicated resources for high priority queries.
+当需要运行大量具有异构负载的并发查询时，可以先从查询分道入手来优化查询性能。
+查询分道会限制不太紧急的查询的资源使用，从而确保为高优先级查询保留专用资源。
 
-Query lanes are analogous to carpool and normal lanes on the freeway. With query laning, Druid sets apart prioritized lanes from other general lanes.
-Druid restricts low priority queries to the general lanes and allows high priority queries to run wherever possible, whether in a VIP or general lane.
+查询 lane 类似于高速公路上的拼车道和普通车道。借助查询分道，Druid 会将优先 lane 与其他普通 lane 区分开来。
+Druid 将低优先级查询限制在普通 lane 中，并允许高优先级查询尽可能在任何地方运行，无论是在 VIP lane 还是普通 lane 中。
 
-In Druid, query lanes reserve resources for Broker HTTP threads. Each Druid query requires one Broker thread. The number of threads on a Broker is defined by the `druid.server.http.numThreads` parameter. Broker threads may be occupied by tasks other than queries, such as health checks. You can use query laning to limit the number of HTTP threads designated for resource-intensive queries, leaving other threads available for short-running queries and other tasks.
+在 Druid 中，查询 lane 为 Broker 的 HTTP 线程预留资源。每个 Druid 查询都需要一个 Broker 线程。Broker 上的线程数由 `druid.server.http.numThreads` 参数定义。Broker 线程也可能被查询以外的任务占用，例如健康检查。可以使用查询分道来限制分配给资源密集型查询的 HTTP 线程数，从而为短时查询和其他任务留出可用线程。
 
-### General properties
+### 通用属性 {#general-properties}
 
-Set the following query laning properties in the `broker/runtime.properties` file.
+在 `broker/runtime.properties` 文件中设置以下查询分道属性。
 
-* `druid.query.scheduler.laning.strategy` – The strategy used to assign queries to lanes.
-You can use the built-in [“high/low” laning strategy](../configuration/index.md#highlow-laning-strategy), or [define your own laning strategy manually](../configuration/index.md#manual-laning-strategy).
-* `druid.query.scheduler.numThreads` – The total number of queries that can be served per Broker. We recommend setting this value to 1-2 less than `druid.server.http.numThreads`.
+* `druid.query.scheduler.laning.strategy` – 用于将查询分配到 lane 的策略。
+可以使用内置的[“high/low”分道策略](../configuration/index.md#highlow-laning-strategy)，也可以[手动定义自己的分道策略](../configuration/index.md#manual-laning-strategy)。
+* `druid.query.scheduler.numThreads` – 每个 Broker 可以处理的查询总数。建议将该值设置为比 `druid.server.http.numThreads` 小 1 到 2。
 
-The query scheduler by default does not limit the number of queries that a Broker can serve. Setting this property to a bounded number limits the thread count. If the allocated threads are all occupied, any incoming query, including interactive queries, will be queued on the broker and will timeout after the request stays in the queue for more than the configured timeout. This configured timeout is equal to `MIN(Integer.MAX_VALUE, druid.server.http.maxQueryTimeout)`. If the value of `druid.server.http.maxQueryTimeout` is negative, the request is queued forever. 
+默认情况下，查询调度器不限制 Broker 可以处理的查询数量。将该属性设置为有限的数值会限制线程数。如果分配的线程都已被占用，任何新进入的查询（包括交互式查询）都会在 Broker 上排队，并在请求排队时间超过所配置的超时时间后超时。所配置的超时时间等于 `MIN(Integer.MAX_VALUE, druid.server.http.maxQueryTimeout)`。如果 `druid.server.http.maxQueryTimeout` 的值为负数，请求会一直排队。 
 
-### Lane-specific properties
+### 特定 lane 的属性 {#lane-specific-properties}
 
-If you use the __high/low laning strategy__, set the following:
+如果使用 **high/low 分道策略**，请设置以下属性：
 
-* `druid.query.scheduler.laning.maxLowPercent` – The maximum percent of query threads to handle low priority queries. The remaining query threads are dedicated to high priority queries.
+* `druid.query.scheduler.laning.maxLowPercent` – 用于处理低优先级查询的查询线程的最大百分比。其余查询线程专用于高优先级查询。
 
-Consider also defining a [prioritization strategy](../configuration/index.md#prioritization-strategies) for the Broker to label queries as high or low priority. Otherwise, manually set the priority for incoming queries on the [query context](../querying/query-context-reference.md).
+还可以考虑为 Broker 定义一个[优先级策略](../configuration/index.md#prioritization-strategies)，将查询标记为高优先级或低优先级。否则，请在[查询上下文](../querying/query-context-reference.md)中为新进入的查询手动设置优先级。
 
-If you use a __manual laning strategy__, set the following:
+如果使用 **手动分道策略**，请设置以下属性：
 
-* `druid.query.scheduler.laning.lanes.{name}` – The limit for how many queries can run in the `name` lane. Define as many named lanes as needed.
-* `druid.query.scheduler.laning.isLimitPercent` – Whether to treat the lane limit as an exact number or a percent of the minimum of `druid.server.http.numThreads` or `druid.query.scheduler.numThreads`.
+* `druid.query.scheduler.laning.lanes.{name}` – `name` lane 中可同时运行的查询数量上限。可以根据需要定义任意多个命名 lane。
+* `druid.query.scheduler.laning.isLimitPercent` – 将 lane 上限视为确切数值，还是视为 `druid.server.http.numThreads` 与 `druid.query.scheduler.numThreads` 两者中较小值的百分比。
 
-With manual laning, incoming queries can be labeled with the desired lane in the `lane` parameter of the [query context](../querying/query-context-reference.md).
+使用手动分道时，可以在[查询上下文](../querying/query-context-reference.md)的 `lane` 参数中为新进入的查询标记所需的 lane。
 
-See [Query prioritization and laning](../configuration/index.md#query-prioritization-and-laning) for additional details on query laning configuration.
+有关查询分道配置的更多详细信息，请参阅[查询优先级与分道](../configuration/index.md#query-prioritization-and-laning)。
 
-### Example
+### 示例 {#example}
 
-Example config for query laning with the high/low laning strategy:
+使用 high/low 分道策略进行查询分道的配置示例：
 
 ```
 # Laning strategy
@@ -97,39 +96,39 @@ druid.query.scheduler.numThreads=40
 ```
 
 
-## Service tiering
+## 服务分层 {#service-tiering}
 
-In service tiering, you define separate groups of Historicals and Brokers to manage queries based on the segments and resource requirements of the query.
-You can limit the resources that are set aside for certain types of queries.
-Many heavy queries involving complex subqueries or large result sets can hog resources away from high priority, interactive queries.
-Minimize the impact of these heavy queries by limiting them to a separate Broker tier.
-When all Brokers set aside for heavy queries are occupied, subsequent heavy queries must wait until the designated resources become available.
-A prolonged wait results in the later queries failing with a timeout error.
+在服务分层中，可以定义不同的 Historical 和 Broker 组，根据查询所涉及的段和资源需求来管理查询。
+可以限制为某些类型的查询预留的资源。
+大量涉及复杂子查询或大结果集的重型查询可能会抢占高优先级交互式查询的资源。
+将这些重型查询限制在单独的 Broker tier 中，可以将其影响降到最低。
+当为重型查询预留的所有 Broker 都被占用时，后续的重型查询必须等待，直到指定的资源可用。
+等待时间过长会导致后来的查询因超时错误而失败。
 
-Note that you can separate Historical processes into tiers without having separate Broker tiers.
-Historical-only tiering is not sufficient to meet the demands of mixed workloads on a Druid cluster.
-However, it is useful when you query certain segments more frequently than others, such as often analyzing the most recent data.
-Historical tiering assigns data from specific time intervals to specific tiers in order to support higher concurrency on hot data. 
+注意，可以在不划分 Broker tier 的情况下将 Historical 进程划分为多个 tier。
+仅对 Historical 分层不足以满足 Druid 集群上混合负载的需求。
+不过，当某些段的查询频率明显高于其他段时（例如经常分析最新的数据），这种方式就很有用。
+Historical 分层会将特定时间间隔的数据分配到特定的 tier，从而支持对热数据进行更高并发的查询。 
 
-The examples below demonstrate two tiers—hot and cold—for both the Historicals and Brokers. The Brokers will serve short-running, light queries before long-running, heavy queries. Light queries will be routed to the hot tiers, and heavy queries will be routed to the cold tiers.
+下面的示例为 Historical 和 Broker 都演示了两个 tier：hot 和 cold。Broker 会优先处理短时的轻型查询，再处理长时间运行的重型查询。轻型查询会被路由到 hot tier，重型查询会被路由到 cold tier。
 
-### Historical tiering
+### Historical 分层 {#historical-tiering}
 
-This section describes how to configure segment loading and how to assign Historical services into tiers.
+本节介绍如何配置段加载，以及如何将 Historical 服务分配到 tier 中。
 
-#### Configure segment loading
+#### 配置段加载 {#configure-segment-loading}
 
-The Coordinator service assigns segments to different tiers of Historicals using load rules.
-Define a [load rule](rule-configuration.md#load-rules) to indicate how segment replicas should be assigned to different Historical tiers. For example, you may store segments of more recent data on more powerful hardware for better performance.
+Coordinator 服务使用加载规则将段分配到不同 tier 的 Historical 上。
+定义[加载规则](rule-configuration.md#load-rules)来指明段副本应如何分配到不同的 Historical tier。例如，可以将较新数据的段存放在性能更强的硬件上，以获得更好的性能。
 
-There are several types of load rules: forever, interval, and period. Select the load rule that matches your use case for each Historical, whether you want all segments to be loaded, segments within a certain time interval, or segments within a certain time period.
-Interval and period load rules must be accompanied by corresponding [drop rules](rule-configuration.md#drop-rules).
+加载规则有几种类型：forever、interval 和 period。根据你的使用场景为每个 Historical 选择匹配的加载规则：是加载所有段、加载某个时间间隔内的段，还是加载某个时间段内的段。
+interval 和 period 加载规则必须配合相应的[删除规则](rule-configuration.md#drop-rules)使用。
 
-In the load rule, define tiers in the `tieredReplicants` property. Provide descriptive names for your tiers, and specify how many replicas each tier should have. You can designate a higher number of replicas for the hot tier to increase the concurrency for processing queries.
+在加载规则中，通过 `tieredReplicants` 属性定义 tier。为 tier 取一个描述性的名称，并指定每个 tier 应有的副本数。可以为 hot tier 指定更多的副本，以提高查询处理的并发能力。
 
-The following example shows a period load rule with two Historical tiers, named “hot” and “\_default\_tier”.
-For the most recent month of data, Druid loads three replicas in the hot tier and one replica in the default cold tier.
-Incoming queries that rely on this month of data can use the single replica in the cold Historical tier or any of the three replicas in the hot Historical tier.
+以下示例展示了一条 period 加载规则，其中包含两个 Historical tier，分别名为“hot”和“\_default\_tier”。
+对于最近一个月的数据，Druid 会在 hot tier 中加载三个副本，在默认的 cold tier 中加载一个副本。
+依赖这个月数据的查询可以使用 cold Historical tier 中的那个副本，也可以使用 hot Historical tier 中三个副本中的任意一个。
 
 ```
 {
@@ -143,94 +142,94 @@ Incoming queries that rely on this month of data can use the single replica in t
 }
 ```
 
-See [Load rules](rule-configuration.md#load-rules) for more information on segment load rules. Visit [Tutorial: Configuring data retention](../tutorials/tutorial-retention.md) for an example of setting retention rules from the Druid web console.
+有关段加载规则的更多信息，请参阅[加载规则](rule-configuration.md#load-rules)。关于在 Druid Web 控制台中设置保留规则的示例，请参阅[教程：配置数据保留](../tutorials/tutorial-retention.md)。
 
-#### Assign Historicals to tiers
+#### 将 Historical 分配到 tier {#assign-historicals-to-tiers}
 
-To assign a Historical to a tier, add a label for the tier name and set the priority value in the  `historical/runtime.properties` for the Historical.
+要将 Historical 分配到某个 tier，请在该 Historical 的 `historical/runtime.properties` 中添加 tier 名称标签并设置优先级值。
 
-Example Historical in the hot tier:
+hot tier 中的 Historical 示例：
 
 ```
 druid.server.tier=hot
 druid.server.priority=1
 ```
 
-Example Historical in the cold tier:
+cold tier 中的 Historical 示例：
 
 ```
 druid.server.tier=_default_tier
 druid.server.priority=0
 ```
 
-See [Historical general configuration](../configuration/index.md#historical-general-configuration) for more details on these properties.
+有关这些属性的更多详细信息，请参阅 [Historical 通用配置](../configuration/index.md#historical-general-configuration)。
 
-### Broker tiering
+### Broker 分层 {#broker-tiering}
 
-You must set up Historical tiering before you can use Broker tiering.
-To set up Broker tiering, assign Brokers to tiers, and configure query routing by the Router.
+必须先设置好 Historical 分层，才能使用 Broker 分层。
+要设置 Broker 分层，请将 Broker 分配到 tier，并配置由 Router 进行的查询路由。
 
-#### Assign Brokers to tiers
+#### 将 Broker 分配到 tier {#assign-brokers-to-tiers}
 
-For each of the Brokers, define the Broker group in the `broker/runtime.properties` files.
+对于每个 Broker，在 `broker/runtime.properties` 文件中定义其所属的 Broker 组。
 
-Example config for a Broker in the hot tier:
+hot tier 中 Broker 的配置示例：
 ```
 druid.service=druid:broker-hot
 ```
 
-Example config for a Broker in the cold tier:
+cold tier 中 Broker 的配置示例：
 ```
 druid.service=druid:broker-cold
 ```
 
-Also in the `broker/runtime.properties` files, instruct the Broker to select Historicals by priority so that the Broker will select Historicals in the hot tier before Historicals in the cold tier.
+同样在 `broker/runtime.properties` 文件中，指示 Broker 按优先级选择 Historical，使 Broker 优先选择 hot tier 中的 Historical，然后才是 cold tier 中的 Historical。
 
-Example Broker config to prioritize hot tier Historicals:
+优先选择 hot tier Historical 的 Broker 配置示例：
 ```
 druid.broker.select.tier=highestPriority
 ```
 
-See [Broker configuration](../configuration/index.md#broker-process-configs) for more details on these properties.
+有关这些属性的更多详细信息，请参阅 [Broker 配置](../configuration/index.md#broker-process-configs)。
 
-#### Restrict Broker visibility to specific tiers
+#### 限制 Broker 只能看到特定 tier {#restrict-broker-visibility-to-specific-tiers}
 
-By default, a Broker watches all Historical tiers for segment availability. Use `druid.broker.segment.watchedTiers` to restrict a Broker to only see segments on specific tiers. This provides strict query isolation - segments on unwatched tiers are invisible to the Broker and cannot be queried by it.
+默认情况下，Broker 会监视所有 Historical tier 上的段可用性。使用 `druid.broker.segment.watchedTiers` 可以限制 Broker 只看到特定 tier 上的段。这提供了严格的查询隔离：未被监视的 tier 上的段对该 Broker 不可见，也无法通过它查询。
 
-Example config for a Broker that only queries Historicals in a tier named "hot":
+只查询名为“hot”的 tier 中 Historical 的 Broker 配置示例：
 ```
 druid.broker.segment.watchedTiers=["hot"]
 ```
 
-Example config for a Broker that queries multiple tiers:
+查询多个 tier 的 Broker 配置示例：
 ```
 druid.broker.segment.watchedTiers=["hot","_default_tier"]
 ```
 
-Note the difference between `druid.broker.select.tier` and `druid.broker.segment.watchedTiers`:
-- `druid.broker.select.tier` controls **preference** among visible tiers (which tier to query first)
-- `druid.broker.segment.watchedTiers` controls **visibility** (which tiers the Broker can see at all)
+注意 `druid.broker.select.tier` 与 `druid.broker.segment.watchedTiers` 之间的区别：
+- `druid.broker.select.tier` 控制在可见 tier 之间的**偏好**（优先查询哪个 tier）
+- `druid.broker.segment.watchedTiers` 控制**可见性**（Broker 究竟能看到哪些 tier）
 
-If a segment does not exist on the tiers watched by a Broker, it will not be aware of that segment and queries for that data will return partial or no results.
+如果某个段不存在于 Broker 所监视的 tier 上，Broker 就不会感知到该段，针对这些数据的查询将只返回部分结果或不返回结果。
 
-#### Configure query routing
+#### 配置查询路由 {#configure-query-routing}
 
-Direct the Router to route queries appropriately by setting the default Broker tier and the map of Historical tier to Broker tier in the `router/runtime.properties` file.
+在 `router/runtime.properties` 文件中设置默认的 Broker tier 以及 Historical tier 到 Broker tier 的映射，让 Router 正确地路由查询。
 
-Example Router config to map hot/cold tier Brokers to hot/cold tier Historicals, respectively:
+将 hot/cold tier 的 Broker 分别映射到 hot/cold tier 的 Historical 的 Router 配置示例：
 
 ```
 druid.router.defaultBrokerServiceName=druid:broker-cold
 druid.router.tierToBrokerMap={"hot":"druid:broker-hot","_default_tier":"druid:broker-cold"}
 ```
 
-If you plan to run Druid SQL queries, also [enable routing of SQL queries](../design/router.md#routing-of-sql-queries-using-strategies) by setting the following:
+如果计划运行 Druid SQL 查询，还需要设置以下属性来[启用 SQL 查询路由](../design/router.md#routing-of-sql-queries-using-strategies)：
 ```
 druid.router.sql.enable=true
 ```
 
-See [Router process](../design/router.md#example-production-configuration) for an example production configuration.
+生产环境配置示例请参阅 [Router 进程](../design/router.md#example-production-configuration)。
 
-## Learn more
+## 了解更多 {#learn-more}
 
-See [Multitenancy considerations](../querying/multitenancy.md) for applying query concurrency to multitenant workloads.
+关于如何将查询并发应用于多租户负载，请参阅[多租户注意事项](../querying/multitenancy.md)。

@@ -1,6 +1,5 @@
 ---
-title: "Alerts"
-untranslated: true
+title: "告警"
 ---
 
 <!--
@@ -22,17 +21,17 @@ untranslated: true
   ~ under the License.
   -->
 
-# Alerts
+# 告警
 
-Druid generates alerts on getting into unexpected situations.
+Druid 在遇到意外情况时会生成告警。
 
-Alerts are emitted as JSON objects to a runtime log file or over HTTP (to a service such as Apache Kafka&circledR;). Alert emission is disabled by default.
+告警以 JSON 对象的形式发送到运行时日志文件，或通过 HTTP 发送（例如发送到 Apache Kafka&circledR; 等服务）。告警发送默认处于禁用状态。
 
-All Druid alerts share a common set of fields:
+所有 Druid 告警都包含一组公共字段：
 
-* `timestamp` - the time the alert was created
-* `service` - the service name that emitted the alert
-* `host` - the host name that emitted the alert
-* `severity` - severity of the alert e.g. anomaly, component-failure, service-failure etc.
-* `description` - a description of the alert
-* `data` - if there was an exception then a JSON object with fields `exceptionType`, `exceptionMessage` and `exceptionStackTrace`
+* `timestamp` - 告警的创建时间
+* `service` - 发出告警的服务名称
+* `host` - 发出告警的主机名
+* `severity` - 告警的严重程度，例如 anomaly、component-failure、service-failure 等
+* `description` - 告警的描述
+* `data` - 如果发生了异常，则为包含 `exceptionType`、`exceptionMessage` 和 `exceptionStackTrace` 字段的 JSON 对象

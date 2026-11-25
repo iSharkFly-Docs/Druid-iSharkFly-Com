@@ -1,6 +1,5 @@
 ---
-title: "Segment size optimization"
-untranslated: true
+title: "段大小优化"
 ---
 
 <!--
@@ -22,51 +21,47 @@ untranslated: true
   ~ under the License.
   -->
 
-# Segment size optimization
+# 段大小优化
 
-In Apache&circledR; Druid, it's important to optimize the segment size because
+在 Apache&circledR; Druid 中，优化段大小非常重要，原因如下：
 
-  1. Druid stores data in segments. If you're using the [best-effort roll-up](../ingestion/rollup.md) mode,
-  increasing the segment size might introduce further aggregation which reduces the dataSource size.
-  2. When a query is submitted, that query is distributed to all Historicals and realtime tasks
-  which hold the input segments of the query. Each process and task picks a thread from its own processing thread pool
-  to process a single segment. If segment sizes are too large, data might not be well distributed between data
-  servers, decreasing the degree of parallelism possible during query processing.
-  At the other extreme where segment sizes are too small, the scheduling
-  overhead of processing a larger number of segments per query can reduce
-  performance, as the threads that process each segment compete for the fixed
-  slots of the processing pool.
+  1. Druid 将数据存储在段中。如果你使用的是[尽力而为 rollup](../ingestion/rollup.md) 模式，
+  增大段大小可能会带来进一步的聚合，从而减小数据源的大小。
+  2. 提交查询后，查询会被分发到所有持有该查询输入段的 Historical 和实时任务上。
+  每个进程和任务都会从自己的处理线程池中取出一个线程来处理单个段。
+  如果段太大，数据可能无法在数据服务器之间均匀分布，从而降低查询处理时可达到的并行度。
+  而在另一个极端，如果段太小，每个查询需要处理更多的段，调度开销会降低性能，
+  因为处理各个段的线程要争夺处理池中固定数量的槽位。
 
-It would be best if you can optimize the segment size at ingestion time, but sometimes it's not easy
-especially when it comes to stream ingestion because the amount of data ingested might vary over time. In this case,
-you can create segments with a sub-optimized size first and optimize them later using [compaction](../data-management/compaction.md).
+最好能在摄取时就优化段大小，但有时这并不容易，
+尤其是在流式摄取中，摄取的数据量可能会随时间变化。在这种情况下，
+你可以先创建大小不够理想的段，之后再通过[压缩](../data-management/compaction.md)对其进行优化。
 
-You may need to consider the followings to optimize your segments.
+优化段时，你可能需要考虑以下几点：
 
-  - Number of rows per segment: it's generally recommended for each segment to have around 5 million rows.
-  This setting is usually _more_ important than the below "segment byte size".
-  This is because Druid uses a single thread to process each segment,
-  and thus this setting can directly control how many rows each thread processes,
-  which in turn means how well the query execution is parallelized.
-  - Segment byte size: it's recommended to set 300 ~ 700MB. If this value
-  doesn't match with the "number of rows per segment", please consider optimizing
-  number of rows per segment rather than this value. Note that certain deep storage
-  implementations also impose an upper limit on segment size. For example, S3 deep
-  storage imposes an upper limit of 5 GB.
+  - 每个段的行数：通常建议每个段包含约 500 万行。
+  这项设置通常比下面的“段字节大小”*更*重要。
+  这是因为 Druid 使用单个线程处理每个段，
+  因此这项设置可以直接控制每个线程处理多少行，
+  进而决定查询执行的并行化程度。
+  - 段字节大小：建议设置为 300 ~ 700MB。如果这个值
+  与“每个段的行数”不一致，请优先优化每个段的行数，
+  而不是这个值。请注意，某些深度存储实现
+  还会对段大小设置上限。例如，S3 深度
+  存储的上限为 5 GB。
 
 :::info
- The above recommendation works in general, but the optimal setting can
- vary based on your workload. For example, if most of your queries
- are heavy and take a long time to process each row, you may want to make
- segments smaller so that the query processing can be more parallelized.
- If you still see some performance issue after optimizing segment size,
- you may need to find the optimal settings for your workload.
+ 上述建议在一般情况下适用，但最优设置可能因工作负载而异。
+ 例如，如果你的大多数查询都很重，处理每一行都需要很长时间，
+ 你可能希望把段设置得更小，以便更好地并行处理查询。
+ 如果优化段大小后仍然存在性能问题，
+ 你可能需要为自己的工作负载寻找最优设置。
 :::
 
-There might be several ways to check if the compaction is necessary. One way
-is using the [System Schema](../querying/sql-metadata-tables.md#system-schema). The
-system schema provides several tables about the current system status including the `segments` table.
-By running the below query, you can get the average number of rows and average size for published segments.
+检查是否需要压缩的方法可能有好几种。其中一种
+是使用[系统 schema](../querying/sql-metadata-tables.md#system-schema)。
+系统 schema 提供了多张关于当前系统状态的表，其中包括 `segments` 表。
+运行下面的查询，可以得到已发布段的平均行数和平均大小。
 
 ```sql
 SELECT
@@ -87,21 +82,20 @@ GROUP BY 1, 2, 3
 ORDER BY 1, 2, 3 DESC
 ```
 
-Please note that the query result might include overshadowed segments.
-In this case, you may want to see only rows of the max version per interval (pair of `start` and `end`).
+请注意，查询结果中可能包含被覆盖的段。
+这种情况下，你可能只想查看每个时间间隔（`start` 和 `end` 组成的一对值）中最大版本的行。
 
-Once you find your segments need compaction, you can consider the below two options:
+一旦确定段需要压缩，可以考虑以下两种方案：
 
-  - Turning on the [automatic compaction of Coordinators](../design/coordinator.md#automatic-compaction).
-  The Coordinator periodically submits [compaction tasks](../ingestion/tasks.md#compact) to re-index small segments.
-  To enable the automatic compaction, you need to configure it for each dataSource via Coordinator's dynamic configuration.
-  For more information, see [Automatic compaction](../data-management/automatic-compaction.md).
-  - Running periodic batch ingestion jobs and using a `dataSource`
-  inputSpec to read from the segments generated by the Kafka indexing tasks. This might be helpful if you want to compact a lot of segments in parallel.
-  Details on how to do this can be found on the [Updating existing data](../data-management/update.md) section
-  of the data management page.
+  - 启用 [Coordinator 的自动压缩](../design/coordinator.md#automatic-compaction)。
+  Coordinator 会定期提交[压缩任务](../ingestion/tasks.md#compact)来重新索引小段。
+  要启用自动压缩，需要通过 Coordinator 的动态配置为每个数据源进行配置。
+  更多信息请参阅[自动压缩](../data-management/automatic-compaction.md)。
+  - 定期运行批量摄取作业，并使用 `dataSource`
+  inputSpec 读取由 Kafka 索引任务生成的段。如果你想并行压缩大量段，这种方式可能会有帮助。
+  具体做法请参阅数据管理页面中的
+  [更新现有数据](../data-management/update.md)一节。
 
-## Learn more
-* For an overview of compaction and how to submit a manual compaction task, see [Compaction](../data-management/compaction.md).
-* To learn how to enable and configure automatic compaction, see [Automatic compaction](../data-management/automatic-compaction.md).
-
+## 了解更多 {#learn-more}
+* 有关压缩的概述以及如何提交手动压缩任务，请参阅[压缩](../data-management/compaction.md)。
+* 要了解如何启用和配置自动压缩，请参阅[自动压缩](../data-management/automatic-compaction.md)。

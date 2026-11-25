@@ -1,6 +1,5 @@
 ---
-title: "Web console"
-untranslated: true
+title: "Web 控制台"
 ---
 
 <!--
@@ -22,38 +21,37 @@ untranslated: true
   ~ under the License.
   -->
 
-# Web console
+# Web 控制台
 
-Druid includes a web console for loading data, managing datasources and tasks, and viewing server status and segment information.
-You can also run SQL and native Druid queries in the console.
+Druid 自带一个 Web 控制台，可用于加载数据、管理数据源和任务，以及查看服务器状态和段信息。
+你还可以在控制台中运行 SQL 查询和 Druid 原生查询。
 
-Enable the following cluster settings to use the web console. Note that these settings are enabled by default.
-- Enable the Router's [management proxy](../design/router.md#enable-the-management-proxy).
-- Enable [Druid SQL](../configuration/index.md#sql) for the Broker processes in the cluster.
+要使用 Web 控制台，需要启用以下集群设置。注意，这些设置默认都是启用的。
+- 启用 Router 的[管理代理](../design/router.md#enable-the-management-proxy)。
+- 为集群中的 Broker 进程启用 [Druid SQL](../configuration/index.md#sql)。
 
-The [Router](../design/router.md) service hosts the web console.
-Access the web console at the following address:
+Web 控制台由 [Router](../design/router.md) 服务托管。
+可以通过以下地址访问 Web 控制台：
 ```
 http://<ROUTER_IP>:<ROUTER_PORT>
 ```
 
 :::info
- **Security note:** Without [Druid user permissions](../operations/security-overview.md) configured, any user of the
-API or web console has effectively the same level of access to local files and network services as the user under which
-Druid runs. It is a best practice to avoid running Druid as the root user, and to use Druid permissions or network
-firewalls to restrict which users have access to potentially sensitive resources.
+ **安全说明：** 如果没有配置 [Druid 用户权限](../operations/security-overview.md)，那么任何 API 或 Web 控制台的用户，
+对本地文件和网络服务的访问级别实际上都与运行 Druid 的用户相同。最佳实践是避免以 root 用户运行 Druid，
+并使用 Druid 权限或网络防火墙来限制哪些用户可以访问潜在的敏感资源。
 :::
 
-This topic presents the high-level features and functionality of the web console.
+本文介绍 Web 控制台的主要特性和功能。
 
-## Home
+## Home {#home}
 
-The **Home** view provides a high-level overview of the cluster.
-Each card is clickable and links to the appropriate view.
+**Home**（首页）视图提供集群的整体概览。
+每张卡片都可以点击，并链接到相应的视图。
 
-The **Home** view displays the following cards:
+**Home** 视图显示以下卡片：
 
-* __Status__. Click this card for information on the Druid version and any extensions loaded on the cluster.
+* **Status**（状态）：点击这张卡片可以查看 Druid 版本以及集群上已加载的扩展。
 * [Datasources](#datasources)
 * [Segments](#segments)
 * [Supervisors](#supervisors)
@@ -61,124 +59,124 @@ The **Home** view displays the following cards:
 * [Services](#services)
 * [Lookups](#lookups)
 
-You can access the [data loader](#data-loader) and [lookups view](#lookups) from the top-level navigation of the **Home** view.
+你可以通过 **Home** 视图的顶部导航访问[数据加载器](#data-loader)和 [Lookups 视图](#lookups)。
 
-![Web console home view](../en/assets/web-console-01-home-view.png "home view")
+![Web 控制台首页视图](../en/assets/web-console-01-home-view.png "home view")
 
-## Query
+## Query {#query}
 
-SQL-based ingestion and the multi-stage query task engine use the **Query** view, which provides you with a UI to edit and use SQL queries.
+基于 SQL 的摄取和多阶段查询任务引擎使用 **Query**（查询）视图，它提供了一个用于编辑和使用 SQL 查询的界面。
 
-The following screenshot shows a populated enhanced **Query** view along with a description of its parts:
+下面的截图展示了一个已填充内容的增强版 **Query** 视图，以及各个部分的说明：
 
-![Annotated multi-stage Query view](../en/assets/multi-stage-query/ui-annotated.png)
+![带标注的多阶段 Query 视图](../en/assets/multi-stage-query/ui-annotated.png)
 
-1. The multi-stage, tab-enabled, **Query** view is where you can issue queries and see results.
-All other views are unchanged from the non-enhanced version. You can still access the original **Query** view by navigating to `#query` in the URL.
-You can tell that you're looking at the updated **Query** view by the presence of the tabs (3).
-2. The **druid** panel shows the available schemas, datasources, and columns.
-3. Query tabs allow you to manage and run several queries at once.
-Click the plus icon to open a new tab.
-To manipulate existing tabs, click the tab name.
-4. The tab bar contains some helpful tools including the **Connect external data** button that samples external data and creates an initial query with the appropriate `EXTERN` definition that you can then edit as needed.
-5. The **Recent query tasks** panel lets you see currently running and previous queries from all users in the cluster.
-It is equivalent to the **Task** view in the **Ingestion** view with the filter of `type='query_controller'`.
-6. You can click on each query entry to attach to that query in a new tab.
-7. You can download an archive of all the pertinent details about the query that you can share.
-8. The **Run** button runs the query.
-9. The **Preview** button appears when you enter an INSERT/REPLACE query. It runs the query inline without the INSERT/REPLACE clause and with an added LIMIT to give you a preview of the data that would be ingested if you click **Run**.
-The added LIMIT makes the query run faster but provides incomplete results.
-10. The engine selector lets you choose which engine (API endpoint) to send a query to. By default, it automatically picks which endpoint to use based on an analysis of the query, but you can select a specific engine explicitly. You can also configure the engine specific context parameters from this menu.
-11. The **Max tasks** picker appears when you have the **SQL MSQ-task** engine selected. It lets you configure the degree of parallelism.
-12. The More menu (**...**) contains the following helpful tools:
-- **Explain SQL query** shows you the logical plan returned by `EXPLAIN PLAN FOR` for a SQL query.
-- **Query history** shows you previously executed queries.
-- **Convert ingestion spec to SQL** lets you convert a native batch ingestion spec to an equivalent SQL query.
-- **Attach tab from task ID** lets you create a new tab from the task ID of a query executed on this cluster.
-- **Open query detail archive** lets you open a detail archive generated on any cluster by (7).
-13. The query timer indicates how long the query has been running for.
-14. The **(cancel)** link cancels the currently running query.
-15. The main progress bar shows the overall progress of the query.
-The progress is computed from the various counters in the live reports (16).
-16. The **Current stage** progress bar shows the progress for the currently running query stage.
-If several stages are executing concurrently, it conservatively shows the information for the earliest executing stage.
-17. The live query reports show detailed information of all the stages (past, present, and future). The live reports are shown while the query is running. You can hide the report if you want.
-After queries finish, you can access them by clicking on the query time indicator or from the **Recent query tasks** panel (6).
-18. You can expand each stage of the live query report by clicking on the triangle to show per worker and per partition statistics.
+1. 支持多阶段查询和标签页的 **Query** 视图用于发出查询和查看结果。
+其他所有视图与非增强版相同。你仍然可以在 URL 中导航到 `#query` 来访问原来的 **Query** 视图。
+如果能看到标签页（3），就说明你看到的是更新后的 **Query** 视图。
+2. **druid** 面板显示可用的 schema、数据源和列。
+3. 查询标签页让你可以同时管理和运行多个查询。
+点击加号图标可以打开一个新标签页。
+要操作现有的标签页，点击标签页名称即可。
+4. 标签栏包含一些实用工具，其中包括 **Connect external data**（连接外部数据）按钮，它会对外部数据进行采样，并生成一个带有相应 `EXTERN` 定义的初始查询，你可以再根据需要编辑该查询。
+5. **Recent query tasks**（最近的查询任务）面板可以查看集群中所有用户当前正在运行和之前运行过的查询。
+它等同于 **Ingestion** 视图中 **Task** 视图加上过滤条件 `type='query_controller'`。
+6. 点击每个查询条目，可以在新标签页中附加到该查询。
+7. 你可以下载一个包含该查询所有相关细节的归档文件，用于分享。
+8. **Run**（运行）按钮用于运行查询。
+9. 输入 INSERT/REPLACE 查询时会出现 **Preview**（预览）按钮。它会去掉 INSERT/REPLACE 子句并额外加上 LIMIT，以内联方式运行查询，让你预览点击 **Run** 后将要摄取的数据。
+添加 LIMIT 能让查询运行得更快，但返回的结果是不完整的。
+10. 引擎选择器让你选择把查询发送到哪个引擎（API 端点）。默认情况下，它会根据对查询的分析自动选择要使用的端点，但你也可以显式选择某个特定引擎。你还可以在这个菜单中配置特定于引擎的上下文参数。
+11. 选择 **SQL MSQ-task** 引擎时会出现 **Max tasks**（最大任务数）选择器，用于配置并行度。
+12. 更多菜单（**...**）包含以下实用工具：
+- **Explain SQL query**（解释 SQL 查询）显示 SQL 查询经 `EXPLAIN PLAN FOR` 返回的逻辑计划。
+- **Query history**（查询历史）显示之前执行过的查询。
+- **Convert ingestion spec to SQL**（将摄取规范转换为 SQL）可以把原生批量摄取规范转换为等价的 SQL 查询。
+- **Attach tab from task ID**（通过任务 ID 附加标签页）可以根据在该集群上执行过的查询的任务 ID 创建一个新标签页。
+- **Open query detail archive**（打开查询详情归档）可以打开在任意集群上通过（7）生成的详情归档。
+13. 查询计时器显示查询已经运行了多长时间。
+14. **(cancel)**（取消）链接用于取消当前正在运行的查询。
+15. 主进度条显示查询的整体进度。
+进度根据实时报告（16）中的各种计数器计算得出。
+16. **Current stage**（当前阶段）进度条显示当前正在运行的查询阶段的进度。
+如果有多个阶段同时执行，它会保守地显示最早开始执行的那个阶段的信息。
+17. 实时查询报告显示所有阶段（过去、当前和未来）的详细信息。查询运行期间会显示实时报告，你也可以把报告隐藏起来。
+查询结束后，你可以点击查询时间指示器，或者在 **Recent query tasks** 面板（6）中访问这些报告。
+18. 点击实时查询报告中每个阶段的三角形可以展开该阶段，查看按 worker 和按分区的统计信息。
 
 
-## Data loader
+## Data loader {#data-loader}
 
-You can use the data loader to build an ingestion spec with a step-by-step wizard.
+你可以使用数据加载器（data loader），通过分步向导来构建摄取规范。
 
-![Data loader tiles](../en/assets/web-console-02-data-loader-1.png)
+![数据加载器磁贴](../en/assets/web-console-02-data-loader-1.png)
 
-After selecting the location of your data, follow the series of steps displaying incremental previews of the data as it is ingested.
-After filling in the required details on every step you can navigate to the next step by clicking **Next**.
-You can also freely navigate between the steps from the top navigation.
+选择数据所在的位置后，按照一系列步骤操作，每一步都会显示数据在摄取过程中的增量预览。
+在每一步填写完所需信息后，点击 **Next**（下一步）即可进入下一步。
+你也可以通过顶部导航在各个步骤之间自由切换。
 
-Navigating with the top navigation leaves the underlying spec unmodified while clicking **Next** attempts to fill in the subsequent steps with appropriate defaults.
+通过顶部导航切换步骤不会修改底层的规范，而点击 **Next** 则会尝试用合适的默认值填充后续步骤。
 
-![Data loader ingestion](../en/assets/web-console-03-data-loader-2.png)
+![数据加载器摄取界面](../en/assets/web-console-03-data-loader-2.png)
 
-## Datasources
+## Datasources {#datasources}
 
-The **Datasources** view shows all the datasources currently loaded on the cluster, as well as their sizes and availability.
-From the **Datasources** view, you can edit the retention rules, configure automatic compaction, and drop data in a datasource.
+**Datasources**（数据源）视图显示集群上当前加载的所有数据源，以及它们的大小和可用性。
+在 **Datasources** 视图中，你可以编辑保留规则、配置自动压缩，以及删除数据源中的数据。
 
-A datasource is partitioned into one or more segments organized by time chunks.
-To display a timeline of segments, toggle the option for **Show segment timeline**.
+数据源会被分区为一个或多个按时间块组织的段。
+要显示段的时间线，请打开 **Show segment timeline**（显示段时间线）选项。
 
-Like any view that is powered by a Druid SQL query, you can click **View SQL query for table** from the ellipsis menu to run the underlying SQL query directly.
+与所有由 Druid SQL 查询驱动的视图一样，你可以在省略号菜单中点击 **View SQL query for table**（查看表的 SQL 查询），直接运行底层的 SQL 查询。
 
 ![Datasources](../en/assets/web-console-04-datasources.png)
 
-You can view and edit retention rules to determine the general availability of a datasource.
+你可以查看和编辑保留规则，以决定数据源的整体可用性。
 
-![Retention](../en/assets/web-console-05-retention.png)
+![保留规则](../en/assets/web-console-05-retention.png)
 
-## Segments
+## Segments {#segments}
 
-The **Segments** view shows all the [segments](../design/segments.md) in the cluster.
-Each segment has a detail view that provides more information.
-The Segment ID is also conveniently broken down into Datasource, Start, End, Version, and Partition columns for ease of filtering and sorting.
+**Segments**（段）视图显示集群中所有的[段](../design/segments.md)。
+每个段都有一个详情视图，提供更多信息。
+为了便于过滤和排序，段 ID 还被拆分成了 Datasource、Start、End、Version 和 Partition 这几列。
 
 ![Segments](../en/assets/web-console-06-segments.png)
 
-## Supervisors
+## Supervisors {#supervisors}
 
-From this view, you can check the status of existing supervisors as well as suspend, resume, and reset them.
-The supervisor oversees the state of the indexing tasks to coordinate handoffs, manage failures, and ensure that the scalability and replication requirements are maintained. Submit a supervisor spec manually by clicking the ellipsis icon and selecting **Submit JSON supervisor**.
+在这个视图中，你可以查看现有 supervisor 的状态，也可以暂停、恢复和重置它们。
+supervisor 负责监督索引任务的状态，以协调交接、处理故障，并确保满足可扩展性和副本要求。要手动提交 supervisor 规范，请点击省略号图标并选择 **Submit JSON supervisor**（提交 JSON supervisor）。
 
 ![Supervisors](../en/assets/web-console-07-supervisors.png)
 
-Click the magnifying glass icon for any supervisor to see detailed reports of its progress.
+点击任一 supervisor 的放大镜图标，可以查看其进度的详细报告。
 
-![Supervisors status](../en/assets/web-console-08-supervisor-status.png)
+![Supervisor 状态](../en/assets/web-console-08-supervisor-status.png)
 
-## Tasks
+## Tasks {#tasks}
 
-The tasks table allows you to see the currently running and recently completed tasks.
-To navigate your tasks more easily, you can group them by their **Type**, **Datasource**, or **Status**.
-Submit a task manually by clicking the ellipsis icon and selecting **Submit JSON task**.
+任务表可以查看当前正在运行和最近完成的任务。
+为了更方便地浏览任务，你可以按 **Type**（类型）、**Datasource**（数据源）或 **Status**（状态）对任务进行分组。
+要手动提交任务，请点击省略号图标并选择 **Submit JSON task**（提交 JSON 任务）。
 
 ![Tasks](../en/assets/web-console-0.7-tasks.png)
 
-Click the magnifying glass icon for any task to see more detail about it.
+点击任一任务的放大镜图标，可以查看该任务的更多详情。
 
-![Tasks status](../en/assets/web-console-09-task-status.png)
+![任务状态](../en/assets/web-console-09-task-status.png)
 
-## Services
+## Services {#services}
 
-The **Services** view lets you see the current status of the nodes making up your cluster.
-You can group the nodes by **Type** or by **Tier** to get meaningful summary statistics. 
+**Services**（服务）视图可以查看组成集群的各个节点的当前状态。
+你可以按 **Type**（类型）或 **Tier** 对节点分组，以获得有意义的汇总统计信息。
 
 ![Services](../en/assets/web-console-10-servers.png)
 
 
-## Lookups
+## Lookups {#lookups}
 
-Access the **Lookups** view from the **Lookups** card in the home view or by clicking the ellipsis icon in the top-level navigation.
-Here you can create and edit query time [lookups](../querying/lookups.md).
+可以通过首页视图中的 **Lookups** 卡片，或者点击顶部导航中的省略号图标来访问 **Lookups** 视图。
+你可以在这里创建和编辑查询时 [lookup](../querying/lookups.md)。
 
 ![Lookups](../en/assets/web-console-13-lookups.png)

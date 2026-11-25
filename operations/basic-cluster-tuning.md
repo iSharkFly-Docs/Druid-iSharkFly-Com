@@ -1,6 +1,5 @@
 ---
-title: "Basic cluster tuning"
-untranslated: true
+title: "集群基本调优"
 ---
 
 <!--
@@ -22,397 +21,397 @@ untranslated: true
   ~ under the License.
   -->
 
-# Basic cluster tuning
+# 集群基本调优
 
-This document provides basic guidelines for configuration properties and cluster architecture considerations related to performance tuning of an Apache&circledR; Druid deployment.
+本文针对 Apache&circledR; Druid 部署的性能调优，给出配置属性方面的基本指导，以及集群架构方面需要考虑的事项。
 
-Please note that this document provides general guidelines and rules-of-thumb: these are not absolute, universal rules for cluster tuning, and this introductory guide is not an exhaustive description of all Druid tuning properties, which are described in the [configuration reference](../configuration/index.md).
+请注意，本文提供的是一般性指导和经验法则：它们并不是集群调优的绝对、通用规则；作为入门指南，本文也没有涵盖 Druid 所有的调优属性，完整内容请参阅[配置参考](../configuration/index.md)。
 
-If you have questions on tuning Druid for specific use cases, or questions on configuration properties not covered in this guide, please ask the [Druid user mailing list or other community channels](https://druid.apache.org/community/).
+如果你对针对特定用例调优 Druid 有疑问，或者对本指南未涵盖的配置属性有疑问，请到 [Druid 用户邮件列表或其他社区渠道](https://druid.apache.org/community/)提问。
 
-## Process-specific guidelines
+## 各进程的调优指南 {#process-specific-guidelines}
 
-### Historical
+### Historical {#historical}
 
-#### Heap sizing
+#### 堆内存大小 {#heap-sizing}
 
-The biggest contributions to heap usage on Historicals are:
+Historical 上堆内存占用的主要来源是：
 
-- Partial unmerged query results from segments
-- The stored maps for [lookups](../querying/lookups.md).
+- 来自各个段、尚未合并的部分查询结果
+- [lookup](../querying/lookups.md) 存储的映射表。
 
-A general rule-of-thumb for sizing the Historical heap is `(0.5GiB * number of CPU cores)`.
+确定 Historical 堆内存大小的一般经验法则是 `(0.5GiB * number of CPU cores)`，即每个 CPU 核心 0.5GiB。
 
-This is a starting point, not a hard rule for sizing Historical heaps.
-Note that with certain garbage collectors, having a large heap can result in excessively long GC pauses. For heaps larger than about 24GiB, we recommend using a collector that can handle large heaps, such as Shenandoah or ZGC.
+这只是一个起点，而不是确定 Historical 堆内存大小的硬性规则。
+请注意，对于某些垃圾回收器，堆内存过大可能导致 GC 停顿时间过长。对于大于约 24GiB 的堆内存，我们建议使用能够处理大堆内存的回收器，例如 Shenandoah 或 ZGC。
 
-If caching is enabled on Historicals, the cache is stored on heap, sized by `druid.cache.sizeInBytes`.
+如果在 Historical 上启用了缓存，缓存存储在堆内存中，大小由 `druid.cache.sizeInBytes` 决定。
 
-Running out of heap on the Historicals can indicate misconfiguration or usage patterns that are overloading the cluster.
+Historical 堆内存耗尽，可能说明配置有误，或者使用模式让集群超出了负荷。
 
-##### Lookups
+##### Lookup {#lookups}
 
-If you are using lookups, calculate the total size of the lookup maps being loaded.
+如果你在使用 lookup，请计算所加载的 lookup 映射表的总大小。
 
-Druid performs an atomic swap when updating lookup maps (both the old map and the new map will exist in heap during the swap), so the maximum potential heap usage from lookup maps will be (2 * total size of all loaded lookups).
+Druid 在更新 lookup 映射表时执行原子交换（交换期间新旧两个映射表会同时存在于堆内存中），因此 lookup 映射表可能占用的最大堆内存为（2 * 所有已加载 lookup 的总大小）。
 
-Be sure to add `(2 * total size of all loaded lookups)` to your heap size in addition to the `(0.5GiB * number of CPU cores)` guideline.
+除了 `(0.5GiB * number of CPU cores)` 这条指导之外，请务必在堆内存大小中再加上 `(2 * total size of all loaded lookups)`。
 
-#### Processing Threads and Buffers
+#### 处理线程和缓冲区 {#processing-threads-and-buffers}
 
-Please see the [General Guidelines for Processing Threads and Buffers](#processing-threads-buffers) section for an overview of processing thread/buffer configuration.
+关于处理线程/缓冲区配置的概述，请参阅[处理线程和缓冲区的通用指南](#processing-threads-buffers)一节。
 
-On Historicals:
+在 Historical 上：
 
-- `druid.processing.numThreads` should generally be set to `(number of cores - 1)`: a smaller value can result in CPU underutilization, while going over the number of cores can result in unnecessary CPU contention.
-- `druid.processing.buffer.sizeBytes` can be set to 500MiB.
-- `druid.processing.numMergeBuffers`, a 1:4 ratio of  merge buffers to processing threads is a reasonable choice for general use.
+- `druid.processing.numThreads` 一般应设置为 `(number of cores - 1)`，即核心数减 1：值太小可能导致 CPU 利用不足，而超过核心数则可能造成不必要的 CPU 争用。
+- `druid.processing.buffer.sizeBytes` 可以设置为 500MiB。
+- `druid.processing.numMergeBuffers`：对于一般用途，合并缓冲区与处理线程的数量按 1:4 的比例配置是一个合理的选择。
 
-#### Direct Memory Sizing
+#### 直接内存大小 {#direct-memory-sizing}
 
-The processing and merge buffers described above are direct memory buffers.
+上面提到的处理缓冲区和合并缓冲区都是直接内存缓冲区。
 
-When a historical processes a query, it must open a set of segments for reading. This also requires some direct memory space, described in [segment decompression buffers](#segment-decompression).
+Historical 处理查询时，必须打开一组段进行读取。这同样需要一些直接内存空间，详见[段解压缓冲区](#segment-decompression)。
 
-A formula for estimating direct memory usage follows:
+直接内存用量可以按以下公式估算：
 
 (`druid.processing.numThreads` + `druid.processing.numMergeBuffers` + 1) * `druid.processing.buffer.sizeBytes`
 
-The `+ 1` factor is a fuzzy estimate meant to account for the segment decompression buffers.
+其中的 `+ 1` 是一个粗略估计，用于计入段解压缓冲区。
 
-#### Connection pool sizing
+#### 连接池大小 {#connection-pool-sizing}
 
-Please see the [General Connection Pool Guidelines](#connection-pool) section for an overview of connection pool configuration.
+关于连接池配置的概述，请参阅[连接池通用指南](#connection-pool)一节。
 
-For Historicals, `druid.server.http.numThreads` should be set to a value slightly higher than the sum of `druid.broker.http.numConnections` across all the Brokers in the cluster.
+对于 Historical，`druid.server.http.numThreads` 应设置为略高于集群中所有 Broker 的 `druid.broker.http.numConnections` 之和的值。
 
-Tuning the cluster so that each Historical can accept 50 queries and 10 non-queries is a reasonable starting point.
+将集群调优到每个 Historical 可以接受 50 个查询请求和 10 个非查询请求，是一个合理的起点。
 
-#### Segment Cache Size
+#### 段缓存大小 {#segment-cache-size}
 
-For better query performance, do not allocate segment data to a Historical in excess of the system free memory. The Historical uses free system memory to cache segments.
-For more detail, see [Loading and serving segments from cache](../design/historical.md#loading-and-serving-segments-from-cache).
+为了获得更好的查询性能，分配给 Historical 的段数据不要超过系统的空闲内存。Historical 使用系统空闲内存来缓存段。
+更多详情，请参阅[从缓存加载和提供段](../design/historical.md#loading-and-serving-segments-from-cache)。
 
-Druid uses the `druid.segmentCache.locations` to calculate the total segment data size assigned to a Historical. For rare use cases, you can override this behavior with `druid.server.maxSize` property.
+Druid 使用 `druid.segmentCache.locations` 来计算分配给 Historical 的段数据总大小。在少数用例中，你可以通过 `druid.server.maxSize` 属性覆盖这一行为。
 
-#### Number of Historicals
+#### Historical 的数量 {#number-of-historicals}
 
-The number of Historicals needed in a cluster depends on how much data the cluster has. For good performance, you will want enough Historicals such that each Historical has a good (`free system memory` / total size of all `druid.segmentCache.locations`) ratio, as described in the segment cache size section above.
+集群所需的 Historical 数量取决于集群的数据量。为了获得良好的性能，你需要足够多的 Historical，使每个 Historical 都有良好的（`free system memory` / 所有 `druid.segmentCache.locations` 的总大小）比值，如上文段缓存大小一节所述。
 
-Having a smaller number of big servers is generally better than having a large number of small servers, as long as you have enough fault tolerance for your use case.
+只要能满足你的用例对容错的需求，使用数量较少的大型服务器通常比使用大量小型服务器更好。
 
-#### SSD storage
+#### SSD 存储 {#ssd-storage}
 
-We recommend using SSDs for storage on the Historicals, as they handle segment data stored on disk.
+我们建议 Historical 使用 SSD 作为存储，因为它们要处理存储在磁盘上的段数据。
 
-#### Total memory usage
+#### 总内存用量 {#total-memory-usage}
 
-To estimate total memory usage of the Historical under these guidelines:
+按照这些指南，Historical 的总内存用量可以这样估算：
 
-- Heap: `(0.5GiB * number of CPU cores) + (2 * total size of lookup maps) + druid.cache.sizeInBytes`
-- Direct Memory: `(druid.processing.numThreads + druid.processing.numMergeBuffers + 1) * druid.processing.buffer.sizeBytes`
+- 堆内存：`(0.5GiB * number of CPU cores) + (2 * total size of lookup maps) + druid.cache.sizeInBytes`
+- 直接内存：`(druid.processing.numThreads + druid.processing.numMergeBuffers + 1) * druid.processing.buffer.sizeBytes`
 
-The Historical will use any available free system memory (i.e., memory not used by the Historical JVM and heap/direct memory buffers or other processes on the system) for memory-mapping of segments on disk. For better query performance, you will want to ensure a good (`free system memory` / total size of all `druid.segmentCache.locations`) ratio so that a greater proportion of segments can be kept in memory.
+Historical 会使用所有可用的系统空闲内存（即未被 Historical JVM、堆内存/直接内存缓冲区或系统上其他进程占用的内存）对磁盘上的段进行内存映射。为了获得更好的查询性能，你需要保证良好的（`free system memory` / 所有 `druid.segmentCache.locations` 的总大小）比值，这样更大比例的段可以保留在内存中。
 
-#### Segment sizes matter
+#### 段大小很重要 {#segment-sizes-matter}
 
-Be sure to check out [segment size optimization](./segment-optimization.md) to help tune your Historical processes for maximum performance.
+请务必查看[段大小优化](./segment-optimization.md)，以便将 Historical 进程调优到最佳性能。
 
-### Broker
+### Broker {#broker}
 
-#### Heap sizing
+#### 堆内存大小 {#heap-sizing-1}
 
-The biggest contributions to heap usage on Brokers are:
-- Partial unmerged query results from Historicals and Tasks
-- The segment timeline: this consists of location information (which Historical/Task is serving a segment) for all currently [available](../design/storage.md#segment-lifecycle) segments.
-- Cached segment metadata: this consists of metadata, such as per-segment schemas, for all currently available segments.
+Broker 上堆内存占用的主要来源是：
+- 来自 Historical 和任务、尚未合并的部分查询结果
+- 段时间线：包含当前所有[可用](../design/storage.md#segment-lifecycle)段的位置信息（哪个 Historical/任务正在提供某个段）。
+- 缓存的段元数据：包含当前所有可用段的元数据，例如每个段的 schema。
 
-The Broker heap requirements scale based on the number of segments in the cluster, and the total data size of the segments.
+Broker 的堆内存需求随集群中段的数量以及段的数据总大小而增长。
 
-The heap size will vary based on data size and usage patterns, but 4GiB to 8GiB is a good starting point for a small or medium cluster (~15 servers or less). For a rough estimate of memory requirements on the high end, very large clusters with a node count on the order of ~100 nodes may need Broker heaps of 30GiB-60GiB.
+堆内存大小会因数据量和使用模式而异，但对于中小型集群（约 15 台服务器或更少），4GiB 到 8GiB 是一个不错的起点。作为高端内存需求的粗略估计，节点数在 100 个左右的超大型集群可能需要 30GiB-60GiB 的 Broker 堆内存。
 
-If caching is enabled on the Broker, the cache is stored on heap, sized by `druid.cache.sizeInBytes`.
+如果在 Broker 上启用了缓存，缓存存储在堆内存中，大小由 `druid.cache.sizeInBytes` 决定。
 
-#### Direct memory sizing
+#### 直接内存大小 {#direct-memory-sizing-1}
 
-On the Broker, the amount of direct memory needed depends on how many merge buffers (used for merging GroupBys) are configured. The Broker does not generally need processing threads or processing buffers, as query results are merged on-heap in the HTTP connection threads instead.
+在 Broker 上，所需的直接内存大小取决于配置了多少合并缓冲区（用于合并 GroupBy 结果）。Broker 一般不需要处理线程或处理缓冲区，因为查询结果是在 HTTP 连接线程中于堆内存上合并的。
 
-- `druid.processing.buffer.sizeBytes` can be set to 500MiB.
-- `druid.processing.numMergeBuffers`: set this to the same value as on Historicals or a bit higher
+- `druid.processing.buffer.sizeBytes` 可以设置为 500MiB。
+- `druid.processing.numMergeBuffers`：设置为与 Historical 上相同的值，或者稍高一些
 
-#### Connection pool sizing
+#### 连接池大小 {#connection-pool-sizing-1}
 
-Please see the [General Connection Pool Guidelines](#connection-pool) section for an overview of connection pool configuration.
+关于连接池配置的概述，请参阅[连接池通用指南](#connection-pool)一节。
 
-On the Brokers, please ensure that the sum of `druid.broker.http.numConnections` across all the Brokers is slightly lower than the value of `druid.server.http.numThreads` on your Historicals and Tasks.
+在 Broker 上，请确保所有 Broker 的 `druid.broker.http.numConnections` 之和略低于 Historical 和任务上 `druid.server.http.numThreads` 的值。
 
-`druid.server.http.numThreads` on the Broker should be set to a value slightly higher than `druid.broker.http.numConnections` on the same Broker.
+Broker 上的 `druid.server.http.numThreads` 应设置为略高于同一 Broker 上 `druid.broker.http.numConnections` 的值。
 
-Tuning the cluster so that each Historical can accept 50 queries and 10 non-queries, adjusting the Brokers accordingly, is a reasonable starting point.
+将集群调优到每个 Historical 可以接受 50 个查询请求和 10 个非查询请求，并相应地调整 Broker，是一个合理的起点。
 
-#### Broker backpressure
+#### Broker 背压 {#broker-backpressure}
 
-When retrieving query results from Historical processes or Tasks, the Broker can optionally specify a maximum buffer size for queued, unread data, and exert backpressure on the channel to the Historical or Tasks when limit is reached (causing writes to the channel to block on the Historical/Task side until the Broker is able to drain some data from the channel).
+从 Historical 进程或任务获取查询结果时，Broker 可以选择为已排队但尚未读取的数据指定最大缓冲区大小，并在达到该限制时对通往 Historical 或任务的通道施加背压（使 Historical/任务一侧对通道的写入被阻塞，直到 Broker 能够从通道中取走一些数据）。
 
-This buffer size is controlled by the `druid.broker.http.maxQueuedBytes` setting.
+该缓冲区大小由 `druid.broker.http.maxQueuedBytes` 设置控制。
 
-The limit is divided across the number of Historicals/Tasks that a query would hit: suppose I have `druid.broker.http.maxQueuedBytes` set to 5MiB, and the Broker receives a query that needs to be fanned out to 2 Historicals. Each per-historical channel would get a 2.5MiB buffer in this case.
+这个限制会在查询所涉及的 Historical/任务之间平分：假设 `druid.broker.http.maxQueuedBytes` 设置为 5MiB，Broker 收到一个需要分发到 2 个 Historical 的查询，那么在这种情况下，每个 Historical 的通道将获得 2.5MiB 的缓冲区。
 
-You can generally set this to a value of approximately `2MiB * number of Historicals`. As your cluster scales up with more Historicals and Tasks, consider increasing this buffer size and increasing the Broker heap accordingly.
+一般可以将其设置为大约 `2MiB * number of Historicals`（即 2MiB 乘以 Historical 的数量）。随着集群扩展、Historical 和任务增多，可以考虑增大该缓冲区，并相应增大 Broker 的堆内存。
 
-- If the buffer is too small, this can lead to inefficient queries due to the buffer filling up rapidly and stalling the channel
-- If the buffer is too large, this puts more memory pressure on the Broker due to more queued result data in the HTTP channels.
+- 如果缓冲区太小，缓冲区会很快被填满并使通道停滞，从而导致查询效率低下
+- 如果缓冲区太大，HTTP 通道中排队的结果数据会更多，从而给 Broker 带来更大的内存压力。
 
-#### Number of brokers
+#### Broker 的数量 {#number-of-brokers}
 
-A 1:15 ratio of Brokers to Historicals is a reasonable starting point (this is not a hard rule).
+Broker 与 Historical 按 1:15 的比例配置是一个合理的起点（这不是硬性规则）。
 
-If you need Broker HA, you can deploy 2 initially and then use the 1:15 ratio guideline for additional Brokers.
+如果需要 Broker 高可用（HA），可以先部署 2 个，之后再按 1:15 的比例指导增加 Broker。
 
-#### Total memory usage
+#### 总内存用量 {#total-memory-usage-1}
 
-To estimate total memory usage of the Broker under these guidelines:
+按照这些指南，Broker 的总内存用量可以这样估算：
 
-- Heap: allocated heap size
-- Direct Memory: `(druid.processing.numMergeBuffers + 1) * druid.processing.buffer.sizeBytes`
+- 堆内存：分配的堆内存大小
+- 直接内存：`(druid.processing.numMergeBuffers + 1) * druid.processing.buffer.sizeBytes`
 
-### Middle Manager
+### Middle Manager {#middle-manager}
 
-The Middle Manager is a lightweight task controller/manager that launches Task processes, which perform ingestion work.
+Middle Manager 是一个轻量级的任务控制器/管理器，负责启动执行摄取工作的任务进程。
 
-#### Middle Manager heap sizing
+#### Middle Manager 堆内存大小 {#middle-manager-heap-sizing}
 
-The Middle Manager itself does not require much resources, you can set the heap to ~128MiB generally.
+Middle Manager 本身不需要太多资源，堆内存一般设置为约 128MiB 即可。
 
-#### SSD storage
+#### SSD 存储 {#ssd-storage-1}
 
-We recommend using SSDs for storage on the Middle Managers, as the Tasks launched by Middle Managers handle segment data stored on disk.
+我们建议 Middle Manager 使用 SSD 作为存储，因为由 Middle Manager 启动的任务要处理存储在磁盘上的段数据。
 
-#### Task Count
+#### 任务数量 {#task-count}
 
-The number of tasks a Middle Manager can launch is controlled by the `druid.worker.capacity` setting.
+Middle Manager 可以启动的任务数量由 `druid.worker.capacity` 设置控制。
 
-The number of workers needed in your cluster depends on how many concurrent ingestion tasks you need to run for your use cases. The number of workers that can be launched on a given machine depends on the size of resources allocated per worker and available system resources.
+集群所需的 worker 数量取决于你的用例需要同时运行多少个摄取任务。一台机器上能启动的 worker 数量取决于为每个 worker 分配的资源大小以及系统的可用资源。
 
-You can allocate more Middle Manager machines to your cluster to add task capacity.
+你可以为集群增加更多的 Middle Manager 机器来提高任务容量。
 
-#### Task configurations
+#### 任务配置 {#task-configurations}
 
-The following section below describes configuration for Tasks launched by the Middle Manager. The Tasks can be queried and perform ingestion workloads, so they require more resources than the MM.
+下面一节介绍由 Middle Manager 启动的任务的配置。任务既可以被查询，又要执行摄取工作负载，因此它们需要的资源比 MM 更多。
 
-##### Task heap sizing
+##### 任务堆内存大小 {#task-heap-sizing}
 
-A 1GiB heap is usually enough for Tasks.
+对于任务，1GiB 的堆内存通常就足够了。
 
-###### Lookups
+###### Lookup {#lookups-1}
 
-If you are using lookups, calculate the total size of the lookup maps being loaded.
+如果你在使用 lookup，请计算所加载的 lookup 映射表的总大小。
 
-Druid performs an atomic swap when updating lookup maps (both the old map and the new map will exist in heap during the swap), so the maximum potential heap usage from lookup maps will be (2 * total size of all loaded lookups).
+Druid 在更新 lookup 映射表时执行原子交换（交换期间新旧两个映射表会同时存在于堆内存中），因此 lookup 映射表可能占用的最大堆内存为（2 * 所有已加载 lookup 的总大小）。
 
-Be sure to add `(2 * total size of all loaded lookups)` to your Task heap size if you are using lookups.
+如果你在使用 lookup，请务必在任务的堆内存大小中加上 `(2 * total size of all loaded lookups)`。
 
-##### Task processing threads and buffers
+##### 任务的处理线程和缓冲区 {#task-processing-threads-and-buffers}
 
-For Tasks, 1 or 2 processing threads are often enough, as the Tasks tend to hold much less queryable data than Historical processes.
+对于任务，1 到 2 个处理线程通常就足够了，因为任务持有的可查询数据往往比 Historical 进程少得多。
 
-- `druid.indexer.fork.property.druid.processing.numThreads`: set this to 1 or 2
-- `druid.indexer.fork.property.druid.processing.numMergeBuffers`: set this to 2
-- `druid.indexer.fork.property.druid.processing.buffer.sizeBytes`: can be set to 100MiB
+- `druid.indexer.fork.property.druid.processing.numThreads`：设置为 1 或 2
+- `druid.indexer.fork.property.druid.processing.numMergeBuffers`：设置为 2
+- `druid.indexer.fork.property.druid.processing.buffer.sizeBytes`：可以设置为 100MiB
 
-##### Direct memory sizing
+##### 直接内存大小 {#direct-memory-sizing-2}
 
-The processing and merge buffers described above are direct memory buffers.
+上面提到的处理缓冲区和合并缓冲区都是直接内存缓冲区。
 
-When a Task processes a query, it must open a set of segments for reading. This also requires some direct memory space, described in [segment decompression buffers](#segment-decompression).
+任务处理查询时，必须打开一组段进行读取。这同样需要一些直接内存空间，详见[段解压缓冲区](#segment-decompression)。
 
-An ingestion Task also needs to merge partial ingestion results, which requires direct memory space, described in [segment merging](#segment-merging).
+摄取任务还需要合并部分摄取结果，这也需要直接内存空间，详见[段合并](#segment-merging)。
 
-A formula for estimating direct memory usage follows:
+直接内存用量可以按以下公式估算：
 
 (`druid.processing.numThreads` + `druid.processing.numMergeBuffers` + 1) * `druid.processing.buffer.sizeBytes`
 
-The `+ 1` factor is a fuzzy estimate meant to account for the segment decompression buffers and dictionary merging buffers.
+其中的 `+ 1` 是一个粗略估计，用于计入段解压缓冲区和字典合并缓冲区。
 
-##### Connection pool sizing
+##### 连接池大小 {#connection-pool-sizing-2}
 
-Please see the [General Connection Pool Guidelines](#connection-pool) section for an overview of connection pool configuration.
+关于连接池配置的概述，请参阅[连接池通用指南](#connection-pool)一节。
 
-For Tasks, `druid.server.http.numThreads` should be set to a value slightly higher than the sum of `druid.broker.http.numConnections` across all the Brokers in the cluster.
+对于任务，`druid.server.http.numThreads` 应设置为略高于集群中所有 Broker 的 `druid.broker.http.numConnections` 之和的值。
 
-Tuning the cluster so that each Task can accept 50 queries and 10 non-queries is a reasonable starting point.
+将集群调优到每个任务可以接受 50 个查询请求和 10 个非查询请求，是一个合理的起点。
 
-#### Total memory usage
+#### 总内存用量 {#total-memory-usage-2}
 
-To estimate total memory usage of a Task under these guidelines:
+按照这些指南，单个任务的总内存用量可以这样估算：
 
-- Heap: `1GiB + (2 * total size of lookup maps)`
-- Direct Memory: `(druid.processing.numThreads + druid.processing.numMergeBuffers + 1) * druid.processing.buffer.sizeBytes`
+- 堆内存：`1GiB + (2 * total size of lookup maps)`
+- 直接内存：`(druid.processing.numThreads + druid.processing.numMergeBuffers + 1) * druid.processing.buffer.sizeBytes`
 
-The total memory usage of the Middle Manager + Tasks:
+Middle Manager 加上任务的总内存用量为：
 
 `MM heap size + druid.worker.capacity * (single task memory usage)`
 
-##### Configuration guidelines for specific ingestion types
+##### 特定摄取类型的配置指南 {#configuration-guidelines-for-specific-ingestion-types}
 
-###### Kafka/Kinesis ingestion
+###### Kafka/Kinesis 摄取 {#kafka-kinesis-ingestion}
 
-If you use the [Kafka Indexing Service](../ingestion/kafka-ingestion.md) or [Kinesis Indexing Service](../ingestion/kinesis-ingestion.md), the number of tasks required will depend on the number of partitions and your taskCount/replica settings.
+如果你使用 [Kafka 索引服务](../ingestion/kafka-ingestion.md)或 [Kinesis 索引服务](../ingestion/kinesis-ingestion.md)，所需的任务数量取决于分区数以及你的 taskCount/replica 设置。
 
-On top of those requirements, allocating more task slots in your cluster is a good idea, so that you have free task
-slots available for other tasks, such as [compaction tasks](../data-management/compaction.md).
+在满足上述需求的基础上，最好在集群中分配更多的任务槽，这样就有空闲的任务槽
+可供其他任务使用，例如[压缩任务](../data-management/compaction.md)。
 
-###### Parallel native ingestion
+###### 并行原生摄取 {#parallel-native-ingestion}
 
-If you are using [parallel native batch ingestion](../ingestion/native-batch.md), allocating more available task slots is a good idea and will allow greater ingestion concurrency.
+如果你使用[并行原生批量摄取](../ingestion/native-batch.md)，最好分配更多的可用任务槽，这样可以提高摄取的并发度。
 
-### Coordinator
+### Coordinator {#coordinator}
 
-The main performance-related setting on the Coordinator is the heap size.
+Coordinator 上与性能相关的主要设置是堆内存大小。
 
-The heap requirements of the Coordinator scale with the number of servers, segments, and tasks in the cluster.
+Coordinator 的堆内存需求随集群中服务器、段和任务的数量而增长。
 
-You can set the Coordinator heap to the same size as your Broker heap, or slightly smaller: both services have to process cluster-wide state and answer API requests about this state.
+你可以将 Coordinator 的堆内存设置为与 Broker 的堆内存相同，或者略小一些：这两个服务都要处理整个集群范围的状态，并响应有关该状态的 API 请求。
 
-#### Dynamic Configuration
+#### 动态配置 {#dynamic-configuration}
 
 `percentOfSegmentsToConsiderPerMove`
-* The default value is 100. This means that the Coordinator will consider all segments when it is looking for a segment to move. The Coordinator makes a weighted choice, with segments on Servers with the least capacity being the most likely segments to be moved.
-  * This weighted selection strategy means that the segments on the servers who have the most available capacity are the least likely to be chosen.
-  * As the number of segments in the cluster increases, the probability of choosing the Nth segment to move decreases; where N is the last segment considered for moving.
-  * An admin can use this config to skip consideration of that Nth segment.
-* Instead of skipping a precise amount of segments, we skip a percentage of segments in the cluster.
-  * For example, with the value set to 25, only the first 25% of segments will be considered as a segment that can be moved. This 25% of segments will come from the servers that have the least available capacity.
-    * In this example, each time the Coordinator looks for a segment to move, it will consider 75% less segments than it did when the configuration was 100. On clusters with hundreds of thousands of segments, this can add up to meaningful coordination time savings.
-* General recommendations for this configuration:
-  * If you are not worried about the amount of time it takes your Coordinator to complete a full coordination cycle, you likely do not need to modify this config.
-  * If you are frustrated with how long the Coordinator takes to run a full coordination cycle, and you have set the Coordinator dynamic config `maxSegmentsToMove` to a value above 0 (the default is 5), setting this config to a non-default value can help shorten coordination time.
-    * The recommended starting point value is 66. It represents a meaningful decrease in the percentage of segments considered while also not being too aggressive (You will consider 1/3 fewer segments per move operation with this value).
-* The impact that modifying this config will have on your coordination time will be a function of how low you set the config value, the value for `maxSegmentsToMove` and the total number of segments in your cluster.
-  * If your cluster has a relatively small number of segments, or you choose to move few segments per coordination cycle, there may not be much savings to be had here.
+* 默认值为 100。这意味着 Coordinator 在查找要移动的段时会考虑所有段。Coordinator 会做加权选择，容量最小的服务器上的段最有可能被移动。
+  * 这种加权选择策略意味着，可用容量最多的服务器上的段最不可能被选中。
+  * 随着集群中段数量的增加，选中第 N 个段进行移动的概率会降低，其中 N 是最后一个被考虑移动的段。
+  * 管理员可以使用此配置跳过对第 N 个段的考虑。
+* 我们不是跳过精确数量的段，而是跳过集群中一定百分比的段。
+  * 例如，当值设置为 25 时，只有前 25% 的段会被视为可移动的段。这 25% 的段来自可用容量最少的服务器。
+    * 在此示例中，Coordinator 每次查找要移动的段时，考虑的段会比配置为 100 时少 75%。在拥有数十万个段的集群上，这可以累积节省可观的协调时间。
+* 关于此配置的一般建议：
+  * 如果你不在意 Coordinator 完成一个完整协调周期所需的时间，那么很可能不需要修改此配置。
+  * 如果 Coordinator 运行一个完整协调周期的时间太长让你困扰，并且你已经将 Coordinator 动态配置 `maxSegmentsToMove` 设置为大于 0 的值（默认值为 5），那么将此配置设置为非默认值有助于缩短协调时间。
+    * 建议的起始值为 66。这个值能显著降低被考虑的段的百分比，同时又不会过于激进（使用这个值，每次移动操作考虑的段会减少 1/3）。
+* 修改此配置对协调时间的影响，取决于你把配置值设得多低、`maxSegmentsToMove` 的值以及集群中段的总数。
+  * 如果你的集群中段的数量相对较少，或者你选择在每个协调周期中只移动少量段，那么在这里可能节省不了多少时间。
 
-### Overlord
+### Overlord {#overlord}
 
-The main performance-related setting on the Overlord is the heap size.
+Overlord 上与性能相关的主要设置是堆内存大小。
 
-The heap requirements of the Overlord scale primarily with the number of running Tasks.
+Overlord 的堆内存需求主要随正在运行的任务数量而增长。
 
-The Overlord tends to require less resources than the Coordinator or Broker. You can generally set the Overlord heap to a value that's 25-50% of your Coordinator heap.
+Overlord 需要的资源往往比 Coordinator 或 Broker 少。一般可以将 Overlord 的堆内存设置为 Coordinator 堆内存的 25-50%。
 
-### Router
+### Router {#router}
 
-The Router has light resource requirements, as it proxies requests to Brokers without performing much computational work itself.
+Router 的资源需求很低，因为它只是把请求代理到 Broker，本身不执行太多计算工作。
 
-You can assign it 256MiB heap as a starting point, growing it if needed.
+你可以先为它分配 256MiB 的堆内存，需要时再增加。
 
 <a name="processing-threads-buffers"></a>
 
-## Guidelines for processing threads and buffers
+## 处理线程和缓冲区指南 {#guidelines-for-processing-threads-and-buffers}
 
-### Processing threads
+### 处理线程 {#processing-threads}
 
-The `druid.processing.numThreads` configuration controls the size of the processing thread pool used for computing query results. The size of this pool limits how many queries can be concurrently processed.
+`druid.processing.numThreads` 配置控制用于计算查询结果的处理线程池的大小。该线程池的大小限制了可以同时处理的查询数量。
 
-### Processing buffers
+### 处理缓冲区 {#processing-buffers}
 
-`druid.processing.buffer.sizeBytes` is a closely related property that controls the size of the off-heap buffers allocated to the processing threads.
+`druid.processing.buffer.sizeBytes` 是与之密切相关的属性，它控制分配给处理线程的堆外缓冲区的大小。
 
-One buffer is allocated for each processing thread. A size between 500MiB and 1GiB is a reasonable choice for general use.
+每个处理线程分配一个缓冲区。对于一般用途，500MiB 到 1GiB 之间的大小是一个合理的选择。
 
-The TopN and GroupBy queries use these buffers to store intermediate computed results. As the buffer size increases, more data can be processed in a single pass.
+TopN 和 GroupBy 查询使用这些缓冲区来存储计算的中间结果。缓冲区越大，单次处理的数据就越多。
 
-### GroupBy merging buffers
+### GroupBy 合并缓冲区 {#groupby-merging-buffers}
 
-If you plan to issue GroupBy queries, `druid.processing.numMergeBuffers` is an important configuration property.
+如果你打算执行 GroupBy 查询，`druid.processing.numMergeBuffers` 是一个重要的配置属性。
 
-GroupBy queries use an additional pool of off-heap buffers for merging query results. These buffers have the same size as the processing buffers described above, set by the `druid.processing.buffer.sizeBytes` property.
+GroupBy 查询会使用额外的一个堆外缓冲区池来合并查询结果。这些缓冲区与上文描述的处理缓冲区大小相同，由 `druid.processing.buffer.sizeBytes` 属性设置。
 
-Non-nested GroupBy queries require 1 merge buffer per query, while a nested GroupBy query requires 2 merge buffers (regardless of the depth of nesting).
+非嵌套的 GroupBy 查询每个查询需要 1 个合并缓冲区，而嵌套的 GroupBy 查询需要 2 个合并缓冲区（与嵌套深度无关）。
 
-The number of merge buffers determines the number of GroupBy queries that can be processed concurrently.
+合并缓冲区的数量决定了可以同时处理的 GroupBy 查询数量。
 
-#### Using metrics to tune GroupBy buffer configuration
+#### 使用指标调优 GroupBy 缓冲区配置 {#using-metrics-to-tune-groupby-buffer-configuration}
 
-Druid can emit metrics that help you right-size merge buffers and related GroupBy configuration. These metrics are available when the `GroupByStatsMonitor` module is enabled by adding `org.apache.druid.server.metrics.GroupByStatsMonitor` to `druid.monitoring.monitors`. See the [metrics reference](metrics.md) for full details.
+Druid 可以发出一些指标，帮助你合理确定合并缓冲区及相关 GroupBy 配置的大小。将 `org.apache.druid.server.metrics.GroupByStatsMonitor` 添加到 `druid.monitoring.monitors` 以启用 `GroupByStatsMonitor` 模块后，就可以获得这些指标。完整详情请参阅[指标参考](metrics.md)。
 
-##### Sizing `druid.processing.buffer.sizeBytes`
+##### 确定 `druid.processing.buffer.sizeBytes` 的大小 {#sizing-druid-processing-buffer-sizebytes}
 
-- `mergeBuffer/maxBytesUsed`: peak merge buffer bytes used by any single GroupBy query within the emission period. If this value consistently approaches `druid.processing.buffer.sizeBytes`, consider increasing the buffer size.
-- `groupBy/maxSpilledBytes`: peak bytes spilled to disk by any single GroupBy query. Non-zero values indicate that merge buffers are too small to hold intermediate results in memory, causing disk spill. Increasing `druid.processing.buffer.sizeBytes` reduces spilling. You can also adjust `druid.query.groupBy.maxOnDiskStorage` to control how much spilling is allowed before a query fails.
-- `groupBy/spilledQueries`: number of GroupBy queries spilled to disk within the emission period. Non-zero values may indicate that your buffer size is too small and should be increased to avoid performance issues caused by excessive spilling.
+- `mergeBuffer/maxBytesUsed`：在发送周期内，任意单个 GroupBy 查询使用的合并缓冲区字节数峰值。如果该值始终接近 `druid.processing.buffer.sizeBytes`，可以考虑增大缓冲区。
+- `groupBy/maxSpilledBytes`：任意单个 GroupBy 查询溢写到磁盘的字节数峰值。非零值表示合并缓冲区太小，无法在内存中容纳中间结果，从而导致溢写到磁盘。增大 `druid.processing.buffer.sizeBytes` 可以减少溢写。你也可以调整 `druid.query.groupBy.maxOnDiskStorage`，控制查询失败之前允许溢写多少数据。
+- `groupBy/spilledQueries`：在发送周期内溢写到磁盘的 GroupBy 查询数量。非零值可能表示缓冲区太小，应当增大，以避免过度溢写造成的性能问题。
 
-##### Sizing `druid.processing.numMergeBuffers`
+##### 确定 `druid.processing.numMergeBuffers` 的大小 {#sizing-druid-processing-nummergebuffers}
 
-- `mergeBuffer/pendingRequests`: number of queries waiting to acquire merge buffers. Persistently non-zero values indicate merge buffer pool exhaustion; consider increasing `druid.processing.numMergeBuffers`.
-- `mergeBuffer/maxAcquisitionTimeNs`: peak time in nanoseconds that any single GroupBy query waited to acquire merge buffers. High values suggest contention on the merge buffer pool; increasing `druid.processing.numMergeBuffers` can reduce wait times.
+- `mergeBuffer/pendingRequests`：等待获取合并缓冲区的查询数量。如果该值持续不为零，说明合并缓冲区池已经耗尽，可以考虑增大 `druid.processing.numMergeBuffers`。
+- `mergeBuffer/maxAcquisitionTimeNs`：任意单个 GroupBy 查询等待获取合并缓冲区的时间峰值，单位为纳秒。该值较高说明合并缓冲区池存在争用，增大 `druid.processing.numMergeBuffers` 可以缩短等待时间。
 
-##### Sizing `druid.query.groupBy.maxMergingDictionarySize`
+##### 确定 `druid.query.groupBy.maxMergingDictionarySize` 的大小 {#sizing-druid-query-groupby-maxmergingdictionarysize}
 
-- `groupBy/maxMergeDictionarySize`: peak on-heap merge dictionary size in bytes for any single GroupBy query. If this approaches `druid.query.groupBy.maxMergingDictionarySize`, queries may spill to disk if `druid.query.groupBy.maxOnDiskStorage` is configured or fail. If this happens, consider increasing the dictionary size limit.
+- `groupBy/maxMergeDictionarySize`：任意单个 GroupBy 查询在堆内存上的合并字典大小峰值，单位为字节。如果该值接近 `druid.query.groupBy.maxMergingDictionarySize`，在配置了 `druid.query.groupBy.maxOnDiskStorage` 时查询可能会溢写到磁盘，否则查询会失败。出现这种情况时，可以考虑提高字典大小上限。
 
 <a name="connection-pool"></a>
 
-## Connection pool guidelines
+## 连接池指南 {#connection-pool-guidelines}
 
-Each Druid process has a configuration property for the number of HTTP connection handling threads, `druid.server.http.numThreads`.
+每个 Druid 进程都有一个配置属性 `druid.server.http.numThreads`，用于设置处理 HTTP 连接的线程数。
 
-The number of HTTP server threads limits how many concurrent HTTP API requests a given process can handle.
+HTTP 服务器线程数限制了某个进程能够同时处理的 HTTP API 请求数量。
 
-### Sizing the connection pool for queries
+### 为查询确定连接池大小 {#sizing-the-connection-pool-for-queries}
 
-The Broker has a setting `druid.broker.http.numConnections` that controls how many outgoing connections it can make to a given Historical or Task process.
+Broker 有一个设置 `druid.broker.http.numConnections`，用于控制它可以向某个 Historical 或任务进程建立多少个出站连接。
 
-These connections are used to send queries to the Historicals or Tasks, with one connection per query; the value of `druid.broker.http.numConnections` is effectively a limit on the number of concurrent queries that a given broker can process.
+这些连接用于将查询发送到 Historical 或任务，每个查询使用一个连接；因此 `druid.broker.http.numConnections` 的值实际上限制了某个 Broker 能够同时处理的查询数量。
 
-Suppose we have a cluster with 3 Brokers and `druid.broker.http.numConnections` is set to 10.
+假设一个集群有 3 个 Broker，`druid.broker.http.numConnections` 设置为 10。
 
-This means that each Broker in the cluster will open up to 10 connections to each individual Historical or Task (for a total of 30 incoming query connections per Historical/Task).
+这意味着集群中的每个 Broker 最多会向每个 Historical 或任务打开 10 个连接（每个 Historical/任务总共有 30 个入站查询连接）。
 
-On the Historical/Task side, this means that `druid.server.http.numThreads` must be set to a value at least as high as the sum of `druid.broker.http.numConnections` across all the Brokers in the cluster.
+在 Historical/任务一侧，这意味着 `druid.server.http.numThreads` 必须至少设置为集群中所有 Broker 的 `druid.broker.http.numConnections` 之和。
 
-In practice, you will want to allocate additional server threads for non-query API requests such as status checks; adding 10 threads for those is a good general guideline. Using the example with 3 Brokers in the cluster and `druid.broker.http.numConnections` set to 10, a value of 40 would be appropriate for `druid.server.http.numThreads` on Historicals and Tasks.
+实践中，你还需要为状态检查等非查询 API 请求分配额外的服务器线程；一般来说，为这些请求增加 10 个线程是不错的做法。沿用集群中有 3 个 Broker、`druid.broker.http.numConnections` 设置为 10 的例子，Historical 和任务上的 `druid.server.http.numThreads` 设置为 40 是合适的。
 
-As a starting point, allowing for 50 concurrent queries (requests that read segment data from datasources) + 10 non-query requests (other requests like status checks) on Historicals and Tasks is reasonable (i.e., set `druid.server.http.numThreads` to 60 there), while sizing `druid.broker.http.numConnections` based on the number of Brokers in the cluster to fit within the 50 query connection limit per Historical/Task.
+作为起点，让 Historical 和任务能够同时处理 50 个查询（从数据源读取段数据的请求）加 10 个非查询请求（状态检查等其他请求）是合理的（即在它们上面将 `druid.server.http.numThreads` 设置为 60），同时根据集群中 Broker 的数量确定 `druid.broker.http.numConnections` 的大小，使其不超过每个 Historical/任务 50 个查询连接的限制。
 
-- If the connection pool across Brokers and Historicals/Tasks is too small, the cluster will be underutilized as there are too few concurrent query slots.
-- If the connection pool is too large, you may get out-of-memory errors due to excessive concurrent load, and increased resource contention.
-- The connection pool sizing matters most when you require QoS-type guarantees and use query priorities; otherwise, these settings can be more loosely configured.
-- If your cluster usage patterns are heavily biased towards a high number of small concurrent queries (where each query takes less than ~15ms), enlarging the connection pool can be a good idea.
-- The 50/10 general guideline here is a rough starting point, since different queries impose different amounts of load on the system. To size the connection pool more exactly for your cluster, you would need to know the execution times for your queries and ensure that the rate of incoming queries does not exceed your "drain" rate.
+- 如果 Broker 与 Historical/任务之间的连接池太小，可用于并发查询的槽位太少，集群就会利用不足。
+- 如果连接池太大，过高的并发负载可能导致内存不足错误，并加剧资源争用。
+- 当你需要 QoS 类的保证并使用查询优先级时，连接池大小最为重要；否则，这些设置可以配置得宽松一些。
+- 如果你的集群使用模式严重偏向大量小型并发查询（每个查询耗时不到约 15ms），扩大连接池可能是个好主意。
+- 这里的 50/10 一般指导只是一个粗略的起点，因为不同的查询给系统带来的负载各不相同。要为你的集群更精确地确定连接池大小，你需要了解查询的执行时间，并确保查询的到达速率不超过你的“排空”速率。
 
-## Per-segment direct memory buffers
+## 每个段的直接内存缓冲区 {#per-segment-direct-memory-buffers}
 
-### Segment decompression
+### 段解压 {#segment-decompression}
 
-When opening a segment for reading during segment merging or query processing, Druid allocates a 64KiB off-heap decompression buffer for each column being read.
+在段合并或查询处理过程中打开段进行读取时，Druid 会为每个被读取的列分配一个 64KiB 的堆外解压缓冲区。
 
-Thus, there is additional direct memory overhead of (64KiB * number of columns read per segment * number of segments read) when reading segments.
+因此，读取段时会产生额外的直接内存开销，大小为（64KiB * 每个段读取的列数 * 读取的段数）。
 
-### Segment merging
+### 段合并 {#segment-merging}
 
-In addition to the segment decompression overhead described above, when a set of segments are merged during ingestion, a direct buffer is allocated for every String typed column, for every segment in the set to be merged.
+除了上面描述的段解压开销之外，在摄取过程中合并一组段时，对于待合并集合中的每个段，Druid 会为其中每个 String 类型的列分配一个直接缓冲区。
 
-The size of these buffers are equal to the cardinality of the String column within its segment, times 4 bytes (the buffers store integers).
+这些缓冲区的大小等于该 String 列在其所在段中的基数乘以 4 字节（缓冲区中存储的是整数）。
 
-For example, if two segments are being merged, the first segment having a single String column with cardinality 1000, and the second segment having a String column with cardinality 500, the merge step would allocate (1000 + 500) * 4 = 6000 bytes of direct memory.
+例如，如果正在合并两个段，第一个段有一个基数为 1000 的 String 列，第二个段有一个基数为 500 的 String 列，那么合并步骤将分配 (1000 + 500) * 4 = 6000 字节的直接内存。
 
-These buffers are used for merging the value dictionaries of the String column across segments. These "dictionary merging buffers" are independent of the "merge buffers" configured by `druid.processing.numMergeBuffers`.
+这些缓冲区用于跨段合并 String 列的值字典。这些“字典合并缓冲区”与由 `druid.processing.numMergeBuffers` 配置的“合并缓冲区”相互独立。
 
 
-## General recommendations
+## 一般建议 {#general-recommendations}
 
-### JVM tuning
+### JVM 调优 {#jvm-tuning}
 
-#### Garbage Collection
-We recommend using the G1GC garbage collector:
+#### 垃圾回收 {#garbage-collection}
+我们建议使用 G1GC 垃圾回收器：
 
 `-XX:+UseG1GC`
 
-Enabling process termination on out-of-memory errors is useful as well, since the process generally will not recover from such a state, and it's better to restart the process:
+启用在内存不足错误时终止进程也很有用，因为进程一般无法从这种状态中恢复，重启进程是更好的选择：
 
 `-XX:+ExitOnOutOfMemoryError`
 
-#### Other generally useful JVM flags
+#### 其他常用的 JVM 参数 {#other-generally-useful-jvm-flags}
 
 ```
 -Duser.timezone=UTC
@@ -438,48 +437,48 @@ Enabling process termination on out-of-memory errors is useful as well, since th
 -XX:MaxDirectMemorySize=1g
 ```
 :::info
- Please note that the flag settings above represent sample, general guidelines only. Be careful to use values appropriate
-for your specific scenario and be sure to test any changes in staging environments.
+ 请注意，上面的参数设置仅为示例和一般性指导。请务必根据你的具体场景使用合适的值，
+并确保在预发布（staging）环境中测试所有更改。
 :::
 
-`ExitOnOutOfMemoryError` flag is only supported starting JDK 8u92 . For older versions, `-XX:OnOutOfMemoryError='kill -9 %p'` can be used.
+`ExitOnOutOfMemoryError` 参数仅从 JDK 8u92 开始支持。对于更早的版本，可以使用 `-XX:OnOutOfMemoryError='kill -9 %p'`。
 
-`MaxDirectMemorySize` restricts JVM from allocating more than specified limit, by setting it to unlimited JVM restriction is lifted and OS level memory limits would still be effective. It's still important to make sure that Druid is not configured to allocate more off-heap memory than your machine has available. Important settings here include `druid.processing.numThreads`, `druid.processing.numMergeBuffers`, and `druid.processing.buffer.sizeBytes`.
+`MaxDirectMemorySize` 限制 JVM 分配超过指定上限的直接内存；将其设置为无限制后，JVM 层面的限制会被解除，但操作系统层面的内存限制仍然有效。仍然需要确保 Druid 的配置不会分配超过机器可用量的堆外内存。这方面重要的设置包括 `druid.processing.numThreads`、`druid.processing.numMergeBuffers` 和 `druid.processing.buffer.sizeBytes`。
 
-Additionally, for large JVM heaps, here are a few Garbage Collection efficiency guidelines that have been known to help in some cases.
+此外，对于大型 JVM 堆内存，下面几条提高垃圾回收效率的指导在某些情况下已被证明有帮助。
 
 
-- Mount /tmp on tmpfs. See [The Four Month Bug: JVM statistics cause garbage collection pauses](http://www.evanjones.ca/jvm-mmap-pause.html).
-- On Disk-IO intensive processes (e.g., Historical and Middle Manager), GC and Druid logs should be written to a different disk than where data is written.
-- Disable [Transparent Huge Pages](https://www.kernel.org/doc/html/latest/admin-guide/mm/transhuge.html).
-- Try disabling biased locking by using `-XX:-UseBiasedLocking` JVM flag. See [Logging Stop-the-world Pauses in JVM](https://dzone.com/articles/logging-stop-world-pauses-jvm).
+- 将 /tmp 挂载到 tmpfs 上。请参阅 [The Four Month Bug: JVM statistics cause garbage collection pauses](http://www.evanjones.ca/jvm-mmap-pause.html)。
+- 对于磁盘 IO 密集型的进程（例如 Historical 和 Middle Manager），GC 日志和 Druid 日志应写入与数据不同的磁盘。
+- 禁用[透明大页（Transparent Huge Pages）](https://www.kernel.org/doc/html/latest/admin-guide/mm/transhuge.html)。
+- 尝试使用 `-XX:-UseBiasedLocking` JVM 参数禁用偏向锁。请参阅 [Logging Stop-the-world Pauses in JVM](https://dzone.com/articles/logging-stop-world-pauses-jvm)。
 
-### Use UTC timezone
+### 使用 UTC 时区 {#use-utc-timezone}
 
-We recommend using UTC timezone for all your events and across your hosts, not just for Druid, but for all data infrastructure. This can greatly mitigate potential query problems with inconsistent timezones. To query in a non-UTC timezone see [query granularities](../querying/granularities.md#period-granularities)
+我们建议所有事件和所有主机都使用 UTC 时区，不仅是 Druid，所有数据基础设施都应如此。这可以大大减少时区不一致可能引起的查询问题。如需在非 UTC 时区中查询，请参阅[查询粒度](../querying/granularities.md#period-granularities)。
 
-### System configuration
+### 系统配置 {#system-configuration}
 
-#### SSDs
+#### SSD {#ssds}
 
-SSDs are highly recommended for Historical, Middle Manager, and Indexer processes if you are not running a cluster that is entirely in memory. SSDs can greatly mitigate the time required to page data in and out of memory.
+如果你运行的集群并非完全基于内存，强烈建议 Historical、Middle Manager 和 Indexer 进程使用 SSD。SSD 可以大大缩短数据在内存中换入换出所需的时间。
 
-#### JBOD vs RAID
+#### JBOD 与 RAID {#jbod-vs-raid}
 
-Historical processes store large number of segments on Disk and support specifying multiple paths for storing those. Typically, hosts have multiple disks configured with RAID which makes them look like a single disk to OS. RAID might have overheads specially if its not hardware controller based but software based. So, Historicals might get improved disk throughput with JBOD.
+Historical 进程在磁盘上存储大量的段，并支持指定多个路径来存储这些段。通常，主机上的多块磁盘会配置成 RAID，使它们在操作系统看来就像一块磁盘。RAID 可能会带来额外开销，特别是基于软件而非硬件控制器实现的 RAID。因此，使用 JBOD 可能会提升 Historical 的磁盘吞吐量。
 
-#### Swap space
+#### 交换空间 {#swap-space}
 
-We recommend _not_ using swap space for Historical, Middle Manager, and Indexer processes since due to the large number of memory mapped segment files can lead to poor and unpredictable performance.
+我们建议 Historical、Middle Manager 和 Indexer 进程*不要*使用交换空间，因为大量内存映射的段文件可能会导致性能低下且难以预测。
 
-#### Linux limits
+#### Linux 限制 {#linux-limits}
 
-For Historical, Middle Manager, and Indexer processes (and for really large clusters, Broker processes), you might need to adjust some Linux system limits to account for a large number of open files, a large number of network connections, or a large number of memory mapped files.
+对于 Historical、Middle Manager 和 Indexer 进程（在超大型集群中还包括 Broker 进程），你可能需要调整一些 Linux 系统限制，以适应大量打开的文件、大量网络连接或大量内存映射文件。
 
-##### ulimit
+##### ulimit {#ulimit}
 
-The limit on the number of open files can be set permanently by editing `/etc/security/limits.conf`. This value should be substantially greater than the number of segment files that will exist on the server.
+打开文件数的限制可以通过编辑 `/etc/security/limits.conf` 永久设置。该值应远大于服务器上将会存在的段文件数量。
 
-##### max_map_count
+##### max_map_count {#maxmapcount}
 
-Historical processes and to a lesser extent, Middle Manager and Indexer processes memory map segment files, so depending on the number of segments per server, `/proc/sys/vm/max_map_count` might also need to be adjusted. Depending on the variant of Linux, this might be done via `sysctl` by placing a file in `/etc/sysctl.d/` that sets `vm.max_map_count`.
+Historical 进程，以及程度较轻的 Middle Manager 和 Indexer 进程，都会对段文件进行内存映射，因此根据每台服务器上的段数量，可能还需要调整 `/proc/sys/vm/max_map_count`。根据 Linux 发行版的不同，可以通过在 `/etc/sysctl.d/` 中放置一个设置 `vm.max_map_count` 的文件，由 `sysctl` 来完成。

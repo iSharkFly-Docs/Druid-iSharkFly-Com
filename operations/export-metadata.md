@@ -1,6 +1,5 @@
 ---
-title: "Export Metadata Tool"
-untranslated: true
+title: "元数据导出工具"
 ---
 
 <!--
@@ -22,11 +21,11 @@ untranslated: true
   ~ under the License.
   -->
 
-# Export Metadata Tool
+# 元数据导出工具
 
-Druid includes an `export-metadata` tool for assisting with migration of cluster metadata and deep storage.
+Druid 提供了一个 `export-metadata` 工具，用于协助迁移集群元数据和深度存储。
 
-This tool exports the contents of the following Druid metadata tables:
+该工具会导出以下 Druid 元数据表的内容：
 
 - segments
 - rules
@@ -34,110 +33,109 @@ This tool exports the contents of the following Druid metadata tables:
 - datasource
 - supervisors
 
-Additionally, the tool can rewrite the local deep storage location descriptors in the rows of the segments table
-to point to new deep storage locations (S3, HDFS, and local rewrite paths are supported).
+此外，该工具还可以重写 segments 表各行中的本地深度存储位置描述符，使其指向新的深度存储位置（支持 S3、HDFS 和本地重写路径）。
 
-The tool supports exporting from both Derby and PostgreSQL metadata stores.
+该工具支持从 Derby 和 PostgreSQL 元数据存储中导出。
 
-The tool has the following limitations:
+该工具有以下限制：
 
-- If rewriting load specs for deep storage migration, only migrating from local deep storage is currently supported.
+- 如果为迁移深度存储而重写加载规范（load spec），目前仅支持从本地深度存储迁移。
 
-## `export-metadata` Options
+## `export-metadata` 选项 {#export-metadata-options}
 
-The `export-metadata` tool provides the following options:
+`export-metadata` 工具提供以下选项：
 
-### Connection Properties
+### 连接属性 {#connection-properties}
 
-- `--connectURI`: The URI of the metadata database, e.g. `jdbc:derby://localhost:1527/var/druid/metadata.db;create=true` for Derby or `jdbc:postgresql://localhost:5432/druid` for PostgreSQL
-- `--user`: Username
-- `--password`: Password
-- `--base`: corresponds to the value of `druid.metadata.storage.tables.base` in the configuration, `druid` by default.
+- `--connectURI`：元数据数据库的 URI，例如 Derby 为 `jdbc:derby://localhost:1527/var/druid/metadata.db;create=true`，PostgreSQL 为 `jdbc:postgresql://localhost:5432/druid`
+- `--user`：用户名
+- `--password`：密码
+- `--base`：对应配置中 `druid.metadata.storage.tables.base` 的值，默认为 `druid`。
 
-### Output Path
+### 输出路径 {#output-path}
 
-- `--output-path`, `-o`: The output directory of the tool. CSV files for the Druid segments, rules, config, datasource, and supervisors tables will be written to this directory.
+- `--output-path`、`-o`：工具的输出目录。Druid 的 segments、rules、config、datasource 和 supervisors 表的 CSV 文件将写入此目录。
 
-### Export Format Options
+### 导出格式选项 {#export-format-options}
 
-- `--use-hex-blobs`, `-x`: If set, export BLOB payload columns as hexadecimal strings. This needs to be set if importing back into Derby. Default is false.
-- `--booleans-as-strings`, `-t`: If set, write boolean values as "true" or "false" instead of "1" and "0". This needs to be set if importing back into Derby. Default is false.
+- `--use-hex-blobs`、`-x`：如果设置，BLOB 类型的 payload 列将导出为十六进制字符串。如果要重新导入到 Derby，需要设置此选项。默认为 false。
+- `--booleans-as-strings`、`-t`：如果设置，布尔值将写为 "true" 或 "false"，而不是 "1" 和 "0"。如果要重新导入到 Derby，需要设置此选项。默认为 false。
 
-### Deep Storage Migration
+### 深度存储迁移 {#deep-storage-migration}
 
-#### Migration to S3 Deep Storage
+#### 迁移到 S3 深度存储 {#migration-to-s3-deep-storage}
 
-By setting the options below, the tool will rewrite the segment load specs to point to a new S3 deep storage location.
+设置以下选项后，该工具会重写段的加载规范，使其指向新的 S3 深度存储位置。
 
-This helps users migrate segments stored in local deep storage to S3.
+这可以帮助用户将存储在本地深度存储中的段迁移到 S3。
 
-- `--s3bucket`, `-b`: The S3 bucket that will hold the migrated segments
-- `--s3baseKey`, `-k`: The base S3 key where the migrated segments will be stored
+- `--s3bucket`、`-b`：存放迁移后段的 S3 bucket
+- `--s3baseKey`、`-k`：存储迁移后段的 S3 基础 key
 
-When copying the local deep storage segments to S3, the rewrite performed by this tool requires that the directory structure of the segments be unchanged.
+将本地深度存储中的段复制到 S3 时，该工具执行的重写要求段的目录结构保持不变。
 
-For example, if the cluster had the following local deep storage configuration:
-
-```
-druid.storage.type=local
-druid.storage.storageDirectory=/druid/segments
-```
-
-If the target S3 bucket was `migration`, with a base key of `example`, the contents of `s3://migration/example/` must be identical to that of `/druid/segments` on the old local filesystem.
-
-#### Migration to HDFS Deep Storage
-
-By setting the options below, the tool will rewrite the segment load specs to point to a new HDFS deep storage location.
-
-This helps users migrate segments stored in local deep storage to HDFS.
-
-`--hadoopStorageDirectory`, `-h`: The HDFS path that will hold the migrated segments
-
-When copying the local deep storage segments to HDFS, the rewrite performed by this tool requires that the directory structure of the segments be unchanged, with the exception of directory names containing colons (`:`).
-
-For example, if the cluster had the following local deep storage configuration:
+例如，如果集群的本地深度存储配置如下：
 
 ```
 druid.storage.type=local
 druid.storage.storageDirectory=/druid/segments
 ```
 
-If the target hadoopStorageDirectory was `/migration/example`, the contents of `hdfs:///migration/example/` must be identical to that of `/druid/segments` on the old local filesystem.
+目标 S3 bucket 为 `migration`、基础 key 为 `example`，那么 `s3://migration/example/` 的内容必须与旧本地文件系统上 `/druid/segments` 的内容完全相同。
 
-Additionally, the segments paths in local deep storage contain colons(`:`) in their names, e.g.:
+#### 迁移到 HDFS 深度存储 {#migration-to-hdfs-deep-storage}
+
+设置以下选项后，该工具会重写段的加载规范，使其指向新的 HDFS 深度存储位置。
+
+这可以帮助用户将存储在本地深度存储中的段迁移到 HDFS。
+
+`--hadoopStorageDirectory`、`-h`：存放迁移后段的 HDFS 路径
+
+将本地深度存储中的段复制到 HDFS 时，该工具执行的重写要求段的目录结构保持不变，但包含冒号（`:`）的目录名除外。
+
+例如，如果集群的本地深度存储配置如下：
+
+```
+druid.storage.type=local
+druid.storage.storageDirectory=/druid/segments
+```
+
+目标 hadoopStorageDirectory 为 `/migration/example`，那么 `hdfs:///migration/example/` 的内容必须与旧本地文件系统上 `/druid/segments` 的内容完全相同。
+
+此外，本地深度存储中的段路径名称包含冒号（`:`），例如：
 
 `wikipedia/2016-06-27T02:00:00.000Z_2016-06-27T03:00:00.000Z/2019-05-03T21:57:15.950Z/1/index.zip`
 
-HDFS cannot store files containing colons, and this tool expects the colons to be replaced with underscores (`_`) in HDFS.
+HDFS 无法存储包含冒号的文件，该工具要求在 HDFS 中将冒号替换为下划线（`_`）。
 
-In this example, the `wikipedia` segment above under `/druid/segments` in local deep storage would need to be migrated to HDFS under `hdfs:///migration/example/` with the following path:
+在本例中，上面本地深度存储中 `/druid/segments` 下的 `wikipedia` 段需要迁移到 HDFS 中 `hdfs:///migration/example/` 下的以下路径：
 
 `wikipedia/2016-06-27T02_00_00.000Z_2016-06-27T03_00_00.000Z/2019-05-03T21_57_15.950Z/1/index.zip`
 
-#### Migration to New Local Deep Storage Path
+#### 迁移到新的本地深度存储路径 {#migration-to-new-local-deep-storage-path}
 
-By setting the options below, the tool will rewrite the segment load specs to point to a new local deep storage location.
+设置以下选项后，该工具会重写段的加载规范，使其指向新的本地深度存储位置。
 
-This helps users migrate segments stored in local deep storage to a new path (e.g., a new NFS mount).
+这可以帮助用户将存储在本地深度存储中的段迁移到新路径（例如新的 NFS 挂载点）。
 
-`--newLocalPath`, `-n`: The new path on the local filesystem that will hold the migrated segments
+`--newLocalPath`、`-n`：本地文件系统上存放迁移后段的新路径
 
-When copying the local deep storage segments to a new path, the rewrite performed by this tool requires that the directory structure of the segments be unchanged.
+将本地深度存储中的段复制到新路径时，该工具执行的重写要求段的目录结构保持不变。
 
-For example, if the cluster had the following local deep storage configuration:
+例如，如果集群的本地深度存储配置如下：
 
 ```
 druid.storage.type=local
 druid.storage.storageDirectory=/druid/segments
 ```
 
-If the new path  was `/migration/example`, the contents of `/migration/example/` must be identical to that of `/druid/segments` on the local filesystem.
+新路径为 `/migration/example`，那么 `/migration/example/` 的内容必须与本地文件系统上 `/druid/segments` 的内容完全相同。
 
-## Running the tool
+## 运行该工具 {#running-the-tool}
 
-To use the tool, you can run the following from the root of the Druid package.
+要使用该工具，可以在 Druid 软件包的根目录下运行以下命令。
 
-### Exporting from Derby
+### 从 Derby 导出 {#exporting-from-derby}
 
 ```bash
 cd ${DRUID_ROOT}
@@ -145,9 +143,9 @@ mkdir -p /tmp/csv
 java -classpath "lib/*" -Dlog4j.configurationFile=conf/druid/cluster/_common/log4j2.xml -Ddruid.extensions.directory="extensions" -Ddruid.extensions.loadList=[] org.apache.druid.cli.Main tools export-metadata --connectURI "jdbc:derby://localhost:1527/var/druid/metadata.db;" -o /tmp/csv
 ```
 
-### Exporting from PostgreSQL
+### 从 PostgreSQL 导出 {#exporting-from-postgresql}
 
-When exporting from PostgreSQL, you must load the `postgresql-metadata-storage` extension and set the storage type to `postgresql`:
+从 PostgreSQL 导出时，必须加载 `postgresql-metadata-storage` 扩展，并将存储类型设置为 `postgresql`：
 
 ```bash
 cd ${DRUID_ROOT}
@@ -155,35 +153,35 @@ mkdir -p /tmp/csv
 java -classpath "lib/*" -Dlog4j.configurationFile=conf/druid/cluster/_common/log4j2.xml -Ddruid.extensions.directory="extensions" -Ddruid.extensions.loadList='["postgresql-metadata-storage"]' -Ddruid.metadata.storage.type=postgresql org.apache.druid.cli.Main tools export-metadata --connectURI "jdbc:postgresql://localhost:5432/druid" --user druid --password druid -o /tmp/csv
 ```
 
-If the cluster sets `druid.metadata.postgres.dbTableSchema`, pass that property as well, since the tool looks the tables up in the configured schema and defaults to `public`.
+如果集群设置了 `druid.metadata.postgres.dbTableSchema`，也要传入该属性，因为该工具会在配置的 schema 中查找表，默认为 `public`。
 
-In the example commands above:
+在上面的示例命令中：
 
-- `lib` is the Druid lib directory
-- `extensions` is the Druid extensions directory
-- `/tmp/csv` is the output directory. Please make sure that this directory exists.
+- `lib` 是 Druid 的 lib 目录
+- `extensions` 是 Druid 的扩展目录
+- `/tmp/csv` 是输出目录。请确保该目录已存在。
 
-## Importing Metadata
+## 导入元数据 {#importing-metadata}
 
-After running the tool, the output directory contains one `<table-name>.csv` file per exported table, with any deep storage rewrites applied. Example import commands for Derby, MySQL, and PostgreSQL are shown below. They expect `/tmp/csv` and its contents to be accessible from the database server; for other options, such as importing from the client filesystem, see your database's documentation.
+运行该工具后，输出目录中每个导出的表对应一个 `<table-name>.csv` 文件，其中已应用了所有深度存储重写。下面给出了 Derby、MySQL 和 PostgreSQL 的导入命令示例。这些命令要求数据库服务器能够访问 `/tmp/csv` 及其内容；其他方式（例如从客户端文件系统导入）请参阅所用数据库的文档。
 
-### Before you import
+### 导入之前 {#before-you-import}
 
-#### Adjust the column lists
+#### 调整列清单 {#adjust-the-column-lists}
 
-Every table is exported in a fixed column order, whatever the physical column order of the source table is. For the segments table this is `id`, `dataSource`, `created_date`, `start`, `end`, `partitioned`, `version`, `used`, `payload`, followed by whichever of `used_status_last_updated`, `indexing_state_fingerprint`, `upgraded_from_segment_id`, `schema_fingerprint`, and `num_rows` the source table has, in that order.
+无论源表的物理列顺序如何，每个表都按固定的列顺序导出。对于 segments 表，顺序为 `id`、`dataSource`、`created_date`、`start`、`end`、`partitioned`、`version`、`used`、`payload`，后面依次是源表中存在的 `used_status_last_updated`、`indexing_state_fingerprint`、`upgraded_from_segment_id`、`schema_fingerprint` 和 `num_rows`。
 
-Make the segments column list in the commands below match the source table exactly: drop the optional columns it does not have, and add `schema_fingerprint,num_rows` at the end if it has them. Segments tables from older Druid versions may have only the first nine columns. Adjust the `FORCE_NULL` list in the PostgreSQL command in the same way. In the MySQL command, each optional column needs both a user variable in the column list and an assignment in `SET`, for example `@num_rows` with `SET num_rows=NULLIF(@num_rows,'')`. A user variable that is not assigned discards the value.
+请让下面命令中的 segments 列清单与源表完全一致：删除源表中没有的可选列；如果源表有 `schema_fingerprint,num_rows`，就把它们加到末尾。较旧 Druid 版本的 segments 表可能只有前九列。PostgreSQL 命令中的 `FORCE_NULL` 列表也要以同样的方式调整。在 MySQL 命令中，每个可选列都需要在列清单中有一个用户变量，并在 `SET` 中有一个赋值，例如 `@num_rows` 搭配 `SET num_rows=NULLIF(@num_rows,'')`。未被赋值的用户变量会丢弃该值。
 
-#### Import the fingerprint tables as well
+#### 同时导入指纹表 {#import-the-fingerprint-tables-as-well}
 
-`druid_segmentSchemas` and `druid_indexingStates` hold the schemas and indexing states that the `schema_fingerprint` and `indexing_state_fingerprint` of a segment refer to. They are exported when the source metadata store has them, and must be imported along with the segments table, so that imported segments do not refer to missing rows. The `id` of `druid_segmentSchemas` is a generated identity column that nothing refers to, so it is not exported and the target assigns new values.
+`druid_segmentSchemas` 和 `druid_indexingStates` 存放段的 `schema_fingerprint` 和 `indexing_state_fingerprint` 所引用的 schema 和索引状态。当源元数据存储中有这两个表时会将其导出，并且必须与 segments 表一起导入，以免导入的段引用不存在的行。`druid_segmentSchemas` 的 `id` 是一个自动生成的标识列，没有任何地方引用它，因此不会被导出，由目标库分配新值。
 
-Both tables must exist in the target before their import commands run. Druid creates them at startup, and so does the `metadata-init` tool described in [Metadata migration](metadata-migration.md). Neither creates `druid_segmentSchemas`, or the `schema_fingerprint` and `num_rows` columns of `druid_segments`, unless `druid.centralizedDatasourceSchema.enabled` is `true`, and `metadata-init` does not read the runtime properties of the target cluster. So pass `-Ddruid.centralizedDatasourceSchema.enabled=true` to it whenever the export contains those artifacts, that is, whenever the output directory has a `druid_segmentSchemas.csv` or the segments CSV has the two extra columns. Turning the feature off does not drop the table or the columns, so a source cluster that has it disabled today can still export them.
+在运行这两个表的导入命令之前，它们必须已经存在于目标库中。Druid 会在启动时创建它们，[元数据迁移](metadata-migration.md)中介绍的 `metadata-init` 工具也会创建它们。但除非 `druid.centralizedDatasourceSchema.enabled` 为 `true`，否则两者都不会创建 `druid_segmentSchemas`，也不会创建 `druid_segments` 的 `schema_fingerprint` 和 `num_rows` 列，而且 `metadata-init` 不会读取目标集群的运行时属性。因此，只要导出内容中包含这些内容，也就是输出目录中有 `druid_segmentSchemas.csv`，或者 segments CSV 中有这两个额外的列，就要向它传入 `-Ddruid.centralizedDatasourceSchema.enabled=true`。关闭该功能不会删除这个表或这些列，因此即使源集群目前已禁用该功能，仍然可能导出它们。
 
-#### Fill in `used_status_last_updated`
+#### 填充 `used_status_last_updated` {#fill-in-usedstatuslast-updated}
 
-Druid creates this column as `NOT NULL` in a new segments table, but adds it as nullable to an existing one and only sets it on the segments it marks unused. The import therefore fails both when the source table does not have the column and when it has the column with NULL rows. In either case, make the column nullable, import, then fill in the missing values:
+在新建的 segments 表中，Druid 将该列创建为 `NOT NULL`；但对于已有的表，Druid 是将其作为可空列添加的，并且只在被标记为未使用的段上设置它。因此，无论源表没有该列，还是源表有该列但存在 NULL 行，导入都会失败。在这两种情况下，都需要先把该列改为可空，执行导入，然后再填充缺失的值：
 
 ```sql
 ALTER TABLE druid_segments ALTER COLUMN used_status_last_updated NULL;
@@ -193,25 +191,25 @@ UPDATE druid_segments SET used_status_last_updated = '<migration-time>' WHERE us
 ALTER TABLE druid_segments ALTER COLUMN used_status_last_updated NOT NULL;
 ```
 
-Use the current UTC time of the migration, in ISO 8601 as above, and not `created_date`. `created_date` is when a segment was published, while `used_status_last_updated` is when it became unused, and the Coordinator permanently deletes an unused segment, including from deep storage, once it has been unused for longer than the kill task's `durationToRetain`. With `created_date`, an old segment that was marked unused recently would be deleted straight away.
+请使用迁移时的当前 UTC 时间，格式与上面一样采用 ISO 8601，而不要使用 `created_date`。`created_date` 是段发布的时间，而 `used_status_last_updated` 是段变为未使用的时间；一旦未使用的段的未使用时长超过 Kill 任务的 `durationToRetain`，Coordinator 就会将其永久删除，包括从深度存储中删除。如果使用 `created_date`，一个最近才被标记为未使用的旧段会被立即删除。
 
-The `ALTER TABLE` syntax above is Derby's. On PostgreSQL, use `ALTER COLUMN used_status_last_updated DROP NOT NULL` and `SET NOT NULL`; on MySQL, `MODIFY used_status_last_updated VARCHAR(255) NULL` and `MODIFY used_status_last_updated VARCHAR(255) NOT NULL`.
+上面的 `ALTER TABLE` 语法是 Derby 的。在 PostgreSQL 上，请使用 `ALTER COLUMN used_status_last_updated DROP NOT NULL` 和 `SET NOT NULL`；在 MySQL 上，请使用 `MODIFY used_status_last_updated VARCHAR(255) NULL` 和 `MODIFY used_status_last_updated VARCHAR(255) NOT NULL`。
 
-#### Empty fields and backslashes
+#### 空字段和反斜杠 {#empty-fields-and-backslashes}
 
-A NULL is exported as an unquoted empty field and an empty string as a quoted one (`""`). Each database needs to be told how to read them:
+NULL 被导出为不带引号的空字段，空字符串则被导出为带引号的空字段（`""`）。需要告诉每种数据库如何读取它们：
 
-- Derby reads an unquoted empty field as NULL and a quoted one as an empty string, so it needs no extra handling.
-- PostgreSQL `COPY` reads an empty field as an empty string, which fails for non-string columns such as `num_rows`, so the command below lists the nullable columns in `FORCE_NULL`. That applies to unquoted empty fields only, so empty strings survive.
-- MySQL `LOAD DATA` also reads an empty field as an empty string, and turns it into `0` for numeric columns such as `num_rows`, so the command below reads the nullable columns into user variables and applies `NULLIF`. MySQL cannot tell a quoted empty field from an unquoted one, so an empty string in such a column becomes NULL.
+- Derby 将不带引号的空字段读取为 NULL，将带引号的空字段读取为空字符串，因此不需要额外处理。
+- PostgreSQL 的 `COPY` 会将空字段读取为空字符串，这对于 `num_rows` 等非字符串列会导致失败，因此下面的命令在 `FORCE_NULL` 中列出了可空列。该设置只作用于不带引号的空字段，因此空字符串会被保留下来。
+- MySQL 的 `LOAD DATA` 同样会将空字段读取为空字符串，并且对于 `num_rows` 等数值列会将其转为 `0`，因此下面的命令将可空列读入用户变量并应用 `NULLIF`。MySQL 无法区分带引号和不带引号的空字段，因此这类列中的空字符串会变成 NULL。
 
-The exported CSV follows RFC 4180, where a backslash is an ordinary character. MySQL `LOAD DATA` treats it as an escape character by default, which would corrupt payloads and segment ids containing one, so the commands below turn that off with `ESCAPED BY ''`.
+导出的 CSV 遵循 RFC 4180，其中反斜杠是普通字符。MySQL 的 `LOAD DATA` 默认将其视为转义字符，这会破坏包含反斜杠的 payload 和段 ID，因此下面的命令使用 `ESCAPED BY ''` 将其关闭。
 
-### Derby
+### Derby {#derby}
 
-`SYSCS_IMPORT_DATA` matches its insert-column list against the stored column names, which are case-sensitive and must not be quoted. Derby stores the unquoted column names of the metadata tables in uppercase, so the lists below use uppercase names. The exception is `end`, a reserved word that Druid creates as a quoted lowercase identifier: `"END"` and `END` both fail with `XIE08 There is no column named`.
+`SYSCS_IMPORT_DATA` 会将其插入列清单与存储的列名进行匹配，这些列名区分大小写，并且不能加引号。Derby 以大写形式存储元数据表中未加引号的列名，因此下面的列清单使用大写名称。例外是 `end`：它是保留字，Druid 将其创建为带引号的小写标识符，`"END"` 和 `END` 都会因 `XIE08 There is no column named` 而失败。
 
-The `ID` of `DRUID_SUPERVISORS` and `DRUID_SEGMENTSCHEMAS` is `GENERATED ALWAYS AS IDENTITY`, which Derby refuses to insert a value into, so it is left out of the lists below and Derby assigns new ids. The segment schemas CSV has no `id` and imports directly; the supervisors CSV starts with its `ID` and needs the staging table shown after the commands.
+`DRUID_SUPERVISORS` 和 `DRUID_SEGMENTSCHEMAS` 的 `ID` 是 `GENERATED ALWAYS AS IDENTITY`，Derby 拒绝向其中插入值，因此下面的列清单中不包含它，由 Derby 分配新的 ID。segment schemas 的 CSV 没有 `id`，可以直接导入；supervisors 的 CSV 以 `ID` 开头，需要使用命令之后所示的暂存表。
 
 ```sql
 CALL SYSCS_UTIL.SYSCS_IMPORT_DATA (null,'DRUID_SEGMENTS','ID,DATASOURCE,CREATED_DATE,START,end,PARTITIONED,VERSION,USED,PAYLOAD,USED_STATUS_LAST_UPDATED,INDEXING_STATE_FINGERPRINT,UPGRADED_FROM_SEGMENT_ID',null,'/tmp/csv/druid_segments.csv',',','"',null,0);
@@ -227,7 +225,7 @@ CALL SYSCS_UTIL.SYSCS_IMPORT_DATA (null,'DRUID_SEGMENTSCHEMAS','FINGERPRINT,CREA
 CALL SYSCS_UTIL.SYSCS_IMPORT_DATA (null,'DRUID_INDEXINGSTATES','FINGERPRINT,CREATED_DATE,DATASOURCE,PAYLOAD,USED,PENDING,USED_STATUS_LAST_UPDATED',null,'/tmp/csv/druid_indexingStates.csv',',','"',null,0);
 ```
 
-Import the supervisors through a staging table, which drops the exported `ID` and lets Derby generate new ones. Druid reads the latest version of a supervisor spec by `ID`, so insert the rows ordered by the exported id:
+通过暂存表导入 supervisors，暂存表会丢弃导出的 `ID`，由 Derby 生成新的 ID。Druid 按 `ID` 读取 supervisor 规范的最新版本，因此请按导出的 id 顺序插入这些行：
 
 ```sql
 CREATE TABLE DRUID_SUPERVISORS_IMPORT (ID BIGINT, SPEC_ID VARCHAR(255), CREATED_DATE VARCHAR(255), PAYLOAD BLOB);
@@ -236,7 +234,7 @@ INSERT INTO DRUID_SUPERVISORS (SPEC_ID, CREATED_DATE, PAYLOAD) SELECT SPEC_ID, C
 DROP TABLE DRUID_SUPERVISORS_IMPORT;
 ```
 
-### MySQL
+### MySQL {#mysql}
 
 ```sql
 LOAD DATA INFILE '/tmp/csv/druid_segments.csv' INTO TABLE druid_segments FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' ESCAPED BY '' (id,dataSource,created_date,start,end,partitioned,version,used,payload,@used_status_last_updated,@indexing_state_fingerprint,@upgraded_from_segment_id) SET used_status_last_updated=NULLIF(@used_status_last_updated,''), indexing_state_fingerprint=NULLIF(@indexing_state_fingerprint,''), upgraded_from_segment_id=NULLIF(@upgraded_from_segment_id,''); SHOW WARNINGS;
@@ -254,13 +252,13 @@ LOAD DATA INFILE '/tmp/csv/druid_segmentSchemas.csv' INTO TABLE druid_segmentSch
 LOAD DATA INFILE '/tmp/csv/druid_indexingStates.csv' INTO TABLE druid_indexingStates FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '\"' ESCAPED BY '' (fingerprint,created_date,dataSource,payload,used,pending,used_status_last_updated); SHOW WARNINGS;
 ```
 
-The supervisors command keeps the exported `id` values; InnoDB advances its auto-increment counter past them, so no reseeding is needed.
+supervisors 的导入命令会保留导出的 `id` 值；InnoDB 会将其自增计数器推进到这些值之后，因此不需要重新设置种子。
 
-### PostgreSQL
+### PostgreSQL {#postgresql}
 
-The payload columns are `BYTEA` in PostgreSQL, and `COPY` reads a `BYTEA` field with the `bytea` input syntax, where a backslash starts an escape sequence. Exported payloads are JSON text that commonly contains backslashes, such as escaped quotes or Windows deep storage paths, so loading them straight into a `BYTEA` column either fails or silently changes the payload.
+在 PostgreSQL 中，payload 列的类型是 `BYTEA`，而 `COPY` 使用 `bytea` 输入语法读取 `BYTEA` 字段，其中反斜杠表示转义序列的开始。导出的 payload 是 JSON 文本，通常包含反斜杠，例如转义的引号或 Windows 深度存储路径，因此直接将它们加载到 `BYTEA` 列中，要么失败，要么悄无声息地改变 payload。
 
-Run the export with `--use-hex-blobs` (`-x`) to keep the payloads hex-encoded, load the CSV files into staging tables whose payload columns are `TEXT`, and decode with `decode(payload, 'hex')`:
+请使用 `--use-hex-blobs`（`-x`）运行导出，使 payload 保持十六进制编码；然后将 CSV 文件加载到 payload 列为 `TEXT` 的暂存表中，再用 `decode(payload, 'hex')` 解码：
 
 ```sql
 CREATE TEMP TABLE druid_segments_import(id text,dataSource text,created_date text,start text,"end" text,partitioned boolean,version text,used boolean,payload text,used_status_last_updated text,indexing_state_fingerprint text,upgraded_from_segment_id text);
@@ -294,4 +292,4 @@ COPY druid_indexingStates_import FROM '/tmp/csv/druid_indexingStates.csv' WITH (
 INSERT INTO druid_indexingStates(fingerprint,created_date,dataSource,payload,used,pending,used_status_last_updated) SELECT fingerprint,created_date,dataSource,decode(payload,'hex'),used,pending,used_status_last_updated FROM druid_indexingStates_import;
 ```
 
-The staging tables declare the columns the export writes; adjust the segments columns as described above if the source table has a different set of optional ones. A staging column is `text` wherever the exported value needs a cast or a decode, such as the `id` of `druid_supervisors`, which is a `BIGSERIAL` in the target table.
+暂存表声明的是导出时写入的列；如果源表的可选列不同，请按上文所述调整 segments 的列。只要导出的值需要类型转换或解码，暂存列就使用 `text`，例如 `druid_supervisors` 的 `id`，它在目标表中是 `BIGSERIAL`。

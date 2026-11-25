@@ -1,6 +1,5 @@
 ---
-title: "kubernetes"
-untranslated: true
+title: "Kubernetes 部署"
 ---
 
 <!--
@@ -22,14 +21,14 @@ untranslated: true
   ~ under the License.
   -->
 
-# kubernetes
+# Kubernetes 部署
 
-Apache&circledR; Druid distribution is also available as [Docker](https://www.docker.com/) image from [Docker Hub](https://hub.docker.com/r/apache/druid) . For example, you can obtain latest release using the command below.
+Apache&circledR; Druid 发行版也以 [Docker](https://www.docker.com/) 镜像的形式发布在 [Docker Hub](https://hub.docker.com/r/apache/druid) 上。例如，可以使用下面的命令获取最新版本。
 
 ```
 $ docker pull apache/druid
 ```
 
-[druid-operator](https://github.com/datainfrahq/druid-operator) can be used to manage a Druid cluster on [Kubernetes&circledR;](https://kubernetes.io/) .
+可以使用 [druid-operator](https://github.com/datainfrahq/druid-operator) 在 [Kubernetes&circledR;](https://kubernetes.io/) 上管理 Druid 集群。
 
-Druid clusters deployed on Kubernetes can function without Zookeeper using [druid–kubernetes-extensions](../development/extensions-core/kubernetes.md) .
+借助 [druid–kubernetes-extensions](../development/extensions-core/kubernetes.md)，部署在 Kubernetes 上的 Druid 集群可以在没有 Zookeeper 的情况下运行。

@@ -1,6 +1,5 @@
 ---
-title: "Security overview"
-untranslated: true
+title: "安全概述"
 ---
 
 <!--
@@ -22,73 +21,73 @@ untranslated: true
   ~ under the License.
   -->
 
-# Security overview
+# 安全概述
 
-This document provides an overview of Apache&circledR; Druid security features, configuration instructions, and some best practices to secure Druid.
+本文概述 Apache&circledR; Druid 的安全功能、配置方法，以及保护 Druid 安全的一些最佳实践。
 
-By default, security features in Druid are disabled, which simplifies the initial deployment experience. However, security features must be configured in a production deployment. These features include TLS, authentication, and authorization.
+默认情况下，Druid 的安全功能处于禁用状态，以简化初次部署的体验。但在生产部署中必须配置这些安全功能，包括 TLS、认证和授权。
 
-## Best practices
+## 最佳实践 {#best-practices}
 
-The following recommendations apply to the Druid cluster setup:
-* Run Druid as an unprivileged Unix user. Do not run Druid as the root user.
+以下建议适用于 Druid 集群的部署：
+* 以非特权 Unix 用户身份运行 Druid，不要以 root 用户运行 Druid。
 :::warning
-Druid administrators have the same OS permissions as the Unix user account running Druid. See [Authentication and authorization model](security-user-auth.md#authentication-and-authorization-model). If the Druid process is running under the OS root user account, then Druid administrators can read or write all files that the root account has access to, including sensitive files such as `/etc/passwd`.
+Druid 管理员拥有与运行 Druid 的 Unix 用户账户相同的操作系统权限。请参阅[认证和授权模型](security-user-auth.md#authentication-and-authorization-model)。如果 Druid 进程以操作系统的 root 用户账户运行，Druid 管理员就可以读写 root 账户能够访问的所有文件，包括 `/etc/passwd` 等敏感文件。
 :::
-* Enable authentication to the Druid cluster for production environments and other environments that can be accessed by untrusted networks.
-* Enable authorization and do not expose the web console without authorization enabled. If authorization is not enabled, any user that has access to the web console has the same privileges as the operating system user that runs the web console process.
-* Grant users the minimum permissions necessary to perform their functions. For instance, do not allow users who only need to query data to write to data sources or view state.
-* Do not provide plain-text passwords for production systems in configuration specs. For example, sensitive properties should not be in the `consumerProperties` field of `KafkaSupervisorIngestionSpec`. See [Environment variable dynamic config provider](./dynamic-config-provider.md#environment-variable-dynamic-config-provider) for more information.
-* Disable JavaScript, as noted in the [Security section](https://druid.apache.org/docs/latest/development/javascript.html#security) of the JavaScript guide.
+* 在生产环境以及其他可被不可信网络访问的环境中，为 Druid 集群启用认证。
+* 启用授权，并且不要在未启用授权的情况下暴露 Web 控制台。如果未启用授权，任何能够访问 Web 控制台的用户都拥有与运行 Web 控制台进程的操作系统用户相同的权限。
+* 只授予用户完成其工作所需的最小权限。例如，不要允许只需要查询数据的用户写入数据源或查看状态。
+* 不要在生产系统的配置规范中提供明文密码。例如，敏感属性不应放在 `KafkaSupervisorIngestionSpec` 的 `consumerProperties` 字段中。更多信息请参阅[环境变量动态配置提供程序](./dynamic-config-provider.md#environment-variable-dynamic-config-provider)。
+* 禁用 JavaScript，参见 JavaScript 指南中的[安全部分](https://druid.apache.org/docs/latest/development/javascript.html#security)。
 
-The following recommendations apply to the network where Druid runs:
-* Enable TLS to encrypt communication within the cluster.
-* Use an API gateway to:
-  - Restrict access from untrusted networks
-  - Create an allow list of specific APIs that your users need to access
-  - Implement account lockout and throttling features.
-* When possible, use firewall and other network layer filtering to only expose Druid services and ports specifically required for your use case. For example, only expose Broker ports to downstream applications that execute queries. You can limit access to a specific IP address or IP range to further tighten and enhance security. This is especially important for the Avatica JDBC endpoint (`/druid/v2/sql/avatica/`), which authenticates within the JDBC protocol itself, so network-level restriction is the primary control for that endpoint. 
+以下建议适用于 Druid 所在的网络：
+* 启用 TLS 以加密集群内部的通信。
+* 使用 API 网关来：
+  - 限制来自不可信网络的访问
+  - 为用户需要访问的特定 API 创建允许列表
+  - 实现账户锁定和限流功能。
+* 在可能的情况下，使用防火墙和其他网络层过滤手段，只暴露你的使用场景确实需要的 Druid 服务和端口。例如，只向执行查询的下游应用暴露 Broker 端口。你还可以将访问限制在特定的 IP 地址或 IP 范围内，以进一步加强安全性。这对 Avatica JDBC 端点（`/druid/v2/sql/avatica/`）尤为重要：该端点在 JDBC 协议内部进行认证，因此网络层的限制是该端点的主要防护手段。 
 
-The following recommendation applies to Druid's authorization and authentication model:
-* Only grant `WRITE` permissions to any `DATASOURCE` to trusted users. Druid's trust model assumes those users have the same privileges as the operating system user that runs the web console process. Additionally, users with `WRITE` permissions can make changes to datasources and they have access to both task and supervisor update (POST) APIs which may affect ingestion.
-* Only grant `STATE READ`, `STATE WRITE`, `CONFIG READ`, `CONFIG WRITE`, and `DATASOURCE WRITE` permissions to highly-trusted users. These permissions allow users to access resources on behalf of the Druid server process regardless of the datasource.
-* If your Druid client application allows less-trusted users to control the input source of an ingestion task, validate the URLs from the users. It is possible to point unchecked URLs to other locations and resources within your network or local file system.
+以下建议适用于 Druid 的授权和认证模型：
+* 只将任何 `DATASOURCE` 的 `WRITE` 权限授予可信用户。Druid 的信任模型假定这些用户拥有与运行 Web 控制台进程的操作系统用户相同的权限。此外，拥有 `WRITE` 权限的用户可以修改数据源，并且可以访问任务和 supervisor 的更新（POST）API，这可能会影响摄取。
+* 只将 `STATE READ`、`STATE WRITE`、`CONFIG READ`、`CONFIG WRITE` 和 `DATASOURCE WRITE` 权限授予高度可信的用户。这些权限允许用户以 Druid 服务器进程的身份访问资源，而不受数据源的限制。
+* 如果你的 Druid 客户端应用允许可信度较低的用户控制摄取任务的输入源，请对用户提供的 URL 进行校验。未经检查的 URL 可能指向你网络内部或本地文件系统中的其他位置和资源。
 
-## Enable TLS
+## 启用 TLS {#enable-tls}
 
-Enabling TLS encrypts the traffic between external clients and the Druid cluster and traffic between services within the cluster.
+启用 TLS 后，外部客户端与 Druid 集群之间的流量，以及集群内各服务之间的流量都会被加密。
 
-### Generating keys
-Before you enable TLS in Druid, generate the KeyStore and truststore. When one Druid process, e.g. Broker, contacts another Druid process , e.g. Historical, the first service is a client for the second service, considered the server.
+### 生成密钥 {#generating-keys}
+在 Druid 中启用 TLS 之前，需要先生成 KeyStore 和 truststore。当一个 Druid 进程（例如 Broker）与另一个 Druid 进程（例如 Historical）通信时，前者是后者的客户端，后者则被视为服务器。
 
-The client uses a trustStore that contains certificates trusted by the client. For example, the Broker.
+客户端使用 trustStore，其中包含客户端所信任的证书。例如 Broker。
 
-The server uses a KeyStore that contains private keys and certificate chain used to securely identify itself.
+服务器使用 KeyStore，其中包含用于安全地标识自身的私钥和证书链。
 
-The following example demonstrates how to use Java keytool to generate the KeyStore for the server and then create a trustStore to trust the key for the client:
+以下示例演示如何使用 Java keytool 为服务器生成 KeyStore，然后创建 trustStore，使客户端信任该密钥：
 
-1. Generate the KeyStore with the Java `keytool` command:
+1. 使用 Java `keytool` 命令生成 KeyStore：
 ```bash
 keytool -keystore keystore.jks -alias druid -genkey -keyalg RSA
 ```
-2. Export a public certificate:
+2. 导出公钥证书：
 ```bash
 keytool -export -alias druid -keystore keystore.jks -rfc -file public.cert
 ```
-3. Create the trustStore:
+3. 创建 trustStore：
 ```bash
 keytool -import -file public.cert -alias druid -keystore truststore.jks
 ```
 
-Druid uses Jetty as its embedded web server. See [Configuring SSL/TLS KeyStores
-](https://www.eclipse.org/jetty/documentation/jetty-11/operations-guide/index.html#og-keystore) from the Jetty documentation.
+Druid 使用 Jetty 作为嵌入式 Web 服务器。请参阅 Jetty 文档中的[配置 SSL/TLS KeyStore
+](https://www.eclipse.org/jetty/documentation/jetty-11/operations-guide/index.html#og-keystore)。
 
 :::warning
-Do not use self-signed certificates for production environments. Instead, rely on your current public key infrastructure to generate and distribute trusted keys.
+不要在生产环境中使用自签名证书，而应依靠你现有的公钥基础设施来生成和分发受信任的密钥。
 :::
 
-### Update Druid TLS configurations
-Edit `common.runtime.properties` for all Druid services on all nodes. Add or update the following TLS options. Restart the cluster when you are finished.
+### 更新 Druid 的 TLS 配置 {#update-druid-tls-configurations}
+在所有节点上，为所有 Druid 服务编辑 `common.runtime.properties`，添加或更新以下 TLS 选项。完成后重启集群。
 
 ```properties
 # Turn on TLS globally
@@ -114,31 +113,31 @@ druid.server.https.keyStorePath=my-keystore.jks # replace with correct keyStore 
 druid.server.https.keyStorePassword=secret123 # replace with your own password
 druid.server.https.certAlias=druid
 ```
-For more information, see [TLS support](tls-support.md) and [Simple SSLContext Provider Module](../development/extensions-core/simple-client-sslcontext.md).
+更多信息请参阅 [TLS 支持](tls-support.md)和 [Simple SSLContext Provider 模块](../development/extensions-core/simple-client-sslcontext.md)。
 
-## Authentication and authorization
+## 认证和授权 {#authentication-and-authorization}
 
-You can configure authentication and authorization to control access to the Druid APIs. Then configure users, roles, and permissions, as described in the following sections. Make the configuration changes in the `common.runtime.properties` file on all Druid servers in the cluster.
+你可以配置认证和授权来控制对 Druid API 的访问，然后按照以下各节的说明配置用户、角色和权限。请在集群中所有 Druid 服务器的 `common.runtime.properties` 文件中进行这些配置更改。
 
-Within Druid's operating context, authenticators control the way user identities are verified. Authorizers employ user roles to relate authenticated users to the datasources they are permitted to access. You can set the finest-grained permissions on a per-datasource basis.
+在 Druid 的运行环境中，认证器控制验证用户身份的方式。授权器借助用户角色，将已认证的用户与其有权访问的数据源关联起来。最细粒度的权限可以按数据源设置。
 
-The following graphic depicts the course of request through the authentication process:
+下图描绘了请求经过认证流程的过程：
 
-![Druid security check flow](../assets/security-model-1.png "Druid security check flow")
+![Druid 安全检查流程](../assets/security-model-1.png "Druid security check flow")
 
-## Enable an authenticator
+## 启用认证器 {#enable-an-authenticator}
 
-To authenticate requests in Druid, you configure an Authenticator. Authenticator extensions exist for HTTP basic authentication, LDAP, and Kerberos.
+要在 Druid 中认证请求，需要配置一个认证器（Authenticator）。目前有用于 HTTP Basic 认证、LDAP 和 Kerberos 的认证器扩展。
 
-The following takes you through sample configuration steps for enabling basic auth:
+下面通过示例配置步骤介绍如何启用 Basic 认证：
 
-1. Add the `druid-basic-security` extension to `druid.extensions.loadList` in `common.runtime.properties`. For the quickstart installation, for example, the properties file is at `conf/druid/cluster/_common`:
+1. 在 `common.runtime.properties` 中将 `druid-basic-security` 扩展添加到 `druid.extensions.loadList`。以快速入门安装为例，该属性文件位于 `conf/druid/cluster/_common`：
    ```properties
    druid.extensions.loadList=["druid-basic-security", "druid-histogram", "druid-datasketches", "druid-kafka-indexing-service"]
    ```
-2. Configure the basic Authenticator, Authorizer, and Escalator settings in the same common.runtime.properties file. The Escalator defines how Druid processes authenticate with one another.
+2. 在同一个 common.runtime.properties 文件中配置 Basic 认证器、授权器和 Escalator。Escalator 定义了 Druid 进程之间如何相互认证。
 
-   An example configuration:
+   配置示例：
 
    ```properties
    # Druid basic security
@@ -172,65 +171,65 @@ The following takes you through sample configuration steps for enabling basic au
    druid.auth.authorizer.MyBasicMetadataAuthorizer.type=basic
    ```
 
-3. Restart the cluster.
+3. 重启集群。
 
-See the following topics for more information:
+更多信息请参阅以下主题：
 
-* [Authentication and Authorization](../operations/auth.md) for more information about the Authenticator,
-Escalator, and Authorizer.
-* [Basic Security](../development/extensions-core/druid-basic-security.md) for more information about
-the extension used in the examples above.
-* [Kerberos](../development/extensions-core/druid-kerberos.md) for Kerberos authentication.
-* [User authentication and authorization](security-user-auth.md) for details about permissions.
-* [SQL permissions](security-user-auth.md#sql-permissions) for permissions on SQL system tables.
+* [认证与授权](../operations/auth.md)：了解认证器、
+Escalator 和授权器的更多信息。
+* [Basic 安全](../development/extensions-core/druid-basic-security.md)：了解上述示例中所用
+扩展的更多信息。
+* [Kerberos](../development/extensions-core/druid-kerberos.md)：了解 Kerberos 认证。
+* [用户认证和授权](security-user-auth.md)：了解权限的详细信息。
+* [SQL 权限](security-user-auth.md#sql-permissions)：了解 SQL 系统表的权限。
 
-## Enable authorizers
+## 启用授权器 {#enable-authorizers}
 
-After enabling the basic auth extension, you can add users, roles, and permissions via the Druid Coordinator `user` endpoint. Note that you cannot assign permissions directly to individual users. They must be assigned through roles.
+启用 Basic 认证扩展后，你可以通过 Druid Coordinator 的 `user` 端点添加用户、角色和权限。注意，不能直接为单个用户分配权限，权限必须通过角色来分配。
 
-The following diagram depicts the authorization model, and the relationship between users, roles, permissions, and resources.
+下图描绘了授权模型，以及用户、角色、权限和资源之间的关系。
 
-![Druid Security model](../assets/security-model-2.png "Druid security model")
+![Druid 安全模型](../assets/security-model-2.png "Druid security model")
 
 
-The following steps walk through a sample setup procedure:
+以下步骤演示了一个示例设置过程：
 
 :::info
- The default Coordinator API port is 8081 for non-TLS connections and 8281 for secured connections.
+ Coordinator API 的默认端口在非 TLS 连接下为 8081，在安全连接下为 8281。
 :::
 
-1. Create a user by issuing a POST request to `druid-ext/basic-security/authentication/db/MyBasicMetadataAuthenticator/users/<USERNAME>`.
-   Replace `<USERNAME>` with the *new* username you are trying to create. For example:
+1. 向 `druid-ext/basic-security/authentication/db/MyBasicMetadataAuthenticator/users/<USERNAME>` 发送 POST 请求以创建用户。
+   将 `<USERNAME>` 替换为你要创建的*新*用户名。例如：
    ```bash
    curl -u admin:password1 -XPOST https://my-coordinator-ip:8281/druid-ext/basic-security/authentication/db/MyBasicMetadataAuthenticator/users/myname
    ```
 :::info
- If you have TLS enabled, be sure to adjust the curl command accordingly. For example, if your Druid servers use self-signed certificates,
-you may choose to include the `insecure` curl option to forgo certificate checking for the curl command.
+ 如果启用了 TLS，请相应地调整 curl 命令。例如，如果你的 Druid 服务器使用自签名证书，
+可以在 curl 命令中加上 `insecure` 选项以跳过证书检查。
 :::
 
-2. Add a credential for the user by issuing a POST request to `druid-ext/basic-security/authentication/db/MyBasicMetadataAuthenticator/users/<USERNAME>/credentials`. For example:
+2. 向 `druid-ext/basic-security/authentication/db/MyBasicMetadataAuthenticator/users/<USERNAME>/credentials` 发送 POST 请求，为该用户添加凭据。例如：
    ```bash
    curl -u admin:password1 -H'Content-Type: application/json' -XPOST https://my-coordinator-ip:8281/druid-ext/basic-security/authentication/db/MyBasicMetadataAuthenticator/users/myname/credentials --data-raw '{"password": "my_password"}'
    ```
-3. For each authenticator user you create, create a corresponding authorizer user by issuing a POST request to `druid-ext/basic-security/authorization/db/MyBasicMetadataAuthorizer/users/<USERNAME>`. For example:
+3. 对于你创建的每个认证器用户，向 `druid-ext/basic-security/authorization/db/MyBasicMetadataAuthorizer/users/<USERNAME>` 发送 POST 请求，创建对应的授权器用户。例如：
    ```bash
    curl -u admin:password1 -XPOST https://my-coordinator-ip:8281/druid-ext/basic-security/authorization/db/MyBasicMetadataAuthorizer/users/myname
    ```
-4. Create authorizer roles to control permissions by issuing a POST request to `druid-ext/basic-security/authorization/db/MyBasicMetadataAuthorizer/roles/<ROLENAME>`. For example:
+4. 向 `druid-ext/basic-security/authorization/db/MyBasicMetadataAuthorizer/roles/<ROLENAME>` 发送 POST 请求，创建用于控制权限的授权器角色。例如：
    ```bash
    curl -u admin:password1 -XPOST https://my-coordinator-ip:8281/druid-ext/basic-security/authorization/db/MyBasicMetadataAuthorizer/roles/myrole
    ```
-5. Assign roles to users by issuing a POST request to `druid-ext/basic-security/authorization/db/MyBasicMetadataAuthorizer/users/<USERNAME>/roles/<ROLENAME>`. For example:
+5. 向 `druid-ext/basic-security/authorization/db/MyBasicMetadataAuthorizer/users/<USERNAME>/roles/<ROLENAME>` 发送 POST 请求，将角色分配给用户。例如：
    ```bash
    curl -u admin:password1 -XPOST https://my-coordinator-ip:8281/druid-ext/basic-security/authorization/db/MyBasicMetadataAuthorizer/users/myname/roles/myrole | jq
    ```
 
-6. Finally, attach permissions to the roles to control how they can interact with Druid at `druid-ext/basic-security/authorization/db/MyBasicMetadataAuthorizer/roles/<ROLENAME>/permissions`. For example:
+6. 最后，通过 `druid-ext/basic-security/authorization/db/MyBasicMetadataAuthorizer/roles/<ROLENAME>/permissions` 为角色附加权限，以控制它们与 Druid 交互的方式。例如：
    ```bash
    curl -u admin:password1 -H'Content-Type: application/json' -XPOST --data-binary @perms.json https://my-coordinator-ip:8281/druid-ext/basic-security/authorization/db/MyBasicMetadataAuthorizer/roles/myrole/permissions
    ```
-   The payload of `perms.json` should be in the following form:
+   `perms.json` 的内容应采用以下格式：
    ```json
    [
       {
@@ -250,55 +249,55 @@ you may choose to include the `insecure` curl option to forgo certificate checki
    ]
    ```
 :::info
- Note: Druid treats the resource name as a regular expression (regex). You can use a specific datasource name or regex to grant permissions for multiple datasources at a time.
+ 注意：Druid 将资源名称视为正则表达式（regex）。你可以使用具体的数据源名称，也可以使用正则表达式一次为多个数据源授予权限。
 :::
 
 
-## Configuring an LDAP authenticator
+## 配置 LDAP 认证器 {#configuring-an-ldap-authenticator}
 
-As an alternative to using the basic metadata authenticator, you can use LDAP to authenticate users. See [Configure LDAP authentication](./auth-ldap.md) for information on configuring Druid for LDAP and LDAPS.
+除了使用 Basic 元数据认证器之外，你还可以使用 LDAP 来认证用户。有关为 Druid 配置 LDAP 和 LDAPS 的信息，请参阅[配置 LDAP 认证](./auth-ldap.md)。
 
-## Druid security trust model
-Within Druid's trust model there users can have different authorization levels:
-- Users with resource write permissions are allowed to do anything that the druid process can do.
-- Authenticated read only users can execute queries against resources to which they have permissions.
-- An authenticated user without any permissions is allowed to execute queries that don't require access to a resource.
+## Druid 安全信任模型 {#druid-security-trust-model}
+在 Druid 的信任模型中，用户可以拥有不同的授权级别：
+- 拥有资源写权限的用户可以执行 Druid 进程能执行的任何操作。
+- 已认证的只读用户可以对其有权限的资源执行查询。
+- 没有任何权限的已认证用户可以执行不需要访问资源的查询。
 
-Additionally, Druid operates according to the following principles:
+此外，Druid 遵循以下原则运行：
 
-From the innermost layer:
-1. Druid processes have the same access to the local files granted to the specified system user running the process.
-2. The Druid ingestion system can create new processes to execute tasks. Those tasks inherit the user of their parent process. This means that any user authorized to submit an ingestion task can use the ingestion task permissions to read or write any local files or external resources that the Druid process has access to.
+从最内层开始：
+1. Druid 进程对本地文件的访问权限，与运行该进程的指定系统用户被授予的权限相同。
+2. Druid 摄取系统可以创建新进程来执行任务。这些任务继承其父进程的用户。这意味着，任何有权提交摄取任务的用户，都可以利用摄取任务的权限读写 Druid 进程能够访问的任何本地文件或外部资源。
 
 :::info
- Note: Only grant the `DATASOURCE WRITE` to trusted users because they can act as the Druid process.
+ 注意：只将 `DATASOURCE WRITE` 授予可信用户，因为他们可以以 Druid 进程的身份执行操作。
 :::
 
-Within the cluster:
-1. Druid assumes it operates on an isolated, protected network where no reachable IP within the network is under adversary control. When you implement Druid, take care to setup firewalls and other security measures to secure both inbound and outbound connections.
-Druid assumes network traffic within the cluster is encrypted, including API calls and data transfers. The default encryption implementation uses TLS.
-2. Druid assumes auxiliary services such as the metadata store and ZooKeeper nodes are not under adversary control.
+在集群内部：
+1. Druid 假定自己运行在一个隔离且受保护的网络中，网络内任何可访问的 IP 都不受攻击者控制。部署 Druid 时，请注意设置防火墙和其他安全措施，以保护入站和出站连接。
+Druid 假定集群内部的网络流量（包括 API 调用和数据传输）是加密的。默认的加密实现使用 TLS。
+2. Druid 假定元数据存储和 ZooKeeper 节点等辅助服务不受攻击者控制。
 
-Cluster to deep storage:
-1. Druid does not make assumptions about the security for deep storage. It follows the system's native security policies to authenticate and authorize with deep storage.
-2. Druid does not encrypt files for deep storage. Instead, it relies on the storage system's native encryption capabilities to ensure compatibility with encryption schemes across all storage types.
+集群到深度存储：
+1. Druid 不对深度存储的安全性做任何假定，而是遵循该存储系统原生的安全策略与深度存储进行认证和授权。
+2. Druid 不对深度存储中的文件进行加密，而是依赖存储系统原生的加密能力，以确保与所有存储类型的加密方案兼容。
 
-Cluster to client:
-1. Druid authenticates with the client based on the configured authenticator.
-2. Druid only performs actions when an authorizer grants permission. The default configuration is `allowAll authorizer`.
+集群到客户端：
+1. Druid 根据配置的认证器对客户端进行认证。
+2. Druid 只有在授权器授予权限后才会执行操作。默认配置为 `allowAll authorizer`。
 
-## Reporting security issues
+## 报告安全问题 {#reporting-security-issues}
 
-The Apache Druid team takes security very seriously. If you find a potential security issue in Druid, such as a way to bypass the security mechanisms described earlier, please report this problem to [security@apache.org](mailto:security@apache.org). This is a private mailing list. Please send one plain text email for each vulnerability you are reporting.
+Apache Druid 团队非常重视安全问题。如果你在 Druid 中发现了潜在的安全问题，例如绕过上述安全机制的方法，请将问题报告至 [security@apache.org](mailto:security@apache.org)。这是一个私有邮件列表。请针对每个漏洞单独发送一封纯文本邮件。
 
-### Vulnerability handling
+### 漏洞处理 {#vulnerability-handling}
 
-The following list summarizes the vulnerability handling process:
+以下列表概括了漏洞处理流程：
 
-* The reporter reports the vulnerability privately to [security@apache.org](mailto:security@apache.org)
-* The reporter receives a response that the Druid team has received the report and will investigate the issue.
-* The Druid project security team works privately with the reporter to resolve the vulnerability.
-* The Druid team delivers the fix by creating a new release of the package that the vulnerability affects.
-* The Druid team publicly announces the vulnerability and describes how to apply the fix.
+* 报告者私下向 [security@apache.org](mailto:security@apache.org) 报告漏洞
+* 报告者收到回复，告知 Druid 团队已收到报告并将调查该问题。
+* Druid 项目安全团队与报告者私下合作，解决该漏洞。
+* Druid 团队为受该漏洞影响的软件包发布新版本，以提供修复。
+* Druid 团队公开宣布该漏洞，并说明如何应用修复。
 
-Committers should read a [more detailed description of the process](https://www.apache.org/security/committers.html). Reporters of security vulnerabilities may also find it useful.
+Committer 应阅读[该流程更详细的说明](https://www.apache.org/security/committers.html)。安全漏洞的报告者也可能会觉得它很有用。

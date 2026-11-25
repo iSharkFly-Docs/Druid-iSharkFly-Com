@@ -1,7 +1,6 @@
 ---
-title: "Request logging"
-sidebar_label: "Request logging"
-untranslated: true
+title: "请求日志"
+sidebar_label: "请求日志"
 ---
 
 <!--
@@ -23,59 +22,59 @@ untranslated: true
   ~ under the License.
   -->
 
-# Request logging
+# 请求日志
 
-All Apache&circledR; Druid services that can serve queries can also log the query requests they process.
-Request logs contain information on query metrics, including execution time and memory usage.
-You can use information in the request logs to monitor query performance, determine bottlenecks, and analyze and improve slow queries.
+所有能够处理查询的 Apache&circledR; Druid 服务，都可以记录它们所处理的查询请求。
+请求日志包含查询指标的相关信息，包括执行时间和内存使用情况。
+你可以利用请求日志中的信息监控查询性能、定位瓶颈，并分析和改进慢查询。
 
-Request logging is disabled by default.
-This topic describes how to configure Druid to generate request logs to track query metrics.
+请求日志默认是禁用的。
+本文介绍如何配置 Druid 生成请求日志，以跟踪查询指标。
 
-## Configure request logging
+## 配置请求日志 {#configure-request-logging}
 
-To enable request logging, determine the type of request logger to use, then set the configurations specific to the request logger type.
+要启用请求日志，先确定要使用的请求日志记录器（request logger）类型，然后设置该类型特有的配置。
 
-The following request logger types are available:
+可用的请求日志记录器类型如下：
 
-- `noop`: Disables request logging, the default behavior.
-- [`file`](../configuration/index.md#file-request-logging): Stores logs to disk.
-- [`emitter`](../configuration/index.md#emitter-request-logging): Logs request to an external location, which is configured through an emitter.
-- [`slf4j`](../configuration/index.md#slf4j-request-logging): Logs queries via the SLF4J Java logging API.
-- [`filtered`](../configuration/index.md#filtered-request-logging): Filters requests by query type or execution time before logging the filtered queries by the delegated request logger.
-- [`composing`](../configuration/index.md#composing-request-logging): Logs all requests to multiple request loggers.
-- [`switching`](../configuration/index.md#switching-request-logging): Logs native queries and SQL queries to separate request loggers.
+- `noop`：禁用请求日志，这是默认行为。
+- [`file`](../configuration/index.md#file-request-logging)：将日志存储到磁盘。
+- [`emitter`](../configuration/index.md#emitter-request-logging)：将请求记录到外部位置，该位置通过 emitter 进行配置。
+- [`slf4j`](../configuration/index.md#slf4j-request-logging)：通过 SLF4J Java 日志 API 记录查询。
+- [`filtered`](../configuration/index.md#filtered-request-logging)：按查询类型或执行时间过滤请求，再由委托的请求日志记录器记录过滤后的查询。
+- [`composing`](../configuration/index.md#composing-request-logging)：将所有请求记录到多个请求日志记录器。
+- [`switching`](../configuration/index.md#switching-request-logging)：将原生查询和 SQL 查询分别记录到不同的请求日志记录器。
 
-Define the type of request logger in `druid.request.logging.type`.
-See the [Request logging configuration](../configuration/index.md#request-logging) for properties to set for each type of request logger.
-Specify these properties in the `common.runtime.properties` file.
-You must restart Druid for the changes to take effect.
+在 `druid.request.logging.type` 中定义请求日志记录器的类型。
+各类型请求日志记录器需要设置的属性，请参阅[请求日志配置](../configuration/index.md#request-logging)。
+在 `common.runtime.properties` 文件中指定这些属性。
+必须重启 Druid 才能使更改生效。
 
-Druid stores the results in the Broker logs, unless the request logging type is `emitter`.
-If you use emitter request logging, you must also configure metrics emission.
+除非请求日志类型为 `emitter`，否则 Druid 会将结果存储在 Broker 日志中。
+如果使用 emitter 请求日志，还必须配置指标发送（metrics emission）。
 
-## Configure metrics emission
+## 配置指标发送 {#configure-metrics-emission}
 
-Druid includes various emitters to send metrics and alerts. 
-To emit query metrics, set `druid.request.logging.feed=emitter`, and define the emitter type in the `druid.emitter` property.
+Druid 内置了多种 emitter，用于发送指标和告警。
+要发送查询指标，请设置 `druid.request.logging.feed=emitter`，并在 `druid.emitter` 属性中定义 emitter 类型。
 
-You can use any of the following emitters in Druid:
+Druid 中可以使用以下任意一种 emitter：
 
-- `noop`: Disables metric emission, the default behavior.
-- [`logging`](../configuration/index.md#logging-emitter-module): Emits metrics to Log4j 2. See [Logging](../configuration/logging.md) to configure Log4j 2 for use with Druid.
-- [`http`](../configuration/index.md#http-emitter-module): Sends HTTP `POST` requests containing the metrics in JSON format to a user-defined endpoint.
-- [`parametrized`](../configuration/index.md#parametrized-http-emitter-module): Operates like the `http` emitter but fine-tunes the recipient URL based on the event feed.
-- [`composing`](../configuration/index.md#composing-emitter-module): Emits metrics to multiple emitter types.
-- [`graphite`](../configuration/index.md#graphite-emitter): Emits metrics to a [Graphite](https://graphiteapp.org/) Carbon service.
+- `noop`：禁用指标发送，这是默认行为。
+- [`logging`](../configuration/index.md#logging-emitter-module)：将指标发送到 Log4j 2。关于如何为 Druid 配置 Log4j 2，请参阅[日志](../configuration/logging.md)。
+- [`http`](../configuration/index.md#http-emitter-module)：向用户定义的端点发送 HTTP `POST` 请求，请求中包含 JSON 格式的指标。
+- [`parametrized`](../configuration/index.md#parametrized-http-emitter-module)：工作方式与 `http` emitter 类似，但会根据事件 feed 微调接收方 URL。
+- [`composing`](../configuration/index.md#composing-emitter-module)：将指标发送到多种类型的 emitter。
+- [`graphite`](../configuration/index.md#graphite-emitter)：将指标发送到 [Graphite](https://graphiteapp.org/) Carbon 服务。
 
-Specify these properties in the `common.runtime.properties` file.
-See the [Metrics emitters configuration](../configuration/index.md#metrics-emitters) for properties to set for each type of metrics emitter.
-You must restart Druid for the changes to take effect.
+在 `common.runtime.properties` 文件中指定这些属性。
+各类型指标 emitter 需要设置的属性，请参阅[指标 emitter 配置](../configuration/index.md#metrics-emitters)。
+必须重启 Druid 才能使更改生效。
 
 
-## Example
+## 示例 {#example}
 
-The following configuration shows how to enable request logging and post query metrics to the endpoint `http://example.com:8080/path`.
+以下配置展示了如何启用请求日志，并将查询指标发送到端点 `http://example.com:8080/path`。
 ```
 # Enable request logging and configure the emitter request logger
 druid.request.logging.type=emitter
@@ -89,7 +88,7 @@ druid.emitter.http.recipientBaseUrl=http://example.com:8080/path
 druid.emitter.http.basicAuthentication=username:password
 ```
 
-The following shows an example log emitter output:
+下面是一个日志 emitter 输出示例：
 ```
 [
     {
@@ -242,10 +241,9 @@ The following shows an example log emitter output:
 ]
 ``` 
 
-## Learn more
+## 了解更多 {#learn-more}
 
-See the following topics for more information.
-* [Query metrics](metrics.md#query-metrics)
-* [Request logging configuration](../configuration/index.md#request-logging)
-* [Metrics emitters configuration](../configuration/index.md#metrics-emitters) 
-
+更多信息请参阅以下主题。
+* [查询指标](metrics.md#query-metrics)
+* [请求日志配置](../configuration/index.md#request-logging)
+* [指标 emitter 配置](../configuration/index.md#metrics-emitters)

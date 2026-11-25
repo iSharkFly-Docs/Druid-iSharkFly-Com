@@ -1,7 +1,6 @@
 ---
-title: "Durable storage for the multi-stage query engine"
-sidebar_label: "Durable storage"
-untranslated: true
+title: "多阶段查询引擎的持久存储"
+sidebar_label: "持久存储"
 ---
 
 <!--
@@ -23,25 +22,25 @@ untranslated: true
   ~ under the License.
   -->
 
-# Durable storage for the multi-stage query engine
+# 多阶段查询引擎的持久存储
 
-You can use durable storage to improve querying from deep storage and SQL-based ingestion.
+你可以使用持久存储来改进从深度存储查询以及基于 SQL 的摄取。
 
 :::info
- S3, Google Storage, and Azure Blob Storage are supported as durable storage locations.
+ 支持使用 S3、Google Storage 和 Azure Blob Storage 作为持久存储位置。
 :::
 
-Durable storage for queries from deep storage provides a location where you can write the results of deep storage queries to. Durable storage for SQL-based ingestion is used to temporarily house intermediate files, which can improve reliability.
+对于从深度存储查询，持久存储提供了一个可以写入查询结果的位置。对于基于 SQL 的摄取，持久存储用于临时存放中间文件，从而提高可靠性。
 
-Enabling durable storage also enables the use of local disk to store temporary files, such as the intermediate files produced
-while sorting the data. Tasks will use whatever has been configured for their temporary usage as described in [Configuring task storage sizes](../ingestion/tasks.md#configuring-task-storage-sizes).
-If the configured limit is too low, Druid may throw the error, `NotEnoughTemporaryStorageFault`.
+启用持久存储后，还会启用本地磁盘来存储临时文件，例如对数据进行排序时产生的中间文件。
+任务会使用为其临时用途配置的存储空间，详见[配置任务存储大小](../ingestion/tasks.md#configuring-task-storage-sizes)。
+如果配置的上限过低，Druid 可能会抛出 `NotEnoughTemporaryStorageFault` 错误。
 
-## Enable durable storage
+## 启用持久存储 {#enable-durable-storage}
 
-To enable durable storage, you need to set the following common service properties.
+要启用持久存储，需要设置以下通用服务属性。
 
-For S3:
+S3：
 
 ```
 druid.msq.intermediate.storage.enable=true
@@ -55,7 +54,7 @@ druid.msq.intermediate.storage.prefix=YOUR_PREFIX
 druid.msq.intermediate.storage.tempDir=/path/to/your/temp/dir
 ```
 
-For Google Storage:
+Google Storage：
 
 ```
 druid.msq.intermediate.storage.enable=true
@@ -69,7 +68,7 @@ druid.msq.intermediate.storage.prefix=YOUR_PREFIX
 druid.msq.intermediate.storage.tempDir=/path/to/your/temp/dir
 ```
 
-For Azure Blob Storage:
+Azure Blob Storage：
 
 ```
 druid.msq.intermediate.storage.enable=true
@@ -83,22 +82,22 @@ druid.msq.intermediate.storage.prefix=YOUR_PREFIX
 druid.msq.intermediate.storage.tempDir=/path/to/your/temp/dir
 ```
 
-For detailed information about these and additional settings related to durable storage, see [Durable storage configurations](../multi-stage-query/reference.md#durable-storage-configurations).
+有关这些设置以及其他持久存储相关设置的详细信息，请参阅[持久存储配置](../multi-stage-query/reference.md#durable-storage-configurations)。
 
 
-## Use durable storage for SQL-based ingestion queries
+## 在基于 SQL 的摄取查询中使用持久存储 {#use-durable-storage-for-sql-based-ingestion-queries}
 
-When you run a query, include the context parameter `durableShuffleStorage` and set it to `true`.
+运行查询时，加入上下文参数 `durableShuffleStorage` 并将其设置为 `true`。
 
-For queries where you want to use fault tolerance for workers,  set `faultTolerance` to `true`, which automatically sets `durableShuffleStorage` to `true`.
+如果希望查询对 worker 启用容错，请将 `faultTolerance` 设置为 `true`，这会自动将 `durableShuffleStorage` 设置为 `true`。
 
-## Use durable storage for queries from deep storage
+## 在从深度存储查询中使用持久存储 {#use-durable-storage-for-queries-from-deep-storage}
 
-Depending on the size of the results you're expecting, saving the final results for queries from deep storage to durable storage might be needed.
+根据预期结果的大小，可能需要将从深度存储查询的最终结果保存到持久存储中。
 
-By default, Druid saves the final results for queries from deep storage to task reports. Generally, this is acceptable for smaller result sets but may lead to timeouts for larger result sets. 
+默认情况下，Druid 会将从深度存储查询的最终结果保存到任务报告中。对于较小的结果集，这通常没有问题，但对于较大的结果集可能会导致超时。
 
-When you run a query, include the context parameter `selectDestination` and set it to `durableStorage`:
+运行查询时，加入上下文参数 `selectDestination` 并将其设置为 `durableStorage`：
 
 ```json
     "context":{
@@ -107,18 +106,17 @@ When you run a query, include the context parameter `selectDestination` and set 
     }
 ```
 
-You can also write intermediate results to durable storage (`durableShuffleStorage`) for better reliability. The location where workers write intermediate results is different than the location where final results get stored. This means that durable storage for results can be enabled even if you don't write intermediate results to durable storage. 
+你也可以将中间结果写入持久存储（`durableShuffleStorage`）以提高可靠性。worker 写入中间结果的位置与存储最终结果的位置不同。这意味着即使不把中间结果写入持久存储，也可以为结果启用持久存储。
 
-If you write the results for queries from deep storage to durable storage, the results are cleaned up when the task is removed from the metadata store. 
+如果将从深度存储查询的结果写入持久存储，那么当任务从元数据存储中移除时，这些结果也会被清理。
 
-## Durable storage clean up
+## 持久存储清理 {#durable-storage-clean-up}
 
-To prevent durable storage from getting filled up with temporary files in case the tasks fail to clean them up, a periodic
-cleaner can be scheduled to clean the directories corresponding to which there isn't a controller task running. It utilizes
-the storage connector to work upon the durable storage. The durable storage location should only be utilized to store the output
-for the cluster's MSQ tasks. If the location contains other files or directories, then they will get cleaned up as well.
+为防止任务未能清理临时文件而导致持久存储被占满，可以调度一个周期性的清理器，
+清理那些没有对应的 controller 任务在运行的目录。它借助存储连接器对持久存储进行操作。
+持久存储位置只应用于存储集群中 MSQ 任务的输出。如果该位置还包含其他文件或目录，它们也会被一并清理。
 
-Use `druid.msq.intermediate.storage.cleaner.enabled` and `druid.msq.intermediate.storage.cleaner.delaySeconds` to configure the cleaner. For more information, see [Durable storage configurations](../multi-stage-query/reference.md#durable-storage-configurations).
+使用 `druid.msq.intermediate.storage.cleaner.enabled` 和 `druid.msq.intermediate.storage.cleaner.delaySeconds` 来配置清理器。更多信息请参阅[持久存储配置](../multi-stage-query/reference.md#durable-storage-configurations)。
 
-Note that if you choose to write query results to durable storage,the results are cleaned up when the task is removed from the metadata store.
+请注意，如果选择将查询结果写入持久存储，那么当任务从元数据存储中移除时，这些结果也会被清理。
 

@@ -1,6 +1,5 @@
 ---
-title: "Deep storage migration"
-untranslated: true
+title: "深度存储迁移"
 ---
 
 <!--
@@ -22,47 +21,44 @@ untranslated: true
   ~ under the License.
   -->
 
-# Deep storage migration
+# 深度存储迁移
 
-If you have been running an evaluation Druid cluster using local deep storage and wish to migrate to a
-more production-capable deep storage system such as S3 or HDFS, this document describes the necessary steps.
+如果你一直在使用本地深度存储运行用于评估的 Druid 集群，现在希望迁移到 S3 或 HDFS 等更适合生产环境的深度存储系统，本文介绍了所需的步骤。
 
-Migration of deep storage involves the following steps at a high level:
+从整体上看，深度存储迁移包括以下步骤：
 
-- Copying segments from local deep storage to the new deep storage
-- Exporting Druid's segments table from metadata
-- Rewriting the load specs in the exported segment data to reflect the new deep storage location
-- Reimporting the edited segments into metadata
+- 将段从本地深度存储复制到新的深度存储
+- 从元数据中导出 Druid 的段表
+- 改写导出的段数据中的加载规范（load spec），使其指向新的深度存储位置
+- 将编辑后的段重新导入元数据
 
-## Shut down cluster services
+## 关闭集群服务 {#shut-down-cluster-services}
 
-To ensure a clean migration, shut down the non-coordinator services to ensure that metadata state will not
-change as you do the migration.
+为了确保迁移过程干净可靠，请关闭除 Coordinator 之外的服务，以保证迁移期间元数据状态不会发生变化。
 
-When migrating from Derby, the coordinator processes will still need to be up initially, as they host the Derby database.
-When migrating from PostgreSQL or another external metadata store, no Druid processes need to be running.
+如果从 Derby 迁移，Coordinator 进程一开始仍需保持运行，因为 Derby 数据库由它们托管。
+如果从 PostgreSQL 或其他外部元数据存储迁移，则不需要运行任何 Druid 进程。
 
-## Copy segments from old deep storage to new deep storage.
+## 将段从旧深度存储复制到新深度存储 {#copy-segments-from-old-deep-storage-to-new-deep-storage}
 
-Before migrating, you will need to copy your old segments to the new deep storage.
+迁移之前，你需要先将旧的段复制到新的深度存储中。
 
-For information on what path structure to use in the new deep storage, please see [deep storage migration options](../operations/export-metadata.md#deep-storage-migration).
+关于新深度存储应使用的路径结构，请参阅[深度存储迁移选项](../operations/export-metadata.md#deep-storage-migration)。
 
-## Export segments with rewritten load specs
+## 导出改写了加载规范的段 {#export-segments-with-rewritten-load-specs}
 
-Druid provides an [Export Metadata Tool](../operations/export-metadata.md) for exporting metadata from Derby or PostgreSQL into CSV files
-which can then be reimported.
+Druid 提供了[元数据导出工具](../operations/export-metadata.md)，可以将 Derby 或 PostgreSQL 中的元数据导出为 CSV 文件，之后再重新导入。
 
-By setting [deep storage migration options](../operations/export-metadata.md#deep-storage-migration), the `export-metadata` tool will export CSV files where the segment load specs have been rewritten to load from your new deep storage location.
+设置[深度存储迁移选项](../operations/export-metadata.md#deep-storage-migration)后，`export-metadata` 工具导出的 CSV 文件中，段的加载规范会被改写为从新的深度存储位置加载。
 
-Run the `export-metadata` tool on your existing cluster, using the migration options appropriate for your new deep storage location, and save the CSV files it generates. After a successful export, you can shut down the coordinator.
+在现有集群上运行 `export-metadata` 工具，使用与新深度存储位置相应的迁移选项，并保存它生成的 CSV 文件。导出成功后，就可以关闭 Coordinator 了。
 
-### Import metadata
+### 导入元数据 {#import-metadata}
 
-After generating the CSV exports with the modified segment data, you can reimport the contents of the Druid segments table from the generated CSVs.
+生成包含修改后段数据的 CSV 导出文件后，就可以从这些 CSV 文件重新导入 Druid 段表的内容。
 
-Please refer to [import commands](../operations/export-metadata.md#importing-metadata) for examples. Only the `druid_segments` table needs to be imported.
+示例请参阅[导入命令](../operations/export-metadata.md#importing-metadata)。只需要导入 `druid_segments` 表。
 
-### Restart cluster
+### 重启集群 {#restart-cluster}
 
-After importing the segment table successfully, you can now restart your cluster.
+段表导入成功后，就可以重启集群了。

@@ -1,6 +1,5 @@
 ---
-title: "Using rules to drop and retain data"
-untranslated: true
+title: "使用规则删除和保留数据"
 ---
 
 <!--
@@ -22,43 +21,43 @@ untranslated: true
   ~ under the License.
   -->
 
-# Using rules to drop and retain data
+# 使用规则删除和保留数据
 
-Data retention rules allow you to configure Apache&circledR; Druid to conform to your data retention policies. Your data retention policies specify which data to retain and which data to drop from the cluster.
+通过数据保留规则，可以让 Apache&circledR; Druid 遵循你的数据保留策略。数据保留策略规定了哪些数据要保留在集群中，哪些数据要从集群中删除。
 
-Druid supports [load](#load-rules), [drop](#drop-rules), and [broadcast](#broadcast-rules) rules. Each rule is a JSON object. See the [rule definitions below](#load-rules) for details.
+Druid 支持[加载规则](#load-rules)、[删除规则](#drop-rules)和[广播规则](#broadcast-rules)。每条规则都是一个 JSON 对象。详细信息请参阅[下文的规则定义](#load-rules)。
 
-You can configure a default set of rules to apply to all datasources, and/or you can set specific rules for specific datasources. See [rule structure](#rule-structure) to see how rule order impacts the way the Coordinator applies retention rules.
+可以配置一组适用于所有数据源的默认规则，也可以（或同时）为特定数据源设置特定规则。关于规则顺序如何影响 Coordinator 应用保留规则的方式，请参阅[规则结构](#rule-structure)。
 
-You can specify the data to retain or drop in the following ways:
+可以通过以下方式指定要保留或删除的数据：
 
-- Forever: all data in the segment.
-- Period: segment data specified as an offset from the present time.
-- Interval: a fixed time range.
+- Forever：段中的所有数据。
+- Period：以相对当前时间的偏移量指定的段数据。
+- Interval：一个固定的时间范围。
 
-Retention rules are persistent: they remain in effect until you change them. Druid stores retention rules in its [metadata store](../design/metadata-storage.md).
+保留规则是持久化的：在你修改之前会一直有效。Druid 将保留规则存储在其[元数据存储](../design/metadata-storage.md)中。
 
-## Set retention rules
+## 设置保留规则 {#set-retention-rules}
 
-You can use the Druid [web console](./web-console.md) or the [Service status API reference](../api-reference/service-status-api.md#coordinator) to create and manage retention rules.
+可以使用 Druid [Web 控制台](./web-console.md)或[服务状态 API 参考](../api-reference/service-status-api.md#coordinator)中的 API 来创建和管理保留规则。
 
-### Use the web console
+### 使用 Web 控制台 {#use-the-web-console}
 
-To set retention rules in the Druid web console:
+要在 Druid Web 控制台中设置保留规则：
 
-1. On the console home page, click **Datasources**.
-2. Click the name of your datasource to open the data window.
-3. Select **Actions > Edit retention rules**.
-4. Click **+New rule**.
-5. Select a rule type and set properties for the rule.
-6. Click **Next** and enter a description for the rule.
-7. Click **Save** to save and apply the rule to the datasource.
+1. 在控制台主页上，点击 **Datasources**。
+2. 点击数据源名称，打开数据窗口。
+3. 选择 **Actions > Edit retention rules**。
+4. 点击 **+New rule**。
+5. 选择规则类型并设置规则属性。
+6. 点击 **Next**，为规则输入描述。
+7. 点击 **Save**，保存规则并将其应用到数据源。
 
-### Use the Coordinator API
+### 使用 Coordinator API {#use-the-coordinator-api}
 
-To set one or more default retention rules for all datasources, send a POST request containing a JSON object for each rule to `/druid/coordinator/v1/rules/_default`.
+要为所有数据源设置一条或多条默认保留规则，请向 `/druid/coordinator/v1/rules/_default` 发送 POST 请求，请求中为每条规则包含一个 JSON 对象。
 
-The following example request sets a default forever broadcast rule for all datasources:
+以下示例请求为所有数据源设置了一条默认的 forever 广播规则：
 
 ```bash
 curl --location --request POST 'http://localhost:8888/druid/coordinator/v1/rules/_default' \
@@ -68,9 +67,9 @@ curl --location --request POST 'http://localhost:8888/druid/coordinator/v1/rules
   }]'
 ```
 
-To set one or more retention rules for a specific datasource, send a POST request containing a JSON object for each rule to `/druid/coordinator/v1/rules/{datasourceName}`.
+要为特定数据源设置一条或多条保留规则，请向 `/druid/coordinator/v1/rules/{datasourceName}` 发送 POST 请求，请求中为每条规则包含一个 JSON 对象。
 
-The following example request sets a period drop rule and a period broadcast rule for the `wikipedia` datasource:
+以下示例请求为 `wikipedia` 数据源设置了一条 period 删除规则和一条 period 广播规则：
 
 ```bash
 curl --location --request POST 'http://localhost:8888/druid/coordinator/v1/rules/wikipedia' \
@@ -87,50 +86,50 @@ curl --location --request POST 'http://localhost:8888/druid/coordinator/v1/rules
    }]'
 ```
 
-To retrieve all rules for all datasources, send a GET request to `/druid/coordinator/v1/rules`&mdash;for example:
+要获取所有数据源的全部规则，请向 `/druid/coordinator/v1/rules` 发送 GET 请求，例如：
 
 ```bash
 curl --location --request GET 'http://localhost:8888/druid/coordinator/v1/rules'
 ```
 
-### Rule structure
+### 规则结构 {#rule-structure}
 
-The rules API accepts an array of rules as JSON objects. The JSON object you send in the API request for each rule is specific to the rules types outlined below.
+规则 API 接受一个由 JSON 对象组成的规则数组。在 API 请求中为每条规则发送的 JSON 对象，取决于下文介绍的具体规则类型。
 
 :::info
- You must pass the entire array of rules, in your desired order, with each API request. Each POST request to the rules API overwrites the existing rules for the specified datasource.
+ 每次 API 请求都必须按所需顺序传入完整的规则数组。每次向规则 API 发送 POST 请求都会覆盖指定数据源的现有规则。
 :::
 
-The order of rules is very important. The Coordinator reads rules in the order in which they appear in the rules list. For example, in the following screenshot the Coordinator evaluates data against rule 1, then rule 2, then rule 3:
+规则的顺序非常重要。Coordinator 按照规则在规则列表中出现的顺序读取规则。例如，在下面的截图中，Coordinator 会先用规则 1 评估数据，然后是规则 2，最后是规则 3：
 
-![retention rules](../en/assets/retention-rules.png)
+![保留规则](../en/assets/retention-rules.png)
 
-The Coordinator cycles through all used segments and matches each segment with the first rule that applies. Each segment can only match a single rule.
+Coordinator 会循环遍历所有已使用的段，并将每个段与第一条适用的规则匹配。每个段只能匹配一条规则。
 
-In the web console you can use the up and down arrows on the right side of the interface to change the order of the rules.
+在 Web 控制台中，可以使用界面右侧的上下箭头调整规则顺序。
 
-## Load rules
+## 加载规则 {#load-rules}
 
-Load rules define how Druid assigns segments to [Historical process tiers](./mixed-workloads.md#historical-tiering), and how many replicas of a segment exist in each tier.
+加载规则定义了 Druid 如何将段分配到 [Historical 进程的 tier](./mixed-workloads.md#historical-tiering)，以及每个 tier 中一个段有多少个副本。
 
-If you have a single tier, Druid automatically names the tier `_default`. If you define an additional tier, you must define a load rule to specify which segments to load on that tier. Until you define a load rule, your new tier remains empty.
+如果只有一个 tier，Druid 会自动将其命名为 `_default`。如果定义了额外的 tier，就必须定义加载规则来指定要在该 tier 上加载哪些段。在定义加载规则之前，新 tier 会一直为空。
 
-All load rules can have these properties:
+所有加载规则都可以包含以下属性：
 
-|Property|Description|Required|Default value|
+|属性|描述|是否必需|默认值|
 |---------|-----------|---------|-------------|
-| `tieredReplicants`| Map from tier names to the respective number of segment replicas to be loaded on those tiers. The number of replicas for each tier must be either 0 or a positive integer.| No | When `useDefaultTierForNull` is `true`, the default value is `{"_default_tier": 2}` i.e. 2 replicas to be loaded on the `_default_tier`.<br/><br/>When `useDefaultTierForNull` is `false`, the default value is `{}` i.e. no replicas to be loaded on any tier. |
-|`useDefaultTierForNull`|Determines the default value of `tieredReplicants` if it is not specified or set to `null`.| No | `true`|
+| `tieredReplicants`| 从 tier 名称到要在该 tier 上加载的段副本数的映射。每个 tier 的副本数必须为 0 或正整数。| 否 | 当 `useDefaultTierForNull` 为 `true` 时，默认值为 `{"_default_tier": 2}`，即在 `_default_tier` 上加载 2 个副本。<br/><br/>当 `useDefaultTierForNull` 为 `false` 时，默认值为 `{}`，即不在任何 tier 上加载副本。 |
+|`useDefaultTierForNull`|决定在未指定 `tieredReplicants` 或将其设为 `null` 时 `tieredReplicants` 的默认值。| 否 | `true`|
 
-Specific types of load rules discussed below may have other properties too.
+下文介绍的特定类型的加载规则可能还有其他属性。
 
-Load rules are also how you take advantage of the resource savings that [query the data from deep storage](../querying/query-from-deep-storage.md) provides. One way to configure data so that certain segments are not loaded onto Historical tiers but are available to query from deep storage is to set `tieredReplicants` to an empty array and `useDefaultTierForNull` to `false` for those segments, either by interval or by period.
+借助加载规则，你还可以利用[从深度存储查询数据](../querying/query-from-deep-storage.md)所带来的资源节省。若要让某些段不加载到 Historical tier 上、但仍可从深度存储中查询，一种配置方法是按 interval 或 period 为这些段将 `tieredReplicants` 设置为空数组，并将 `useDefaultTierForNull` 设置为 `false`。
 
-### Forever load rule
+### Forever 加载规则 {#forever-load-rule}
 
-The forever load rule assigns all datasource segments to specified tiers. It is the default rule Druid applies to datasources. Forever load rules have type `loadForever`.
+forever 加载规则会将数据源的所有段分配到指定的 tier。这是 Druid 对数据源应用的默认规则。forever 加载规则的类型为 `loadForever`。
 
-The following example places one replica of each segment on a custom tier named `hot`, and another single replica on the default tier.
+以下示例在名为 `hot` 的自定义 tier 上为每个段放置一个副本，并在默认 tier 上再放置一个副本。
 
 ```json
 {
@@ -142,16 +141,16 @@ The following example places one replica of each segment on a custom tier named 
 }
 ```
 
-Set the following property:
+设置以下属性：
 
-- `tieredReplicants`: a map of tier names to the number of segment replicas for that tier.
-- `useDefaultTierForNull`: This parameter determines the default value of `tieredReplicants` and only has an effect if the field is not present. The default value of `useDefaultTierForNull` is true.
+- `tieredReplicants`：从 tier 名称到该 tier 段副本数的映射。
+- `useDefaultTierForNull`：该参数决定 `tieredReplicants` 的默认值，仅在该字段不存在时生效。`useDefaultTierForNull` 的默认值为 true。
 
-### Period load rule
+### Period 加载规则 {#period-load-rule}
 
-You can use a period load rule to assign segment data in a specific period to a tier. Druid compares a segment's interval to the period you specify in the rule and loads the matching data.
+可以使用 period 加载规则将特定时间段内的段数据分配到某个 tier。Druid 会将段的时间间隔与规则中指定的 period 进行比较，并加载匹配的数据。
 
-Period load rules have type `loadByPeriod`. The following example places one replica of data in a one-month period on a custom tier named `hot`, and another single replica on the default tier.
+period 加载规则的类型为 `loadByPeriod`。以下示例在名为 `hot` 的自定义 tier 上为一个月 period 内的数据放置一个副本，并在默认 tier 上再放置一个副本。
 
 ```json
 {
@@ -165,22 +164,22 @@ Period load rules have type `loadByPeriod`. The following example places one rep
 }
 ```
 
-Set the following properties:
+设置以下属性：
 
-- `period`: a JSON object representing [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) periods. The period is from some time in the past to the present, or into the future if `includeFuture` is set to `true`.
-- `includeFuture`: a boolean flag to instruct Druid to match a segment if:
-  - the segment interval overlaps the rule interval, or
-  - the segment interval starts any time after the rule interval starts.
+- `period`：表示 [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) 时间段的 JSON 对象。该时间段从过去的某个时间点到当前时间；如果将 `includeFuture` 设为 `true`，则延伸到未来。
+- `includeFuture`：一个布尔标志，指示 Druid 在以下情况下匹配段：
+  - 段的时间间隔与规则的时间间隔重叠，或
+  - 段的时间间隔在规则时间间隔开始之后的任意时间开始。
 
-  You can use this property to load segments with future start and end dates, where "future" is relative to the time when the Coordinator evaluates data against the rule. Defaults to `true`.
-- `tieredReplicants`: a map of tier names to the number of segment replicas for that tier. 
-- `useDefaultTierForNull`: This parameter determines the default value of `tieredReplicants` and only has an effect if the field is not present. The default value of `useDefaultTierForNull` is true.
+  可以使用该属性加载开始和结束日期位于未来的段，这里的“未来”是相对于 Coordinator 根据规则评估数据的时间而言的。默认为 `true`。
+- `tieredReplicants`：从 tier 名称到该 tier 段副本数的映射。 
+- `useDefaultTierForNull`：该参数决定 `tieredReplicants` 的默认值，仅在该字段不存在时生效。`useDefaultTierForNull` 的默认值为 true。
 
-### Interval load rule
+### Interval 加载规则 {#interval-load-rule}
 
-You can use an interval rule to assign a specific range of data to a tier. For example, analysts may typically work with the complete data set for all of last week and not so much with the data for the current week.
+可以使用 interval 规则将特定范围的数据分配到某个 tier。例如，分析师通常会使用上周一整周的完整数据集，而较少使用本周的数据。
 
-Interval load rules have type `loadByInterval`. The following example places one replica of data matching the specified interval on a custom tier named `hot`, and another single replica on the default tier.
+interval 加载规则的类型为 `loadByInterval`。以下示例在名为 `hot` 的自定义 tier 上为匹配指定时间间隔的数据放置一个副本，并在默认 tier 上再放置一个副本。
 
 ```json
 {
@@ -193,23 +192,23 @@ Interval load rules have type `loadByInterval`. The following example places one
 }
 ```
 
-Set the following properties:
+设置以下属性：
 
-- `interval`: the load interval specified as an [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) range encoded as a string.
-- `tieredReplicants`: a map of tier names to the number of segment replicas for that tier. 
-- `useDefaultTierForNull`: This parameter determines the default value of `tieredReplicants` and only has an effect if the field is not present. The default value of `useDefaultTierForNull` is true.
+- `interval`：加载的时间间隔，以字符串形式编码的 [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) 范围指定。
+- `tieredReplicants`：从 tier 名称到该 tier 段副本数的映射。 
+- `useDefaultTierForNull`：该参数决定 `tieredReplicants` 的默认值，仅在该字段不存在时生效。`useDefaultTierForNull` 的默认值为 true。
 
-## Drop rules
+## 删除规则 {#drop-rules}
 
-Drop rules define when Druid drops segments from the cluster. Druid keeps dropped data in deep storage. Note that if you enable automatic cleanup of unused segments, or you run a kill task, Druid deletes the data from deep storage. See [Data deletion](../data-management/delete.md) for more information on deleting data.
+删除规则定义了 Druid 何时从集群中删除段。被删除的数据仍会保留在深度存储中。注意，如果启用了未使用段的自动清理，或者运行了 Kill 任务，Druid 会从深度存储中删除这些数据。有关删除数据的更多信息，请参阅[数据删除](../data-management/delete.md)。
 
-If you want to use a [load rule](#load-rules) to retain only data from a defined period of time, you must also define a drop rule. If you don't define a drop rule, Druid retains data that doesn't lie within your defined period according to the default rule, `loadForever`.
+如果想使用[加载规则](#load-rules)只保留特定时间段内的数据，还必须定义删除规则。如果不定义删除规则，Druid 会根据默认规则 `loadForever` 保留不在所定义时间段内的数据。
 
-### Forever drop rule
+### Forever 删除规则 {#forever-drop-rule}
 
-The forever drop rule drops all segment data from the cluster. If you configure a set of rules with a forever drop rule as the last rule, Druid drops any segment data that remains after it evaluates the higher priority rules.
+forever 删除规则会从集群中删除所有段数据。如果在一组规则中将 forever 删除规则作为最后一条规则，Druid 会在评估完优先级更高的规则后，删除剩余的所有段数据。
 
-Forever drop rules have type `dropForever`:
+forever 删除规则的类型为 `dropForever`：
 
 ```json
 {
@@ -217,11 +216,11 @@ Forever drop rules have type `dropForever`:
 }
 ```
 
-### Period drop rule
+### Period 删除规则 {#period-drop-rule}
 
-Druid compares a segment's interval to the period you specify in the rule and drops the matching data. The rule matches if the period contains the segment interval. This rule always drops recent data.
+Druid 会将段的时间间隔与规则中指定的 period 进行比较，并删除匹配的数据。如果 period 包含段的时间间隔，则规则匹配。该规则总是删除近期的数据。
 
-Period drop rules have type `dropByPeriod` and the following JSON structure:
+period 删除规则的类型为 `dropByPeriod`，JSON 结构如下：
 
 ```json
 {
@@ -231,23 +230,23 @@ Period drop rules have type `dropByPeriod` and the following JSON structure:
 }
 ```
 
-Set the following properties:
+设置以下属性：
 
-- `period`: a JSON object representing [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) periods. The period is from some time in the past to the future or to the current time, depending on the `includeFuture` flag.
-- `includeFuture`: a boolean flag to instruct Druid to match a segment if one of the following conditions apply:
+- `period`：表示 [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) 时间段的 JSON 对象。根据 `includeFuture` 标志的不同，该时间段从过去的某个时间点延伸到未来或当前时间。
+- `includeFuture`：一个布尔标志，指示 Druid 在满足以下任一条件时匹配段：
 
-  - the segment interval overlaps the rule interval
-  - the segment interval starts any time after the rule interval starts
+  - 段的时间间隔与规则的时间间隔重叠
+  - 段的时间间隔在规则时间间隔开始之后的任意时间开始
   
-  You can use this property to drop segments with future start and end dates, where "future" is relative to the time when the Coordinator evaluates data against the rule. Defaults to `true`.
+  可以使用该属性删除开始和结束日期位于未来的段，这里的“未来”是相对于 Coordinator 根据规则评估数据的时间而言的。默认为 `true`。
 
-### Period drop before rule
+### Period drop before 规则 {#period-drop-before-rule}
 
-Druid compares a segment's interval to the period you specify in the rule and drops the matching data. The rule matches if the segment interval is before the specified period.
+Druid 会将段的时间间隔与规则中指定的 period 进行比较，并删除匹配的数据。如果段的时间间隔位于指定 period 之前，则规则匹配。
 
-If you only want to retain recent data, you can use this rule to drop old data before a specified period, and add a `loadForever` rule to retain the data that follows it. Note that the rule combination `dropBeforeByPeriod` + `loadForever` is equivalent to `loadByPeriod(includeFuture = true)` + `dropForever`.
+如果只想保留近期数据，可以使用该规则删除指定 period 之前的旧数据，并添加一条 `loadForever` 规则来保留之后的数据。注意，规则组合 `dropBeforeByPeriod` + `loadForever` 等价于 `loadByPeriod(includeFuture = true)` + `dropForever`。
 
-Period drop rules have type `dropBeforeByPeriod` and the following JSON structure:
+该 period 删除规则的类型为 `dropBeforeByPeriod`，JSON 结构如下：
 
 ```json
 {
@@ -256,15 +255,15 @@ Period drop rules have type `dropBeforeByPeriod` and the following JSON structur
 }
 ```
 
-Set the following property:
+设置以下属性：
 
-- `period`: a JSON object representing [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) periods.
+- `period`：表示 [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) 时间段的 JSON 对象。
 
-### Interval drop rule
+### Interval 删除规则 {#interval-drop-rule}
 
-You can use a drop interval rule to prevent Druid from loading a specified range of data onto any tier. The range is typically your oldest data. The dropped data resides in deep storage and can still be [queried from deep storage](../querying/query-from-deep-storage.md). 
+可以使用 interval 删除规则阻止 Druid 将指定范围的数据加载到任何 tier 上。该范围通常是最旧的数据。被删除的数据仍保存在深度存储中，并且仍然可以[从深度存储中查询](../querying/query-from-deep-storage.md)。 
 
-Interval drop rules have type `dropByInterval` and the following JSON structure:
+interval 删除规则的类型为 `dropByInterval`，JSON 结构如下：
 
 ```json
 {
@@ -273,21 +272,21 @@ Interval drop rules have type `dropByInterval` and the following JSON structure:
 }
 ```
 
-Set the following property:
+设置以下属性：
 
-- `interval`: the drop interval specified as an [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) range encoded as a string.
+- `interval`：删除的时间间隔，以字符串形式编码的 [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) 范围指定。
 
-## Broadcast rules
+## 广播规则 {#broadcast-rules}
 
-Druid extensions use broadcast rules to load segment data onto all Brokers in the cluster. Apply broadcast rules in a test environment, not in production.
-To use broadcast rules, ensure that `druid.segmentCache.locations` is configured on both Brokers and Historicals.
-This ensures that Druid can load the segments onto those servers. For more information, see [Segment cache size](../operations/basic-cluster-tuning.md#segment-cache-size).
+Druid 扩展使用广播规则将段数据加载到集群中的所有 Broker 上。请在测试环境中使用广播规则，不要在生产环境中使用。
+要使用广播规则，请确保在 Broker 和 Historical 上都配置了 `druid.segmentCache.locations`。
+这样 Druid 才能将段加载到这些服务器上。更多信息请参阅[段缓存大小](../operations/basic-cluster-tuning.md#segment-cache-size)。
 
-### Forever broadcast rule
+### Forever 广播规则 {#forever-broadcast-rule}
 
-The forever broadcast rule loads all segment data in your datasources onto all brokers in the cluster.
+forever 广播规则会将数据源中的所有段数据加载到集群中的所有 Broker 上。
 
-Forever broadcast rules have type `broadcastForever`:
+forever 广播规则的类型为 `broadcastForever`：
 
 ```json
 {
@@ -295,11 +294,11 @@ Forever broadcast rules have type `broadcastForever`:
 }
 ```
 
-### Period broadcast rule
+### Period 广播规则 {#period-broadcast-rule}
 
-Druid compares a segment's interval to the period you specify in the rule and loads the matching data onto the brokers in the cluster.
+Druid 会将段的时间间隔与规则中指定的 period 进行比较，并将匹配的数据加载到集群中的 Broker 上。
 
-Period broadcast rules have type `broadcastByPeriod` and the following JSON structure:
+period 广播规则的类型为 `broadcastByPeriod`，JSON 结构如下：
 
 ```json
 {
@@ -309,20 +308,20 @@ Period broadcast rules have type `broadcastByPeriod` and the following JSON stru
 }
 ```
 
-Set the following properties:
+设置以下属性：
 
-- `period`: a JSON object representing [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) periods. The period is from some time in the past to the future or to the current time, depending on the `includeFuture` flag.
-- `includeFuture`: a boolean flag to instruct Druid to match a segment if one of the following conditions apply:
-  - the segment interval overlaps the rule interval
-  - the segment interval starts any time after the rule interval starts.
+- `period`：表示 [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) 时间段的 JSON 对象。根据 `includeFuture` 标志的不同，该时间段从过去的某个时间点延伸到未来或当前时间。
+- `includeFuture`：一个布尔标志，指示 Druid 在满足以下任一条件时匹配段：
+  - 段的时间间隔与规则的时间间隔重叠
+  - 段的时间间隔在规则时间间隔开始之后的任意时间开始。
 
-  You can use this property to broadcast segments with future start and end dates, where "future" is relative to the time when the Coordinator evaluates data against the rule. Defaults to `true`.
+  可以使用该属性广播开始和结束日期位于未来的段，这里的“未来”是相对于 Coordinator 根据规则评估数据的时间而言的。默认为 `true`。
 
-### Interval broadcast rule
+### Interval 广播规则 {#interval-broadcast-rule}
 
-An interval broadcast rule loads a specific range of data onto the brokers in the cluster.
+interval 广播规则会将特定范围的数据加载到集群中的 Broker 上。
 
-Interval broadcast rules have type `broadcastByInterval` and the following JSON structure:
+interval 广播规则的类型为 `broadcastByInterval`，JSON 结构如下：
 
 ```json
 {
@@ -331,29 +330,29 @@ Interval broadcast rules have type `broadcastByInterval` and the following JSON 
 }
 ```
 
-Set the following property:
+设置以下属性：
 
-- `interval`: the broadcast interval specified as an [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) range encoded as a string.
+- `interval`：广播的时间间隔，以字符串形式编码的 [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601) 范围指定。
 
-## Permanently delete data
+## 永久删除数据 {#permanently-delete-data}
 
-Druid can fully drop data from the cluster, wipe the metadata store entry, and remove the data from deep storage for any segments marked `unused`. Note that Druid always marks segments dropped from the cluster by rules as `unused`. You can submit a [kill task](../ingestion/tasks.md) to the [Overlord](../design/overlord.md) to do this.
+对于任何被标记为 `unused` 的段，Druid 可以将数据从集群中彻底删除、清除元数据存储中的条目，并从深度存储中移除数据。注意，被规则从集群中删除的段总会被 Druid 标记为 `unused`。要执行这一操作，可以向 [Overlord](../design/overlord.md) 提交 [Kill 任务](../ingestion/tasks.md)。
 
-## Reload dropped data
+## 重新加载已删除的数据 {#reload-dropped-data}
 
-You can't use a single rule to reload data Druid has dropped from a cluster.
+无法仅用一条规则重新加载 Druid 已从集群中删除的数据。
 
-To reload dropped data:
+要重新加载已删除的数据：
 
-1. Set your retention period&mdash;for example, change the retention period from one month to two months.
-2. Use the web console or the API to mark all segments belonging to the datasource as `used`.
+1. 设置保留期，例如将保留期从一个月改为两个月。
+2. 使用 Web 控制台或 API 将该数据源的所有段标记为 `used`。
 
-This prompts Druid to rerun the Coordinator rules and load all missing segments. The Coordinator identifies the latest version of the segments and drops older versions.
+这会促使 Druid 重新运行 Coordinator 规则并加载所有缺失的段。Coordinator 会识别段的最新版本，并删除旧版本。
 
-## Learn more
+## 了解更多 {#learn-more}
 
-For more information about using retention rules in Druid, see the following topics:
+有关在 Druid 中使用保留规则的更多信息，请参阅以下主题：
 
-- [Tutorial: Configuring data retention](../tutorials/tutorial-retention.md)
-- [Configure Druid for mixed workloads](../operations/mixed-workloads.md)
-- [Router process](../design/router.md)
+- [教程：配置数据保留](../tutorials/tutorial-retention.md)
+- [为混合负载配置 Druid](../operations/mixed-workloads.md)
+- [Router 进程](../design/router.md)

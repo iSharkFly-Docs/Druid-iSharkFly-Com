@@ -1,6 +1,5 @@
 ---
-title: "Metrics"
-untranslated: true
+title: "指标"
 ---
 
 <!--
@@ -22,679 +21,679 @@ untranslated: true
   ~ under the License.
   -->
 
-# Metrics
+# 指标
 
-You can configure Druid to [emit metrics](../configuration/index.md#metrics-monitors) that are essential for monitoring query execution, ingestion, coordination, and so on.
+你可以配置 Druid [发送指标](../configuration/index.md#metrics-monitors)，这些指标对于监控查询执行、摄取、协调等工作至关重要。
 
-All Druid metrics share a common set of fields:
+所有 Druid 指标都包含一组公共字段：
 
-* `timestamp`: the time the metric was created
-* `metric`: the name of the metric
-* `service`: the service name that emitted the metric
-* `host`: the host name that emitted the metric
-* `version`: the Druid version of the service that emitted the metric
-* `buildRevision`: the git commit of the build that produced the service binary. Useful for verifying that all nodes in a cluster are running the intended revision during rolling deployments.
-* `value`: some numeric value associated with the metric
+* `timestamp`：指标的创建时间
+* `metric`：指标的名称
+* `service`：发送该指标的服务名称
+* `host`：发送该指标的主机名
+* `version`：发送该指标的服务的 Druid 版本
+* `buildRevision`：构建该服务二进制文件时所用的 git commit。在滚动部署期间，可用于确认集群中的所有节点都运行着预期的版本。
+* `value`：与该指标关联的某个数值
 
-Metrics may have additional dimensions beyond those listed above.
-
-:::info
-Most metric values reset each emission period, as specified in `druid.monitoring.emissionPeriod`.
-:::
-
-## Query metrics
-
-### Router
-
-|Metric|Description|Dimensions|Normal value|
-|------|-----------|----------|------------|
-|`query/time`|Milliseconds taken to complete a query.|Native Query: `dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`, `statusCode`.|< 1s|
-
-### Broker
-
-|Metric|Description|Dimensions|Normal value|
-|------|-----------|----------|------------|
-|`query/time`|Milliseconds taken to complete a query.|<p>Common: `dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`, `statusCode`.</p><p>Aggregation Queries: `numMetrics`, `numComplexMetrics`.</p><p>GroupBy: `numDimensions`.</p><p> TopN: `threshold`, `dimension`.</p>|< 1s|
-|`query/bytes`|The total number of bytes returned to the requesting client in the query response from the broker. Other services report the total bytes for their portion of the query. |<p>Common: `dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`.</p><p> Aggregation Queries: `numMetrics`, `numComplexMetrics`.</p><p> GroupBy: `numDimensions`.</p><p> TopN: `threshold`, `dimension`.</p>| |
-|`query/node/time`|Milliseconds taken to query individual historical/realtime processes.|`id`, `status`, `server`|< 1s|
-|`query/resultCache/hit`|Whether the query hit the result cache (1) or not (0). Emission of the metric indicates the result-level cache was polled.|<p>Common: `dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`.</p>|Varies|
-|`query/node/bytes`|Number of bytes returned from querying individual historical/realtime processes.|`id`, `status`, `server`| |
-|`query/node/ttfb`|Time to first byte. Milliseconds elapsed until Broker starts receiving the response from individual historical/realtime processes.|`id`, `status`, `server`|< 1s|
-|`query/count`|Number of total queries.|This metric is only available if the `QueryCountStatsMonitor` module is included.| |
-|`query/success/count`|Number of queries successfully processed.|This metric is only available if the `QueryCountStatsMonitor` module is included.| |
-|`query/failed/count`|Number of failed queries.|This metric is only available if the `QueryCountStatsMonitor` module is included.| |
-|`query/interrupted/count`|Number of queries interrupted due to cancellation.|This metric is only available if the `QueryCountStatsMonitor` module is included.| |
-|`query/timeout/count`|Number of timed out queries.|This metric is only available if the `QueryCountStatsMonitor` module is included.| |
-|`query/segments/count`|This metric is not enabled by default. Number of segments that will be touched by the query. The Broker makes a plan to distribute the query to realtime tasks and historicals based on a snapshot of segment distribution state. If there are some segments moved after this snapshot is created, certain historicals and realtime tasks can report those segments as missing to the Broker. The Broker will resend the query to the new servers that serve those segments after move. In this case, those segments can be counted more than once in this metric.||Varies|
-|`query/priority`|Assigned lane and priority, only if Laning strategy is enabled. Refer to [Laning strategies](../configuration/index.md#laning-strategies)|`lane`, `dataSource`, `type`|0|
-|`sqlQuery/time`|Milliseconds taken to complete a SQL query.|`id`, `nativeQueryIds`, `dataSource`, `remoteAddress`, `success`, `engine`, `statusCode`|< 1s|
-|`sqlQuery/planningTimeMs`|Milliseconds taken to plan a SQL to native query.|`id`, `nativeQueryIds`, `dataSource`, `remoteAddress`, `success`, `engine`| |
-|`sqlQuery/bytes`|Number of bytes returned in the SQL query response.|`id`, `nativeQueryIds`, `dataSource`, `remoteAddress`, `success`, `engine`| |
-|`serverview/init/time`|Time taken to initialize the broker server view. Useful to detect if brokers are taking too long to start.||Depends on the number of segments.|
-|`metadatacache/init/time`|Time taken to initialize the broker segment metadata cache. Useful to detect if brokers are taking too long to start||Depends on the number of segments.|
-|`segment/metadataCache/sync/time`|Time taken to poll segment metadata from the Coordinator and update the segment metadata cache. This metric is emitted only if [metadata cache](../configuration/index.md#sql) is enabled on the Broker.||Depends on the number of segments.|
-|`segment/schemaCache/refresh/count`|Number of segments refreshed in broker segment schema cache.|`dataSource`||
-|`segment/schemaCache/refresh/time`|Time taken to refresh segments in broker segment schema cache.|`dataSource`||
-|`segment/schemaCache/refresh/failed`|Number of dataSources whose schema refresh failed in the broker segment schema cache (for example, a segment metadata query timeout). Emitted only when a refresh fails; the failed dataSource is skipped for the cycle and retried later, while other dataSources are unaffected. Recurring emission indicates a dataSource missing from the SQL schema.|`dataSource`||
-|`segment/schemaCache/poll/count`|Number of coordinator polls to fetch datasource schema.|||
-|`segment/schemaCache/poll/failed`|Number of failed coordinator polls to fetch datasource schema.|||
-|`metadatacache/schemaPoll/time`|Time taken for coordinator polls to fetch datasource schema.|||
-|`serverview/sync/healthy`|Sync status of the Broker with a segment-loading server such as a Historical or Peon. Emitted only when [HTTP-based server view](../configuration/index.md#segment-management) is enabled. This metric can be used in conjunction with `serverview/sync/unstableTime` to debug slow startup of Brokers.|`server`, `tier`|1 for fully synced servers, 0 otherwise|
-|`serverview/sync/unstableTime`|Time in milliseconds for which the Broker has been failing to sync with a segment-loading server. Emitted only when [HTTP-based server view](../configuration/index.md#segment-management) is enabled.|`server`, `tier`|Not emitted for synced servers.|
-|`subquery/rows`|Number of rows materialized by the subquery's results. |`id`, `subqueryId`| Varies |
-|`subquery/bytes`|Number of bytes materialized by the subquery's results. This metric is only emitted if the query uses [byte-based subquery guardrails](https://druid.apache.org/docs/latest/configuration/#guardrails-for-materialization-of-subqueries) |`id`, `subqueryId` | Varies |
-|`subquery/rowLimit/count`|Number of subqueries whose results are materialized as rows (Java objects on heap).|This metric is only available if the `SubqueryCountStatsMonitor` module is included.| |
-|`subquery/byteLimit/count`|Number of subqueries whose results are materialized as frames (Druid's internal byte representation of rows).|This metric is only available if the `SubqueryCountStatsMonitor` module is included.| |
-|`subquery/fallback/count`|Number of subqueries which cannot be materialized as frames|This metric is only available if the `SubqueryCountStatsMonitor` module is included.| |
-|`subquery/fallback/insufficientType/count`|Number of subqueries which cannot be materialized as frames due to insufficient type information in the row signature.|This metric is only available if the `SubqueryCountStatsMonitor` module is included.| |
-|`subquery/fallback/unknownReason/count`|Number of subqueries which cannot be materialized as frames due other reasons.|This metric is only available if the `SubqueryCountStatsMonitor` module is included.| |
-|`query/rowLimit/exceeded/count`|Number of queries whose inlined subquery results exceeded the given row limit|This metric is only available if the `SubqueryCountStatsMonitor` module is included.| |
-|`query/byteLimit/exceeded/count`|Number of queries whose inlined subquery results exceeded the given byte limit|This metric is only available if the `SubqueryCountStatsMonitor` module is included.| |
-|`mergeBuffer/pendingRequests`|Number of requests waiting to acquire a batch of buffers from the merge buffer pool.|This metric is only available if the `GroupByStatsMonitor` module is included.|Should be ideally 0, though a higher number isn't representative of a problem.|
-|`mergeBuffer/used`|Number of merge buffers used from the merge buffer pool.|This metric is only available if the `GroupByStatsMonitor` module is included.|Depends on the number of groupBy queries needing merge buffers.|
-|`mergeBuffer/queries`|Number of groupBy queries that acquired a batch of buffers from the merge buffer pool.|This metric is only available if the `GroupByStatsMonitor` module is included.|Depends on the number of groupBy queries needing merge buffers.|
-|`mergeBuffer/acquisitionTimeNs`|Total time in nanoseconds to acquire merge buffer for groupBy queries.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`mergeBuffer/maxAcquisitionTimeNs`|Maximum time in nanoseconds to acquire merge buffer for any single groupBy query within the emission period.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`mergeBuffer/bytesUsed`|Total merge buffer bytes used to process groupBy queries, summed across queries. Each query's value is itself the sum across the slices it held: a merge buffer is divided among `druid.processing.numThreads` concurrent query slices, so a query can spill once a single slice fills even though this summed usage looks well below `druid.processing.buffer.sizeBytes`. To gauge spill pressure, use `mergeBuffer/maxSpillProximity` rather than comparing this to `sizeBytes`.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`mergeBuffer/maxBytesUsed`|Maximum merge buffer bytes used by any single groupBy query within the emission period, where each query's usage is the sum across the slices it held. Because the buffer is sliced among `druid.processing.numThreads` query slices, this value is not directly comparable to `druid.processing.buffer.sizeBytes`; use `mergeBuffer/maxSpillProximity` to gauge spill pressure.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`mergeBuffer/maxSpillProximity`|How close any single groupBy query came to spilling within the emission period, as a fraction in [0.0, 1.0]. A merge buffer is divided into `druid.processing.numThreads` slices and a query spills as soon as its fullest single slice's hash table cannot allocate another bucket; this metric is that fullest slice's peak fill ratio (bucket count over the load-factor bucket limit), taken as a max across slices and across queries. **1.0 corresponds exactly to the spill trigger** — the value is bucket-count based, so it is not distorted by bucket width, offset-list overhead, or integer truncation. If you see 1.0, raise `druid.processing.buffer.sizeBytes` or lower `druid.processing.numThreads` to widen each slice. Read alongside `groupBy/spilledQueries`.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`groupBy/spilledQueries`|Number of groupBy queries that have spilled onto the disk.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`groupBy/spilledBytes`|Number of bytes spilled on the disk by the groupBy queries.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`groupBy/maxSpilledBytes`|Maximum number of bytes spilled to disk by any single groupBy query within the emission period.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`groupBy/mergeDictionarySize`|Size of on-heap merge dictionary in bytes.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`groupBy/maxMergeDictionarySize`|Maximum size of the on-heap merge dictionary in bytes observed for any single groupBy query within the emission period.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-
-### Historical
-
-|Metric|Description|Dimensions|Normal value|
-|------|-----------|----------|------------|
-|`query/time`|Milliseconds taken to complete a query.|<p>Common: `dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`, `statusCode`.</p><p> Aggregation Queries: `numMetrics`, `numComplexMetrics`.</p><p> GroupBy: `numDimensions`.</p><p> TopN: `threshold`, `dimension`.</p>|< 1s|
-|`query/segments/count`|This metric is not enabled by default. Number of segments this Historical scans for a query.|<p>Common: `dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`.</p><p> Aggregation Queries: `numMetrics`, `numComplexMetrics`.</p><p> GroupBy: `numDimensions`.</p><p> TopN: `threshold`, `dimension`.</p>|Varies|
-|`query/segment/time`|Milliseconds taken to query individual segment. Includes time to page in the segment from disk.|`id`, `status`, `segment`, `vectorized`.|several hundred milliseconds|
-|`query/wait/time`|Milliseconds spent waiting for a segment to be scanned.|`id`, `segment`|< several hundred milliseconds|
-|`segment/scan/pending`|Number of segments in queue waiting to be scanned.||Close to 0|
-|`segment/scan/active`|Number of segments currently scanned. This metric also indicates how many threads from `druid.processing.numThreads` are currently being used.||Close to `druid.processing.numThreads`|
-|`query/segmentAndCache/time`|Milliseconds taken to query individual segment or hit the cache (if it is enabled on the Historical process).|`id`, `segment`|several hundred milliseconds|
-|`query/cpu/time`|Microseconds of CPU time taken to complete a query.|<p>Common: `dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`.</p><p> Aggregation Queries: `numMetrics`, `numComplexMetrics`.</p><p> GroupBy: `numDimensions`.</p><p> TopN: `threshold`, `dimension`.</p>|Varies|
-|`query/count`|Total number of queries.|This metric is only available if the `QueryCountStatsMonitor` module is included.||
-|`query/success/count`|Number of queries successfully processed.|This metric is only available if the `QueryCountStatsMonitor` module is included.||
-|`query/failed/count`|Number of failed queries.|This metric is only available if the `QueryCountStatsMonitor` module is included.||
-|`query/interrupted/count`|Number of queries interrupted due to cancellation.|This metric is only available if the `QueryCountStatsMonitor` module is included.||
-|`query/timeout/count`|Number of timed out queries.|This metric is only available if the `QueryCountStatsMonitor` module is included.||
-|`mergeBuffer/pendingRequests`|Number of requests waiting to acquire a batch of buffers from the merge buffer pool.|This metric is only available if the `GroupByStatsMonitor` module is included.|Should be ideally 0, though a higher number isn't representative of a problem.|
-|`mergeBuffer/used`|Number of merge buffers used from the merge buffer pool.|This metric is only available if the `GroupByStatsMonitor` module is included.|Depends on the number of groupBy queries needing merge buffers.|
-|`mergeBuffer/queries`|Number of groupBy queries that acquired a batch of buffers from the merge buffer pool.|This metric is only available if the `GroupByStatsMonitor` module is included.|Depends on the number of groupBy queries needing merge buffers.|
-|`mergeBuffer/acquisitionTimeNs`|Total time in nanoseconds to acquire merge buffer for groupBy queries.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`mergeBuffer/maxAcquisitionTimeNs`|Maximum time in nanoseconds to acquire merge buffer for any single groupBy query within the emission period.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`mergeBuffer/bytesUsed`|Total merge buffer bytes used to process groupBy queries, summed across queries. Each query's value is itself the sum across the slices it held: a merge buffer is divided among `druid.processing.numThreads` concurrent query slices, so a query can spill once a single slice fills even though this summed usage looks well below `druid.processing.buffer.sizeBytes`. To gauge spill pressure, use `mergeBuffer/maxSpillProximity` rather than comparing this to `sizeBytes`.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`mergeBuffer/maxBytesUsed`|Maximum merge buffer bytes used by any single groupBy query within the emission period, where each query's usage is the sum across the slices it held. Because the buffer is sliced among `druid.processing.numThreads` query slices, this value is not directly comparable to `druid.processing.buffer.sizeBytes`; use `mergeBuffer/maxSpillProximity` to gauge spill pressure.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`mergeBuffer/maxSpillProximity`|How close any single groupBy query came to spilling within the emission period, as a fraction in [0.0, 1.0]. A merge buffer is divided into `druid.processing.numThreads` slices and a query spills as soon as its fullest single slice's hash table cannot allocate another bucket; this metric is that fullest slice's peak fill ratio (bucket count over the load-factor bucket limit), taken as a max across slices and across queries. **1.0 corresponds exactly to the spill trigger** — the value is bucket-count based, so it is not distorted by bucket width, offset-list overhead, or integer truncation. If you see 1.0, raise `druid.processing.buffer.sizeBytes` or lower `druid.processing.numThreads` to widen each slice. Read alongside `groupBy/spilledQueries`.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`groupBy/spilledQueries`|Number of groupBy queries that have spilled onto the disk.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`groupBy/spilledBytes`|Number of bytes spilled on the disk by the groupBy queries.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`groupBy/maxSpilledBytes`|Maximum number of bytes spilled to disk by any single groupBy query within the emission period.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`groupBy/mergeDictionarySize`|Size of on-heap merge dictionary in bytes.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-|`groupBy/maxMergeDictionarySize`|Maximum size of the on-heap merge dictionary in bytes observed for any single groupBy query within the emission period.|This metric is only available if the `GroupByStatsMonitor` module is included.|Varies|
-
-### Real-time
+除上面列出的字段外，指标还可能带有其他维度。
 
 :::info
-Monitors on peons that previously emitted the `id` dimension from `JettyMonitor`, `OshiSysMonitor`, `JvmMonitor`, `JvmCpuMonitor` and `JvmThreadsMonitor`
-to represent the task ID are deprecated and will be removed in a future release. Use the `taskId` dimension instead.
+大多数指标值会在每个发送周期重置，发送周期由 `druid.monitoring.emissionPeriod` 指定。
 :::
 
-|Metric|Description|Dimensions|Normal value|
+## 查询指标 {#query-metrics}
+
+### Router {#router}
+
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`query/time`|Milliseconds taken to complete a query.|<p>Common: `dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`, `statusCode`.</p><p> Aggregation Queries: `numMetrics`, `numComplexMetrics`.</p><p> GroupBy: `numDimensions`.</p><p> TopN: `threshold`, `dimension`.</p>|< 1s|
-|`query/segments/count`|This metric is not enabled by default. Number of segments this Peon scans for a query.|<p>Common: `dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`.</p><p> Aggregation Queries: `numMetrics`, `numComplexMetrics`.</p><p> GroupBy: `numDimensions`. </p><p>TopN: `threshold`, `dimension`.</p>|Varies|
-|`query/wait/time`|Milliseconds spent waiting for a segment to be scanned.|`id`, `segment`|several hundred milliseconds|
-|`segment/scan/pending`|Number of segments in queue waiting to be scanned.||Close to 0|
-|`segment/scan/active`|Number of segments currently scanned. This metric also indicates how many threads from `druid.processing.numThreads` are currently being used.||Close to `druid.processing.numThreads`|
-|`query/cpu/time`|Microseconds of CPU time taken to complete a query.|<p>Common: `dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`.</p><p> Aggregation Queries: `numMetrics`, `numComplexMetrics`.</p><p> GroupBy: `numDimensions`. </p><p>TopN: `threshold`, `dimension`.</p>|Varies|
-|`query/count`|Number of total queries.|This metric is only available if the `QueryCountStatsMonitor` module is included.||
-|`query/success/count`|Number of queries successfully processed.|This metric is only available if the `QueryCountStatsMonitor` module is included.||
-|`query/failed/count`|Number of failed queries.|This metric is only available if the `QueryCountStatsMonitor` module is included.||
-|`query/interrupted/count`|Number of queries interrupted due to cancellation.|This metric is only available if the `QueryCountStatsMonitor` module is included.||
-|`query/timeout/count`|Number of timed out queries.|This metric is only available if the `QueryCountStatsMonitor` module is included.||
-|`mergeBuffer/pendingRequests`|Number of requests waiting to acquire a batch of buffers from the merge buffer pool. This metric is only available if the `GroupByStatsMonitor` module is included.|`dataSource`, `taskId`|Should be ideally 0, though a higher number isn't representative of a problem.|
-|`mergeBuffer/used`|Number of merge buffers used from the merge buffer pool. This metric is only available if the `GroupByStatsMonitor` module is included.|`dataSource`, `taskId`|Depends on the number of groupBy queries needing merge buffers.|
-|`mergeBuffer/queries`|Number of groupBy queries that acquired a batch of buffers from the merge buffer pool. This metric is only available if the `GroupByStatsMonitor` module is included.|`dataSource`, `taskId`|Depends on the number of groupBy queries needing merge buffers.|
-|`mergeBuffer/acquisitionTimeNs`|Total time in nanoseconds to acquire merge buffer for groupBy queries. This metric is only available if the `GroupByStatsMonitor` module is included.|`dataSource`, `taskId`|Varies|
-|`mergeBuffer/maxAcquisitionTimeNs`|Maximum time in nanoseconds to acquire merge buffer for any single groupBy query within the emission period. This metric is only available if the `GroupByStatsMonitor` module is included.|`dataSource`, `taskId`|Varies|
-|`mergeBuffer/bytesUsed`|Total merge buffer bytes used to process groupBy queries, summed across queries. Each query's value is itself the sum across the slices it held: a merge buffer is divided among `druid.processing.numThreads` concurrent query slices, so a query can spill once a single slice fills even though this summed usage looks well below `druid.processing.buffer.sizeBytes`. To gauge spill pressure, use `mergeBuffer/maxSpillProximity` rather than comparing this to `sizeBytes`. This metric is only available if the `GroupByStatsMonitor` module is included.|`dataSource`, `taskId`|Varies|
-|`mergeBuffer/maxBytesUsed`|Maximum merge buffer bytes used by any single groupBy query within the emission period, where each query's usage is the sum across the slices it held. Because the buffer is sliced among `druid.processing.numThreads` query slices, this value is not directly comparable to `druid.processing.buffer.sizeBytes`; use `mergeBuffer/maxSpillProximity` to gauge spill pressure. This metric is only available if the `GroupByStatsMonitor` module is included.|`dataSource`, `taskId`|Varies|
-|`mergeBuffer/maxSpillProximity`|How close any single groupBy query came to spilling within the emission period, as a fraction in [0.0, 1.0]. A merge buffer is divided into `druid.processing.numThreads` slices and a query spills as soon as its fullest single slice's hash table cannot allocate another bucket; this metric is that fullest slice's peak fill ratio (bucket count over the load-factor bucket limit), taken as a max across slices and across queries. **1.0 corresponds exactly to the spill trigger** — the value is bucket-count based, so it is not distorted by bucket width, offset-list overhead, or integer truncation. If you see 1.0, raise `druid.processing.buffer.sizeBytes` or lower `druid.processing.numThreads` to widen each slice. Read alongside `groupBy/spilledQueries`. This metric is only available if the `GroupByStatsMonitor` module is included.|`dataSource`, `taskId`|Varies|
-|`groupBy/spilledQueries`|Number of groupBy queries that have spilled onto the disk. This metric is only available if the `GroupByStatsMonitor` module is included.|`dataSource`, `taskId`|Varies|
-|`groupBy/spilledBytes`|Number of bytes spilled on the disk by the groupBy queries. This metric is only available if the `GroupByStatsMonitor` module is included.|`dataSource`, `taskId`|Varies|
-|`groupBy/maxSpilledBytes`|Maximum number of bytes spilled to disk by any single groupBy query within the emission period. This metric is only available if the `GroupByStatsMonitor` module is included.|`dataSource`, `taskId`|Varies|
-|`groupBy/mergeDictionarySize`|Size of on-heap merge dictionary in bytes. This metric is only available if the `GroupByStatsMonitor` module is included.|`dataSource`, `taskId`|Varies|
-|`groupBy/maxMergeDictionarySize`|Maximum size of the on-heap merge dictionary in bytes observed for any single groupBy query within the emission period. This metric is only available if the `GroupByStatsMonitor` module is included.|`dataSource`, `taskId`|Varies|
+|`query/time`|完成一次查询所花费的毫秒数。|原生查询：`dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`, `statusCode`。|< 1s|
 
-### Jetty
+### Broker {#broker}
 
-|Metric|Description|Normal value|
+|指标|描述|维度|正常值|
+|------|-----------|----------|------------|
+|`query/time`|完成一次查询所花费的毫秒数。|<p>通用：`dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`, `statusCode`。</p><p>聚合查询：`numMetrics`, `numComplexMetrics`。</p><p>GroupBy：`numDimensions`。</p><p> TopN：`threshold`, `dimension`。</p>|< 1s|
+|`query/bytes`|Broker 在查询响应中返回给请求客户端的总字节数。其他服务报告的是它们各自负责的那部分查询的总字节数。 |<p>通用：`dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`。</p><p> 聚合查询：`numMetrics`, `numComplexMetrics`。</p><p> GroupBy：`numDimensions`。</p><p> TopN：`threshold`, `dimension`。</p>| |
+|`query/node/time`|查询单个 Historical/实时进程所花费的毫秒数。|`id`, `status`, `server`|< 1s|
+|`query/resultCache/hit`|查询是否命中结果缓存（1 表示命中，0 表示未命中）。发送此指标表示查询轮询过结果级缓存。|<p>通用：`dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`。</p>|视情况而定|
+|`query/node/bytes`|查询单个 Historical/实时进程所返回的字节数。|`id`, `status`, `server`| |
+|`query/node/ttfb`|首字节时间（time to first byte），即 Broker 开始从单个 Historical/实时进程接收响应之前经过的毫秒数。|`id`, `status`, `server`|< 1s|
+|`query/count`|查询总数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。| |
+|`query/success/count`|成功处理的查询数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。| |
+|`query/failed/count`|失败的查询数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。| |
+|`query/interrupted/count`|因取消而中断的查询数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。| |
+|`query/timeout/count`|超时的查询数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。| |
+|`query/segments/count`|此指标默认不启用。表示查询将会涉及的段数量。Broker 会根据段分布状态的快照制定计划，将查询分发给实时任务和 Historical。如果在创建快照之后有段发生了迁移，某些 Historical 和实时任务可能会向 Broker 报告这些段缺失。Broker 会把查询重新发送给迁移后承载这些段的新服务器。在这种情况下，这些段在此指标中可能会被重复计数。||视情况而定|
+|`query/priority`|分配的通道（lane）和优先级，仅在启用分道（laning）策略时提供。参见[分道策略](../configuration/index.md#laning-strategies)|`lane`, `dataSource`, `type`|0|
+|`sqlQuery/time`|完成一次 SQL 查询所花费的毫秒数。|`id`, `nativeQueryIds`, `dataSource`, `remoteAddress`, `success`, `engine`, `statusCode`|< 1s|
+|`sqlQuery/planningTimeMs`|将 SQL 规划为原生查询所花费的毫秒数。|`id`, `nativeQueryIds`, `dataSource`, `remoteAddress`, `success`, `engine`| |
+|`sqlQuery/bytes`|SQL 查询响应中返回的字节数。|`id`, `nativeQueryIds`, `dataSource`, `remoteAddress`, `success`, `engine`| |
+|`serverview/init/time`|初始化 Broker 服务器视图所花费的时间。可用于检测 Broker 是否启动过慢。||取决于段的数量。|
+|`metadatacache/init/time`|初始化 Broker 段元数据缓存所花费的时间。可用于检测 Broker 是否启动过慢||取决于段的数量。|
+|`segment/metadataCache/sync/time`|从 Coordinator 轮询段元数据并更新段元数据缓存所花费的时间。仅当 Broker 上启用了[元数据缓存](../configuration/index.md#sql)时才会发送此指标。||取决于段的数量。|
+|`segment/schemaCache/refresh/count`|Broker 段 schema 缓存中刷新的段数量。|`dataSource`||
+|`segment/schemaCache/refresh/time`|在 Broker 段 schema 缓存中刷新段所花费的时间。|`dataSource`||
+|`segment/schemaCache/refresh/failed`|Broker 段 schema 缓存中 schema 刷新失败（例如段元数据查询超时）的数据源数量。仅在刷新失败时发送；失败的数据源会在本轮中被跳过并在稍后重试，其他数据源不受影响。如果此指标反复出现，说明有数据源缺失于 SQL schema 中。|`dataSource`||
+|`segment/schemaCache/poll/count`|为获取数据源 schema 而轮询 Coordinator 的次数。|||
+|`segment/schemaCache/poll/failed`|为获取数据源 schema 而轮询 Coordinator 失败的次数。|||
+|`metadatacache/schemaPoll/time`|为获取数据源 schema 而轮询 Coordinator 所花费的时间。|||
+|`serverview/sync/healthy`|Broker 与加载段的服务器（例如 Historical 或 Peon）之间的同步状态。仅当启用了[基于 HTTP 的服务器视图](../configuration/index.md#segment-management)时才会发送。此指标可以与 `serverview/sync/unstableTime` 结合使用，用于排查 Broker 启动缓慢的问题。|`server`, `tier`|已完全同步的服务器为 1，否则为 0|
+|`serverview/sync/unstableTime`|Broker 与某个加载段的服务器同步持续失败的时间（毫秒）。仅当启用了[基于 HTTP 的服务器视图](../configuration/index.md#segment-management)时才会发送。|`server`, `tier`|已同步的服务器不会发送此指标。|
+|`subquery/rows`|子查询结果物化后的行数。 |`id`, `subqueryId`| 视情况而定 |
+|`subquery/bytes`|子查询结果物化后的字节数。仅当查询使用了[基于字节的子查询防护机制](https://druid.apache.org/docs/latest/configuration/#guardrails-for-materialization-of-subqueries)时才会发送此指标 |`id`, `subqueryId` | 视情况而定 |
+|`subquery/rowLimit/count`|结果被物化为行（堆上的 Java 对象）的子查询数量。|仅当包含 `SubqueryCountStatsMonitor` 模块时才提供此指标。| |
+|`subquery/byteLimit/count`|结果被物化为帧（Druid 内部的行字节表示形式）的子查询数量。|仅当包含 `SubqueryCountStatsMonitor` 模块时才提供此指标。| |
+|`subquery/fallback/count`|无法物化为帧的子查询数量|仅当包含 `SubqueryCountStatsMonitor` 模块时才提供此指标。| |
+|`subquery/fallback/insufficientType/count`|由于行签名中的类型信息不足而无法物化为帧的子查询数量。|仅当包含 `SubqueryCountStatsMonitor` 模块时才提供此指标。| |
+|`subquery/fallback/unknownReason/count`|由于其他原因而无法物化为帧的子查询数量。|仅当包含 `SubqueryCountStatsMonitor` 模块时才提供此指标。| |
+|`query/rowLimit/exceeded/count`|内联子查询结果超出指定行数限制的查询数量|仅当包含 `SubqueryCountStatsMonitor` 模块时才提供此指标。| |
+|`query/byteLimit/exceeded/count`|内联子查询结果超出指定字节数限制的查询数量|仅当包含 `SubqueryCountStatsMonitor` 模块时才提供此指标。| |
+|`mergeBuffer/pendingRequests`|等待从合并缓冲区池获取一批缓冲区的请求数。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|理想情况下应为 0，但数值较高并不一定代表存在问题。|
+|`mergeBuffer/used`|从合并缓冲区池中使用的合并缓冲区数量。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|取决于需要合并缓冲区的 groupBy 查询数量。|
+|`mergeBuffer/queries`|从合并缓冲区池获取了一批缓冲区的 groupBy 查询数量。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|取决于需要合并缓冲区的 groupBy 查询数量。|
+|`mergeBuffer/acquisitionTimeNs`|groupBy 查询获取合并缓冲区所花费的总时间（纳秒）。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`mergeBuffer/maxAcquisitionTimeNs`|在一个发送周期内，任意单个 groupBy 查询获取合并缓冲区所花费的最长时间（纳秒）。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`mergeBuffer/bytesUsed`|处理 groupBy 查询所使用的合并缓冲区总字节数，按所有查询求和。每个查询的值本身也是其所持有的各个切片之和：合并缓冲区会被划分给 `druid.processing.numThreads` 个并发查询切片，因此即使这个求和后的用量看起来远低于 `druid.processing.buffer.sizeBytes`，只要单个切片被填满，查询就可能发生溢写。要衡量溢写压力，请使用 `mergeBuffer/maxSpillProximity`，而不要将此值与 `sizeBytes` 比较。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`mergeBuffer/maxBytesUsed`|在一个发送周期内，任意单个 groupBy 查询所使用的合并缓冲区最大字节数，其中每个查询的用量是其所持有的各个切片之和。由于缓冲区被划分为 `druid.processing.numThreads` 个查询切片，此值不能直接与 `druid.processing.buffer.sizeBytes` 比较；请使用 `mergeBuffer/maxSpillProximity` 衡量溢写压力。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`mergeBuffer/maxSpillProximity`|在一个发送周期内，任意单个 groupBy 查询距离发生溢写的程度，以 [0.0, 1.0] 区间内的比例表示。合并缓冲区被划分为 `druid.processing.numThreads` 个切片，一旦查询中最满的那个切片的哈希表无法再分配新的桶，查询就会溢写；此指标就是该最满切片的峰值填充率（桶数量与负载因子桶上限之比），取所有切片和所有查询中的最大值。**1.0 恰好对应溢写触发点**——该值基于桶数量计算，因此不会受到桶宽度、offset 列表开销或整数截断的影响。如果看到 1.0，请调高 `druid.processing.buffer.sizeBytes` 或调低 `druid.processing.numThreads`，以增大每个切片。请结合 `groupBy/spilledQueries` 一起查看。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`groupBy/spilledQueries`|已溢写到磁盘的 groupBy 查询数量。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`groupBy/spilledBytes`|groupBy 查询溢写到磁盘的字节数。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`groupBy/maxSpilledBytes`|在一个发送周期内，任意单个 groupBy 查询溢写到磁盘的最大字节数。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`groupBy/mergeDictionarySize`|堆内合并字典的大小（字节）。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`groupBy/maxMergeDictionarySize`|在一个发送周期内观测到的任意单个 groupBy 查询的堆内合并字典最大大小（字节）。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+
+### Historical {#historical}
+
+|指标|描述|维度|正常值|
+|------|-----------|----------|------------|
+|`query/time`|完成一次查询所花费的毫秒数。|<p>通用：`dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`, `statusCode`。</p><p> 聚合查询：`numMetrics`, `numComplexMetrics`。</p><p> GroupBy：`numDimensions`。</p><p> TopN：`threshold`, `dimension`。</p>|< 1s|
+|`query/segments/count`|此指标默认不启用。表示此 Historical 为一次查询扫描的段数量。|<p>通用：`dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`。</p><p> 聚合查询：`numMetrics`, `numComplexMetrics`。</p><p> GroupBy：`numDimensions`。</p><p> TopN：`threshold`, `dimension`。</p>|视情况而定|
+|`query/segment/time`|查询单个段所花费的毫秒数，包括将段从磁盘换入内存的时间。|`id`, `status`, `segment`, `vectorized`.|几百毫秒|
+|`query/wait/time`|等待段被扫描所花费的毫秒数。|`id`, `segment`|< 几百毫秒|
+|`segment/scan/pending`|队列中等待扫描的段数量。||接近 0|
+|`segment/scan/active`|当前正在扫描的段数量。此指标也反映了 `druid.processing.numThreads` 中当前有多少线程正在使用。||接近 `druid.processing.numThreads`|
+|`query/segmentAndCache/time`|查询单个段或命中缓存（如果 Historical 进程上启用了缓存）所花费的毫秒数。|`id`, `segment`|几百毫秒|
+|`query/cpu/time`|完成一次查询所花费的 CPU 时间（微秒）。|<p>通用：`dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`。</p><p> 聚合查询：`numMetrics`, `numComplexMetrics`。</p><p> GroupBy：`numDimensions`。</p><p> TopN：`threshold`, `dimension`。</p>|视情况而定|
+|`query/count`|查询总数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。||
+|`query/success/count`|成功处理的查询数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。||
+|`query/failed/count`|失败的查询数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。||
+|`query/interrupted/count`|因取消而中断的查询数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。||
+|`query/timeout/count`|超时的查询数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。||
+|`mergeBuffer/pendingRequests`|等待从合并缓冲区池获取一批缓冲区的请求数。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|理想情况下应为 0，但数值较高并不一定代表存在问题。|
+|`mergeBuffer/used`|从合并缓冲区池中使用的合并缓冲区数量。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|取决于需要合并缓冲区的 groupBy 查询数量。|
+|`mergeBuffer/queries`|从合并缓冲区池获取了一批缓冲区的 groupBy 查询数量。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|取决于需要合并缓冲区的 groupBy 查询数量。|
+|`mergeBuffer/acquisitionTimeNs`|groupBy 查询获取合并缓冲区所花费的总时间（纳秒）。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`mergeBuffer/maxAcquisitionTimeNs`|在一个发送周期内，任意单个 groupBy 查询获取合并缓冲区所花费的最长时间（纳秒）。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`mergeBuffer/bytesUsed`|处理 groupBy 查询所使用的合并缓冲区总字节数，按所有查询求和。每个查询的值本身也是其所持有的各个切片之和：合并缓冲区会被划分给 `druid.processing.numThreads` 个并发查询切片，因此即使这个求和后的用量看起来远低于 `druid.processing.buffer.sizeBytes`，只要单个切片被填满，查询就可能发生溢写。要衡量溢写压力，请使用 `mergeBuffer/maxSpillProximity`，而不要将此值与 `sizeBytes` 比较。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`mergeBuffer/maxBytesUsed`|在一个发送周期内，任意单个 groupBy 查询所使用的合并缓冲区最大字节数，其中每个查询的用量是其所持有的各个切片之和。由于缓冲区被划分为 `druid.processing.numThreads` 个查询切片，此值不能直接与 `druid.processing.buffer.sizeBytes` 比较；请使用 `mergeBuffer/maxSpillProximity` 衡量溢写压力。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`mergeBuffer/maxSpillProximity`|在一个发送周期内，任意单个 groupBy 查询距离发生溢写的程度，以 [0.0, 1.0] 区间内的比例表示。合并缓冲区被划分为 `druid.processing.numThreads` 个切片，一旦查询中最满的那个切片的哈希表无法再分配新的桶，查询就会溢写；此指标就是该最满切片的峰值填充率（桶数量与负载因子桶上限之比），取所有切片和所有查询中的最大值。**1.0 恰好对应溢写触发点**——该值基于桶数量计算，因此不会受到桶宽度、offset 列表开销或整数截断的影响。如果看到 1.0，请调高 `druid.processing.buffer.sizeBytes` 或调低 `druid.processing.numThreads`，以增大每个切片。请结合 `groupBy/spilledQueries` 一起查看。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`groupBy/spilledQueries`|已溢写到磁盘的 groupBy 查询数量。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`groupBy/spilledBytes`|groupBy 查询溢写到磁盘的字节数。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`groupBy/maxSpilledBytes`|在一个发送周期内，任意单个 groupBy 查询溢写到磁盘的最大字节数。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`groupBy/mergeDictionarySize`|堆内合并字典的大小（字节）。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+|`groupBy/maxMergeDictionarySize`|在一个发送周期内观测到的任意单个 groupBy 查询的堆内合并字典最大大小（字节）。|仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|视情况而定|
+
+### 实时 {#real-time}
+
+:::info
+Peon 上的监控器 `JettyMonitor`、`OshiSysMonitor`、`JvmMonitor`、`JvmCpuMonitor` 和 `JvmThreadsMonitor` 以前通过 `id` 维度
+表示任务 ID，这种用法已弃用，并将在未来的版本中移除。请改用 `taskId` 维度。
+:::
+
+|指标|描述|维度|正常值|
+|------|-----------|----------|------------|
+|`query/time`|完成一次查询所花费的毫秒数。|<p>通用：`dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`, `statusCode`。</p><p> 聚合查询：`numMetrics`, `numComplexMetrics`。</p><p> GroupBy：`numDimensions`。</p><p> TopN：`threshold`, `dimension`。</p>|< 1s|
+|`query/segments/count`|此指标默认不启用。表示此 Peon 为一次查询扫描的段数量。|<p>通用：`dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`。</p><p> 聚合查询：`numMetrics`, `numComplexMetrics`。</p><p> GroupBy：`numDimensions`。 </p><p>TopN：`threshold`, `dimension`。</p>|视情况而定|
+|`query/wait/time`|等待段被扫描所花费的毫秒数。|`id`, `segment`|几百毫秒|
+|`segment/scan/pending`|队列中等待扫描的段数量。||接近 0|
+|`segment/scan/active`|当前正在扫描的段数量。此指标也反映了 `druid.processing.numThreads` 中当前有多少线程正在使用。||接近 `druid.processing.numThreads`|
+|`query/cpu/time`|完成一次查询所花费的 CPU 时间（微秒）。|<p>通用：`dataSource`, `type`, `interval`, `hasFilters`, `duration`, `context`, `remoteAddress`, `id`。</p><p> 聚合查询：`numMetrics`, `numComplexMetrics`。</p><p> GroupBy：`numDimensions`。 </p><p>TopN：`threshold`, `dimension`。</p>|视情况而定|
+|`query/count`|查询总数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。||
+|`query/success/count`|成功处理的查询数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。||
+|`query/failed/count`|失败的查询数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。||
+|`query/interrupted/count`|因取消而中断的查询数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。||
+|`query/timeout/count`|超时的查询数。|仅当包含 `QueryCountStatsMonitor` 模块时才提供此指标。||
+|`mergeBuffer/pendingRequests`|等待从合并缓冲区池获取一批缓冲区的请求数。仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|`dataSource`, `taskId`|理想情况下应为 0，但数值较高并不一定代表存在问题。|
+|`mergeBuffer/used`|从合并缓冲区池中使用的合并缓冲区数量。仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|`dataSource`, `taskId`|取决于需要合并缓冲区的 groupBy 查询数量。|
+|`mergeBuffer/queries`|从合并缓冲区池获取了一批缓冲区的 groupBy 查询数量。仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|`dataSource`, `taskId`|取决于需要合并缓冲区的 groupBy 查询数量。|
+|`mergeBuffer/acquisitionTimeNs`|groupBy 查询获取合并缓冲区所花费的总时间（纳秒）。仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|`dataSource`, `taskId`|视情况而定|
+|`mergeBuffer/maxAcquisitionTimeNs`|在一个发送周期内，任意单个 groupBy 查询获取合并缓冲区所花费的最长时间（纳秒）。仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|`dataSource`, `taskId`|视情况而定|
+|`mergeBuffer/bytesUsed`|处理 groupBy 查询所使用的合并缓冲区总字节数，按所有查询求和。每个查询的值本身也是其所持有的各个切片之和：合并缓冲区会被划分给 `druid.processing.numThreads` 个并发查询切片，因此即使这个求和后的用量看起来远低于 `druid.processing.buffer.sizeBytes`，只要单个切片被填满，查询就可能发生溢写。要衡量溢写压力，请使用 `mergeBuffer/maxSpillProximity`，而不要将此值与 `sizeBytes` 比较。仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|`dataSource`, `taskId`|视情况而定|
+|`mergeBuffer/maxBytesUsed`|在一个发送周期内，任意单个 groupBy 查询所使用的合并缓冲区最大字节数，其中每个查询的用量是其所持有的各个切片之和。由于缓冲区被划分为 `druid.processing.numThreads` 个查询切片，此值不能直接与 `druid.processing.buffer.sizeBytes` 比较；请使用 `mergeBuffer/maxSpillProximity` 衡量溢写压力。仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|`dataSource`, `taskId`|视情况而定|
+|`mergeBuffer/maxSpillProximity`|在一个发送周期内，任意单个 groupBy 查询距离发生溢写的程度，以 [0.0, 1.0] 区间内的比例表示。合并缓冲区被划分为 `druid.processing.numThreads` 个切片，一旦查询中最满的那个切片的哈希表无法再分配新的桶，查询就会溢写；此指标就是该最满切片的峰值填充率（桶数量与负载因子桶上限之比），取所有切片和所有查询中的最大值。**1.0 恰好对应溢写触发点**——该值基于桶数量计算，因此不会受到桶宽度、offset 列表开销或整数截断的影响。如果看到 1.0，请调高 `druid.processing.buffer.sizeBytes` 或调低 `druid.processing.numThreads`，以增大每个切片。请结合 `groupBy/spilledQueries` 一起查看。仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|`dataSource`, `taskId`|视情况而定|
+|`groupBy/spilledQueries`|已溢写到磁盘的 groupBy 查询数量。仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|`dataSource`, `taskId`|视情况而定|
+|`groupBy/spilledBytes`|groupBy 查询溢写到磁盘的字节数。仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|`dataSource`, `taskId`|视情况而定|
+|`groupBy/maxSpilledBytes`|在一个发送周期内，任意单个 groupBy 查询溢写到磁盘的最大字节数。仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|`dataSource`, `taskId`|视情况而定|
+|`groupBy/mergeDictionarySize`|堆内合并字典的大小（字节）。仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|`dataSource`, `taskId`|视情况而定|
+|`groupBy/maxMergeDictionarySize`|在一个发送周期内观测到的任意单个 groupBy 查询的堆内合并字典最大大小（字节）。仅当包含 `GroupByStatsMonitor` 模块时才提供此指标。|`dataSource`, `taskId`|视情况而定|
+
+### Jetty {#jetty}
+
+|指标|描述|正常值|
 |------|-----------|------------|
-|`jetty/numOpenConnections`|Number of open jetty connections.|Not much higher than number of jetty threads.|
-|`jetty/threadPool/total`|Number of total threads allocated. This includes internal threads and threads that are ready to serve requests.|Equals the total number of threads in the Jetty thread pool. i.e., `jetty/threadPool/ready` + `jetty/threadPool/utilized` + any reserved threads for internal Jetty usage.|
-|`jetty/threadPool/ready`|Number of threads that are ready to serve requests.|Equals the total number of usable threads in the Jetty thread pool to serve requests. i.e., `jetty/threadPool/idle` + any reserved threads for internal Jetty usage.|
-|`jetty/threadPool/utilized`|Number of threads currently in use by the thread pool to serve requests.|Value < `jetty/threadPool/ready`.|
-|`jetty/threadPool/utilizationRate`|Fraction of thread pool capacity currently in use to serve requests.|0.0 ≤ Value ≤ 1. A value of 0.0 means that the thread pool is not utilized, while a value of 1.0 means that the thread pool is fully utilized.|
-|`jetty/threadPool/idle`|Number of idle threads.|Value ≤ (`jetty/threadPool/ready` - any reserved threads for internal Jetty usage). A non-zero value means there is less work to do than configured capacity.|
-|`jetty/threadPool/busy`|Number of busy threads that have work to do from the worker queue.|Value ≤ (`jetty/threadPool/utilized` + any reserved threads for internal Jetty usage).|
-|`jetty/threadPool/isLowOnThreads`|A rough indicator of whether the number of total workable threads allocated is enough to handle the work in the work queue.|0|
-|`jetty/threadPool/min`|Number of minimum threads allocatable.|`druid.server.http.numThreads` plus a small fixed number of threads allocated for Jetty acceptors and selectors.|
-|`jetty/threadPool/max`|Number of maximum threads allocatable.|`druid.server.http.numThreads` plus a small fixed number of threads allocated for Jetty acceptors and selectors.|
-|`jetty/threadPool/queueSize`|Size of the worker queue.|Not much higher than `druid.server.http.queueSize`.|
+|`jetty/numOpenConnections`|打开的 Jetty 连接数。|不会比 Jetty 线程数高出太多。|
+|`jetty/threadPool/total`|已分配的线程总数，包括内部线程和准备好处理请求的线程。|等于 Jetty 线程池中的线程总数，即 `jetty/threadPool/ready` + `jetty/threadPool/utilized` + 为 Jetty 内部使用而保留的线程。|
+|`jetty/threadPool/ready`|准备好处理请求的线程数。|等于 Jetty 线程池中可用于处理请求的线程总数，即 `jetty/threadPool/idle` + 为 Jetty 内部使用而保留的线程。|
+|`jetty/threadPool/utilized`|线程池当前用于处理请求的线程数。|值 < `jetty/threadPool/ready`。|
+|`jetty/threadPool/utilizationRate`|线程池容量中当前用于处理请求的比例。|0.0 ≤ 值 ≤ 1。值为 0.0 表示线程池未被使用，值为 1.0 表示线程池已被完全占用。|
+|`jetty/threadPool/idle`|空闲线程数。|值 ≤（`jetty/threadPool/ready` - 为 Jetty 内部使用而保留的线程）。非零值表示需要处理的工作少于配置的容量。|
+|`jetty/threadPool/busy`|正在处理工作队列中工作的繁忙线程数。|值 ≤（`jetty/threadPool/utilized` + 为 Jetty 内部使用而保留的线程）。|
+|`jetty/threadPool/isLowOnThreads`|一个粗略的指示，表示已分配的可工作线程总数是否足以处理工作队列中的工作。|0|
+|`jetty/threadPool/min`|可分配的最少线程数。|`druid.server.http.numThreads` 加上为 Jetty acceptor 和 selector 分配的少量固定线程。|
+|`jetty/threadPool/max`|可分配的最多线程数。|`druid.server.http.numThreads` 加上为 Jetty acceptor 和 selector 分配的少量固定线程。|
+|`jetty/threadPool/queueSize`|工作队列的大小。|不会比 `druid.server.http.queueSize` 高出太多。|
 
-### Cache
+### 缓存 {#cache}
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`query/cache/delta/*`|Cache metrics since the last emission.||N/A|
-|`query/cache/total/*`|Total cache metrics.||N/A|
-|`*/numEntries`|Number of cache entries.||Varies|
-|`*/sizeBytes`|Size in bytes of cache entries.||Varies|
-|`*/hits`|Number of cache hits.||Varies|
-|`*/misses`|Number of cache misses.||Varies|
-|`*/evictions`|Number of cache evictions.||Varies|
-|`*/hitRate`|Cache hit rate.||~40%|
-|`*/averageByte`|Average cache entry byte size.||Varies|
-|`*/timeouts`|Number of cache timeouts.||0|
-|`*/errors`|Number of cache errors.||0|
-|`*/put/ok`|Number of new cache entries successfully cached.||Varies, but more than zero|
-|`*/put/error`|Number of new cache entries that could not be cached due to errors.||Varies, but more than zero|
-|`*/put/oversized`|Number of potential new cache entries that were skipped due to being too large (based on `druid.{broker,historical,realtime}.cache.maxEntrySize` properties).||Varies|
+|`query/cache/delta/*`|自上次发送以来的缓存指标。||N/A|
+|`query/cache/total/*`|累计缓存指标。||N/A|
+|`*/numEntries`|缓存条目数。||视情况而定|
+|`*/sizeBytes`|缓存条目的大小（字节）。||视情况而定|
+|`*/hits`|缓存命中次数。||视情况而定|
+|`*/misses`|缓存未命中次数。||视情况而定|
+|`*/evictions`|缓存驱逐次数。||视情况而定|
+|`*/hitRate`|缓存命中率。||~40%|
+|`*/averageByte`|缓存条目的平均字节大小。||视情况而定|
+|`*/timeouts`|缓存超时次数。||0|
+|`*/errors`|缓存错误次数。||0|
+|`*/put/ok`|成功缓存的新缓存条目数。||视情况而定，但大于 0|
+|`*/put/error`|因出错而未能缓存的新缓存条目数。||视情况而定，但大于 0|
+|`*/put/oversized`|因过大（依据 `druid.{broker,historical,realtime}.cache.maxEntrySize` 属性判断）而被跳过的潜在新缓存条目数。||视情况而定|
 
-#### Memcached only metrics
+#### Memcached 专有指标 {#memcached-only-metrics}
 
-Memcached client metrics are reported as per the following. These metrics come directly from the client as opposed to from the cache retrieval layer.
+Memcached 客户端指标按如下方式报告。这些指标直接来自客户端，而不是来自缓存检索层。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`query/cache/memcached/total`|Cache metrics unique to memcached (only if `druid.cache.type=memcached`) as their actual values.|Variable|N/A|
-|`query/cache/memcached/delta`|Cache metrics unique to memcached (only if `druid.cache.type=memcached`) as their delta from the prior event emission.|Variable|N/A|
+|`query/cache/memcached/total`|memcached 特有的缓存指标（仅当 `druid.cache.type=memcached` 时），报告其实际值。|可变|N/A|
+|`query/cache/memcached/delta`|memcached 特有的缓存指标（仅当 `druid.cache.type=memcached` 时），报告其相对于上一次事件发送的增量。|可变|N/A|
 
-## SQL Metrics
+## SQL 指标 {#sql-metrics}
 
-If SQL is enabled, the Broker will emit the following metrics for SQL.
+如果启用了 SQL，Broker 会为 SQL 发送以下指标。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`sqlQuery/time`|Milliseconds taken to complete a SQL.|`id`, `nativeQueryIds`, `dataSource`, `remoteAddress`, `success`, `engine`, `statusCode`|< 1s|
-|`sqlQuery/planningTimeMs`|Milliseconds taken to plan a SQL to native query.|`id`, `nativeQueryIds`, `dataSource`, `remoteAddress`, `success`, `engine`| |
-|`sqlQuery/bytes`|number of bytes returned in SQL response.|`id`, `nativeQueryIds`, `dataSource`, `remoteAddress`, `success`, `engine`| |
+|`sqlQuery/time`|完成一次 SQL 查询所花费的毫秒数。|`id`, `nativeQueryIds`, `dataSource`, `remoteAddress`, `success`, `engine`, `statusCode`|< 1s|
+|`sqlQuery/planningTimeMs`|将 SQL 规划为原生查询所花费的毫秒数。|`id`, `nativeQueryIds`, `dataSource`, `remoteAddress`, `success`, `engine`| |
+|`sqlQuery/bytes`|SQL 响应中返回的字节数。|`id`, `nativeQueryIds`, `dataSource`, `remoteAddress`, `success`, `engine`| |
 
-## Ingestion metrics
+## 摄取指标 {#ingestion-metrics}
 
-### General native ingestion metrics
+### 通用原生摄取指标 {#general-native-ingestion-metrics}
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`ingest/count`|Count of `1` every time an ingestion job runs (includes compaction jobs). Aggregate using dimensions. | `dataSource`, `taskId`, `taskType`, `groupId`, `taskIngestionMode`, `tags` |Always `1`.|
-|`ingest/segments/count`|Count of final segments created by job (includes tombstones). | `dataSource`, `taskId`, `taskType`, `groupId`, `taskIngestionMode`, `tags` |At least `1`.|
-|`ingest/segments/oversized`|Count of final segments created by job that were detected as being oversized, meaning the number of rows in the segment exceeded more than twice the maxRowsPerSegment in the spec. This is relevant only for hash and range partitioned ingestions. | `dataSource`, `taskId`, `taskType`, `groupId`, `taskIngestionMode`, `tags` |At least `1`.|
-|`ingest/rows/published`|Number of rows successfully published by the job. | `dataSource`, `taskId`, `taskType`, `groupId`, `taskIngestionMode`, `tags` |At least `1`.|
-|`ingest/tombstones/count`|Count of tombstones created by job. | `dataSource`, `taskId`, `taskType`, `groupId`, `taskIngestionMode`, `tags` |Zero or more for replace. Always zero for non-replace tasks (always zero for legacy replace, see below).|
+|`ingest/count`|每运行一次摄取作业（包括压缩作业）计数 `1`。可按维度进行聚合。 | `dataSource`, `taskId`, `taskType`, `groupId`, `taskIngestionMode`, `tags` |始终为 `1`。|
+|`ingest/segments/count`|作业创建的最终段数量（包括 tombstone）。 | `dataSource`, `taskId`, `taskType`, `groupId`, `taskIngestionMode`, `tags` |至少为 `1`。|
+|`ingest/segments/oversized`|作业创建的最终段中被检测为过大的段数量。过大是指段中的行数超过了规范中 maxRowsPerSegment 的两倍。仅适用于哈希分区和范围分区的摄取。 | `dataSource`, `taskId`, `taskType`, `groupId`, `taskIngestionMode`, `tags` |至少为 `1`。|
+|`ingest/rows/published`|作业成功发布的行数。 | `dataSource`, `taskId`, `taskType`, `groupId`, `taskIngestionMode`, `tags` |至少为 `1`。|
+|`ingest/tombstones/count`|作业创建的 tombstone 数量。 | `dataSource`, `taskId`, `taskType`, `groupId`, `taskIngestionMode`, `tags` |替换任务为 0 或更多。非替换任务始终为 0（旧版替换也始终为 0，见下文）。|
 
-The `taskIngestionMode` dimension includes the following modes:
+`taskIngestionMode` 维度包括以下模式：
 
-* `APPEND`: a native ingestion job appending to existing segments
-* `REPLACE_LEGACY`: the original replace before tombstones
-* `REPLACE`: a native ingestion job replacing existing segments using tombstones
+* `APPEND`：追加到现有段的原生摄取作业
+* `REPLACE_LEGACY`：引入 tombstone 之前的原始替换方式
+* `REPLACE`：使用 tombstone 替换现有段的原生摄取作业
 
-The mode is decided using the values
-of the `isAppendToExisting` and `isDropExisting` flags in the
-task's `IOConfig` as follows:
+模式由任务 `IOConfig` 中
+`isAppendToExisting` 和 `isDropExisting` 标志的值
+按如下方式决定：
 
-|`isAppendToExisting`|`isDropExisting`|Mode|
+|`isAppendToExisting`|`isDropExisting`|模式|
 |--------------------|----------------|----|
 |`true`|`false`|`APPEND`|
-|`true`|`true `|Invalid combination, exception thrown.|
-|`false`|`false`|`REPLACE_LEGACY`. The default for JSON-based batch ingestion. |
+|`true`|`true `|无效组合，会抛出异常。|
+|`false`|`false`|`REPLACE_LEGACY`。基于 JSON 的批量摄取的默认模式。 |
 |`false`|`true`|`REPLACE`|
 
-The `tags` dimension is reported only for metrics emitted from ingestion tasks whose ingest spec specifies the `tags`
-field in the `context` field of the ingestion spec. `tags` is expected to be a map of string to object.
+只有当摄取任务的摄取规范在 `context` 字段中指定了 `tags`
+字段时，该任务发送的指标才会报告 `tags` 维度。`tags` 应为字符串到对象的映射。
 
-### Ingestion metrics for Kafka
+### Kafka 摄取指标 {#ingestion-metrics-for-kafka}
 
-These metrics apply to the [Kafka indexing service](../ingestion/kafka-ingestion.md).
+这些指标适用于 [Kafka 索引服务](../ingestion/kafka-ingestion.md)。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`ingest/kafka/lag`|Total lag between the offsets consumed by the Kafka indexing tasks and latest offsets in Kafka brokers across all partitions. Minimum emission period for this metric is a minute.|`supervisorId`, `dataSource`, `stream`, `tags`|Greater than 0, should not be a very high number. |
-|`ingest/kafka/maxLag`|Max lag between the offsets consumed by the Kafka indexing tasks and latest offsets in Kafka brokers across all partitions. Minimum emission period for this metric is a minute.|`supervisorId`, `dataSource`, `stream`, `tags`|Greater than 0, should not be a very high number. |
-|`ingest/kafka/avgLag`|Average lag between the offsets consumed by the Kafka indexing tasks and latest offsets in Kafka brokers across all partitions. Minimum emission period for this metric is a minute.|`supervisorId`, `dataSource`, `stream`, `tags`|Greater than 0, should not be a very high number. |
-|`ingest/kafka/partitionLag`|Partition-wise lag between the offsets consumed by the Kafka indexing tasks and latest offsets in Kafka brokers. Minimum emission period for this metric is a minute.|`supervisorId`, `dataSource`, `stream`, `partition`, `tags`|Greater than 0, should not be a very high number. |
-|`ingest/kafka/fetchOffsets/time`|Total time (in milliseconds) taken to fetch and update the latest offsets from Kafka stream and the ingestion tasks.|`supervisorId`, `dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Generally a few seconds at most.|
-|`ingest/kafka/lag/time`|Total lag time in milliseconds between the current message sequence number consumed by the Kafka indexing tasks and latest sequence number in Kafka across all shards. Minimum emission period for this metric is a minute. Enabled only when `pusblishLagTime` is set to true on supervisor config.|`dataSource`, `stream`, `tags`|Greater than 0, up to max kafka retention period in milliseconds. |
-|`ingest/kafka/maxLag/time`|Max lag time in milliseconds between the current message sequence number consumed by the Kafka indexing tasks and latest sequence number in Kafka across all shards. Minimum emission period for this metric is a minute. Enabled only when `pusblishLagTime` is set to true on supervisor config.|`dataSource`, `stream`, `tags`|Greater than 0, up to max kafka retention period in milliseconds. |
-|`ingest/kafka/avgLag/time`|Average lag time in milliseconds between the current message sequence number consumed by the Kafka indexing tasks and latest sequence number in Kafka across all shards. Minimum emission period for this metric is a minute. Enabled only when `pusblishLagTime` is set to true on supervisor config.|`dataSource`, `stream`, `tags`|Greater than 0, up to max kafka retention period in milliseconds. |
+|`ingest/kafka/lag`|在所有分区上，Kafka 索引任务已消费的 offset 与 Kafka broker 中最新 offset 之间的总延迟。此指标的最小发送周期为一分钟。|`supervisorId`, `dataSource`, `stream`, `tags`|大于 0，不应是一个很大的数值。 |
+|`ingest/kafka/maxLag`|在所有分区上，Kafka 索引任务已消费的 offset 与 Kafka broker 中最新 offset 之间的最大延迟。此指标的最小发送周期为一分钟。|`supervisorId`, `dataSource`, `stream`, `tags`|大于 0，不应是一个很大的数值。 |
+|`ingest/kafka/avgLag`|在所有分区上，Kafka 索引任务已消费的 offset 与 Kafka broker 中最新 offset 之间的平均延迟。此指标的最小发送周期为一分钟。|`supervisorId`, `dataSource`, `stream`, `tags`|大于 0，不应是一个很大的数值。 |
+|`ingest/kafka/partitionLag`|按分区统计的 Kafka 索引任务已消费的 offset 与 Kafka broker 中最新 offset 之间的延迟。此指标的最小发送周期为一分钟。|`supervisorId`, `dataSource`, `stream`, `partition`, `tags`|大于 0，不应是一个很大的数值。 |
+|`ingest/kafka/fetchOffsets/time`|从 Kafka 流和摄取任务获取并更新最新 offset 所花费的总时间（毫秒）。|`supervisorId`, `dataSource`, `taskId`, `taskType`, `groupId`, `tags`|通常最多几秒。|
+|`ingest/kafka/lag/time`|在所有分片上，Kafka 索引任务当前消费的消息序列号与 Kafka 中最新序列号之间的总延迟时间（毫秒）。此指标的最小发送周期为一分钟。仅当 supervisor 配置中的 `pusblishLagTime` 设置为 true 时启用。|`dataSource`, `stream`, `tags`|大于 0，最大不超过 Kafka 的最长保留期（毫秒）。 |
+|`ingest/kafka/maxLag/time`|在所有分片上，Kafka 索引任务当前消费的消息序列号与 Kafka 中最新序列号之间的最大延迟时间（毫秒）。此指标的最小发送周期为一分钟。仅当 supervisor 配置中的 `pusblishLagTime` 设置为 true 时启用。|`dataSource`, `stream`, `tags`|大于 0，最大不超过 Kafka 的最长保留期（毫秒）。 |
+|`ingest/kafka/avgLag/time`|在所有分片上，Kafka 索引任务当前消费的消息序列号与 Kafka 中最新序列号之间的平均延迟时间（毫秒）。此指标的最小发送周期为一分钟。仅当 supervisor 配置中的 `pusblishLagTime` 设置为 true 时启用。|`dataSource`, `stream`, `tags`|大于 0，最大不超过 Kafka 的最长保留期（毫秒）。 |
 
-### Ingestion metrics for Kinesis
+### Kinesis 摄取指标 {#ingestion-metrics-for-kinesis}
 
-These metrics apply to the [Kinesis indexing service](../ingestion/kinesis-ingestion.md).
+这些指标适用于 [Kinesis 索引服务](../ingestion/kinesis-ingestion.md)。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`ingest/kinesis/lag/time`|Total lag time in milliseconds between the current message sequence number consumed by the Kinesis indexing tasks and latest sequence number in Kinesis across all shards. Minimum emission period for this metric is a minute.|`supervisorId`, `dataSource`, `stream`, `tags`|Greater than 0, up to max Kinesis retention period in milliseconds. |
-|`ingest/kinesis/maxLag/time`|Max lag time in milliseconds between the current message sequence number consumed by the Kinesis indexing tasks and latest sequence number in Kinesis across all shards. Minimum emission period for this metric is a minute.|`supervisorId`, `dataSource`, `stream`, `tags`|Greater than 0, up to max Kinesis retention period in milliseconds. |
-|`ingest/kinesis/avgLag/time`|Average lag time in milliseconds between the current message sequence number consumed by the Kinesis indexing tasks and latest sequence number in Kinesis across all shards. Minimum emission period for this metric is a minute.|`supervisorId`, `dataSource`, `stream`, `tags`|Greater than 0, up to max Kinesis retention period in milliseconds. |
-|`ingest/kinesis/partitionLag/time`|Partition-wise lag time in milliseconds between the current message sequence number consumed by the Kinesis indexing tasks and latest sequence number in Kinesis. Minimum emission period for this metric is a minute.|`supervisorId`, `dataSource`, `stream`, `partition`, `tags`|Greater than 0, up to max Kinesis retention period in milliseconds. |
-|`ingest/kinesis/fetchOffsets/time`|Total time (in milliseconds) taken to fetch and update the latest offsets from Kafka stream and the ingestion tasks.|`supervisorId`, `dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Generally a few seconds at most.|
+|`ingest/kinesis/lag/time`|在所有分片上，Kinesis 索引任务当前消费的消息序列号与 Kinesis 中最新序列号之间的总延迟时间（毫秒）。此指标的最小发送周期为一分钟。|`supervisorId`, `dataSource`, `stream`, `tags`|大于 0，最大不超过 Kinesis 的最长保留期（毫秒）。 |
+|`ingest/kinesis/maxLag/time`|在所有分片上，Kinesis 索引任务当前消费的消息序列号与 Kinesis 中最新序列号之间的最大延迟时间（毫秒）。此指标的最小发送周期为一分钟。|`supervisorId`, `dataSource`, `stream`, `tags`|大于 0，最大不超过 Kinesis 的最长保留期（毫秒）。 |
+|`ingest/kinesis/avgLag/time`|在所有分片上，Kinesis 索引任务当前消费的消息序列号与 Kinesis 中最新序列号之间的平均延迟时间（毫秒）。此指标的最小发送周期为一分钟。|`supervisorId`, `dataSource`, `stream`, `tags`|大于 0，最大不超过 Kinesis 的最长保留期（毫秒）。 |
+|`ingest/kinesis/partitionLag/time`|按分区统计的 Kinesis 索引任务当前消费的消息序列号与 Kinesis 中最新序列号之间的延迟时间（毫秒）。此指标的最小发送周期为一分钟。|`supervisorId`, `dataSource`, `stream`, `partition`, `tags`|大于 0，最大不超过 Kinesis 的最长保留期（毫秒）。 |
+|`ingest/kinesis/fetchOffsets/time`|从 Kafka 流和摄取任务获取并更新最新 offset 所花费的总时间（毫秒）。|`supervisorId`, `dataSource`, `taskId`, `taskType`, `groupId`, `tags`|通常最多几秒。|
 
-### Compaction metrics
+### 压缩指标 {#compaction-metrics}
 
-[Compaction tasks](../data-management/compaction.md) emit the following metrics.
+[压缩任务](../data-management/compaction.md)会发送以下指标。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`compact/segmentAnalyzer/fetchAndProcessMillis`|Time taken to fetch and process segments to infer the schema for the compaction task to run.|`dataSource`, `taskId`, `taskType`, `groupId`,`tags`| Varies. A high value indicates compaction tasks will speed up from explicitly setting the data schema. |
+|`compact/segmentAnalyzer/fetchAndProcessMillis`|为运行压缩任务而获取并处理段以推断 schema 所花费的时间。|`dataSource`, `taskId`, `taskType`, `groupId`,`tags`| 视情况而定。值较高说明显式设置数据 schema 可以加快压缩任务。 |
 
-### Other ingestion metrics
+### 其他摄取指标 {#other-ingestion-metrics}
 
-Streaming ingestion tasks and certain types of
-batch ingestion emit the following metrics. These metrics are deltas for each emission period.
+流式摄取任务和某些类型的
+批量摄取会发送以下指标。这些指标是每个发送周期内的增量。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`ingest/events/processed`|Number of events processed per emission period.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Equal to the number of events per emission period.|
-|`ingest/events/processedWithError`|Number of events processed with some partial errors per emission period. Events processed with partial errors are counted towards both this metric and `ingest/events/processed`.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|0|
-|`ingest/events/unparseable`|Number of events rejected because the events are unparseable.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|0|
-|`ingest/events/thrownAway`|Number of events rejected because they are null, or filtered by `transformSpec`, or outside one of `lateMessageRejectionPeriod`, `earlyMessageRejectionPeriod`. The `reason` dimension indicates why the event was thrown away.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`, `reason`|0|
-|`ingest/events/filtered`|Number of events rejected by header-based filtering before parsing.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|0|
-|`ingest/events/duplicate`|Number of events rejected because the events are duplicated.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|0|
-|`ingest/input/bytes`|Number of bytes read from input sources, after decompression but prior to parsing. This covers all data read, including data that does not end up being fully processed and ingested. For example, this includes data that ends up being rejected for being unparseable or filtered out.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Depends on the amount of data read.|
-|`ingest/rows/output`|Number of Druid rows persisted.|`dataSource`, `taskId`, `taskType`, `groupId`|Your number of events with rollup.|
-|`ingest/persists/count`|Number of times persist occurred.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Depends on the configuration.|
-|`ingest/persists/time`|Milliseconds spent doing intermediate persist.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Depends on the configuration. Generally a few minutes at most.|
-|`ingest/persists/cpu`|CPU time in nanoseconds spent on doing intermediate persist.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Depends on the configuration. Generally a few minutes at most.|
-|`ingest/persists/backPressure`|Milliseconds spent creating persist tasks and blocking waiting for them to finish.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|0 or very low|
-|`ingest/persists/failed`|Number of persists that failed.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|0|
-|`ingest/handoff/failed`|Number of handoffs that failed.|`dataSource`, `taskId`, `taskType`, `groupId`,`tags`|0|
-|`ingest/merge/time`|Milliseconds spent merging intermediate segments.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Depends on the configuration. Generally a few minutes at most.|
-|`ingest/merge/cpu`|CPU time in Nanoseconds spent on merging intermediate segments.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Depends on the configuration. Generally a few minutes at most.|
-|`ingest/handoff/count`|Number of handoffs that happened.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Varies. Generally greater than 0 once every segment granular period if cluster operating normally.|
-|`ingest/sink/count`|Number of sinks not handed off.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|1~3|
-|`ingest/events/messageGap`|Time gap in milliseconds between the latest ingested event timestamp and the current system timestamp of metrics emission. If the value is increasing but lag is low, Druid may not be receiving new data. This metric is reset as new tasks spawn up.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Greater than 0, depends on the time carried in event.|
-|`ingest/events/maxMessageGap`|Maximum seen time gap in milliseconds between each ingested event timestamp and the current system timestamp of metrics emission. This metric is reset every emission period.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Greater than 0, depends on the time carried in event.|
-|`ingest/events/minMessageGap`|Minimum seen time gap in milliseconds between each ingested event timestamp and the current system timestamp of metrics emission. This metric is reset every emission period.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Greater than 0, depends on the time carried in event.|
-|`ingest/events/avgMessageGap`|Average time gap in milliseconds between each ingested event timestamp and the current system timestamp of metrics emission. This metric is reset every emission period.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Greater than 0, depends on the time carried in event.|
-|`ingest/notices/queueSize`|Number of pending notices to be processed by the coordinator.|`supervisorId`, `dataSource`, `tags`|Typically 0 and occasionally in lower single digits. Should not be a very high number. |
-|`ingest/notices/time`|Milliseconds taken to process a notice by the supervisor.|`supervisorId`, `dataSource`, `tags`| < 1s |
-|`ingest/pause/time`|Milliseconds spent by a task in a paused state without ingesting.|`dataSource`, `taskId`, `tags`| < 10 seconds|
-|`ingest/handoff/time`|Total number of milliseconds taken to handoff a set of segments.|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Depends on the coordinator cycle time.|
-|`ingest/realtime/segmentUpgrade/persisted`|Number of pending segments that were upgraded in the metadata store while publishing segments to an interval. Emitted by the Overlord only when a REPLACE task (e.g., compaction task with `useConcurrentLocks` set to `true`) commits segments to an interval already containing pending segments allocated to an APPEND task (e.g. streaming task with `useConcurrentLocks` set to `true`).|`dataSource`, `taskId`, `taskType`, `groupId`, `interval`, `version`, `tags`|0 unless [concurrent append and replace](../ingestion/concurrent-append-replace.md) is in use.|
-|`ingest/realtime/segmentUpgrade/notified`|Number of notifications the supervisor sent to running tasks, emitted once per task so it scales with the replica count. Reconcile against the per-task outcomes: `notified` should equal `announced` + `skipped` + `sendFailed` over the same period and `dataSource`, since every notified task either announces, skips, or fails to receive the request. A shortfall indicates a notification was silently dropped.|`supervisorId`, `dataSource`, `stream`, `taskId`, `interval`, `version`, `tags`|Equal to `announced` + `skipped` + `sendFailed`.|
-|`ingest/realtime/segmentUpgrade/unmatched`|Number of upgraded pending segments the supervisor could not route to any running task. These are not announced under the new version until handoff, so the corresponding data may be briefly missing from queries.|`supervisorId`, `dataSource`, `stream`, `interval`, `version`, `tags`|0. A non-zero value indicates a lost upgrade announcement.|
-|`ingest/realtime/segmentUpgrade/sendFailed`|Number of upgrade requests that matched a running task but failed to reach it over the wire after retries.|`supervisorId`, `dataSource`, `stream`, `taskId`, `interval`, `version`, `tags`|0|
-|`ingest/realtime/segmentUpgrade/announced`|Number of upgraded segments a task announced under the new version. Emitted once per task, so it scales with the replica count. Reconcile against `notified` (also per task), not `ingest/realtime/segmentUpgrade/persisted`, which is per segment rather than per replica.|`dataSource`, `taskId`, `taskType`, `groupId`, `interval`, `version`, `tags`|Greater than 0 while concurrent replace occurs.|
-|`ingest/realtime/segmentUpgrade/skipped`|Number of upgrade requests a task received but did not announce. The `reason` dimension is one of `unknown base` (the request reached the wrong task), `base sink already dropped` (the base sink is no longer present), or `dropping base sink` (the base sink is handing off, which is benign and covered by the durable publish path).|`dataSource`, `taskId`, `taskType`, `groupId`, `interval`, `version`, `tags`, `reason`|0, excluding `reason=dropping base sink`.|
-|`task/autoScaler/requiredCount`|Count of required tasks based on the calculations of the auto scaler.|`supervisorId`, `dataSource`, `stream`, `scalingSkipReason`|Depends on auto scaler config.|
-|`task/autoScaler/scaleActionTime`|Time taken in milliseconds to complete the scale action.|`supervisorId`, `dataSource`, `stream`, `tags`|Depends on auto scaler config.|
-|`task/autoScaler/costBased/optimalTaskCount`|Optimal task count computed by the cost-based auto scaler.|`supervisorId`, `dataSource`, `stream`|Depends on auto scaler config.|
-|`task/autoScaler/costBased/lagWeight`|Lag weight used in the cost function for the auto scaler.|`supervisorId`, `dataSource`, `stream`|Depends on auto scaler config.|
-|`task/autoScaler/costBased/idleWeight`|Idle weight used in the cost function for the auto scaler.|`supervisorId`, `dataSource`, `stream`|Depends on auto scaler config.|
-|`task/autoScaler/costBased/avgProcessingRate`|Windowed average rate of processing records across all tasks in the supervisor.|`supervisorId`, `dataSource`, `stream`|Depends on rate of incoming data and processing capacity of the tasks.|
-|`task/autoScaler/costBased/avgPollIdleRatio`|Poll-to-idle-ratio as reported by the streaming consumer averaged across all tasks in the supervisor. Currently supported only with Kafka supervisors.|`supervisorId`, `dataSource`, `stream`|0 if the consumer is never idle, 1 if the consumer is always idle, -1 if ratio is not available.|
+|`ingest/events/processed`|每个发送周期内处理的事件数。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|等于每个发送周期内的事件数。|
+|`ingest/events/processedWithError`|每个发送周期内处理时出现部分错误的事件数。出现部分错误的事件会同时计入此指标和 `ingest/events/processed`。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|0|
+|`ingest/events/unparseable`|因无法解析而被拒绝的事件数。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|0|
+|`ingest/events/thrownAway`|因为为 null、被 `transformSpec` 过滤掉，或超出 `lateMessageRejectionPeriod`、`earlyMessageRejectionPeriod` 之一而被拒绝的事件数。`reason` 维度表示事件被丢弃的原因。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`, `reason`|0|
+|`ingest/events/filtered`|在解析之前被基于消息头的过滤拒绝的事件数。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|0|
+|`ingest/events/duplicate`|因重复而被拒绝的事件数。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|0|
+|`ingest/input/bytes`|从输入源读取的字节数，按解压之后、解析之前计算。它涵盖所有读取的数据，包括最终未被完整处理和摄取的数据，例如因无法解析而被拒绝或被过滤掉的数据。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|取决于读取的数据量。|
+|`ingest/rows/output`|持久化的 Druid 行数。|`dataSource`, `taskId`, `taskType`, `groupId`|经过 rollup 之后的事件数。|
+|`ingest/persists/count`|执行持久化的次数。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|取决于配置。|
+|`ingest/persists/time`|执行中间持久化所花费的毫秒数。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|取决于配置。通常最多几分钟。|
+|`ingest/persists/cpu`|执行中间持久化所花费的 CPU 时间（纳秒）。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|取决于配置。通常最多几分钟。|
+|`ingest/persists/backPressure`|创建持久化任务并阻塞等待其完成所花费的毫秒数。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|0 或非常低|
+|`ingest/persists/failed`|失败的持久化次数。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|0|
+|`ingest/handoff/failed`|失败的交接次数。|`dataSource`, `taskId`, `taskType`, `groupId`,`tags`|0|
+|`ingest/merge/time`|合并中间段所花费的毫秒数。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|取决于配置。通常最多几分钟。|
+|`ingest/merge/cpu`|合并中间段所花费的 CPU 时间（纳秒）。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|取决于配置。通常最多几分钟。|
+|`ingest/handoff/count`|已发生的交接次数。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|视情况而定。如果集群运行正常，通常每个段粒度周期内都大于 0。|
+|`ingest/sink/count`|尚未交接的 sink 数量。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|1~3|
+|`ingest/events/messageGap`|最新摄取事件的时间戳与发送指标时当前系统时间戳之间的时间差（毫秒）。如果该值不断增大而延迟很低，说明 Druid 可能没有收到新数据。新任务启动时此指标会重置。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|大于 0，取决于事件中携带的时间。|
+|`ingest/events/maxMessageGap`|观测到的各个摄取事件时间戳与发送指标时当前系统时间戳之间的最大时间差（毫秒）。此指标在每个发送周期都会重置。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|大于 0，取决于事件中携带的时间。|
+|`ingest/events/minMessageGap`|观测到的各个摄取事件时间戳与发送指标时当前系统时间戳之间的最小时间差（毫秒）。此指标在每个发送周期都会重置。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|大于 0，取决于事件中携带的时间。|
+|`ingest/events/avgMessageGap`|各个摄取事件时间戳与发送指标时当前系统时间戳之间的平均时间差（毫秒）。此指标在每个发送周期都会重置。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|大于 0，取决于事件中携带的时间。|
+|`ingest/notices/queueSize`|等待 Coordinator 处理的通知（notice）数量。|`supervisorId`, `dataSource`, `tags`|通常为 0，偶尔为较小的个位数。不应是一个很大的数值。 |
+|`ingest/notices/time`|supervisor 处理一条通知所花费的毫秒数。|`supervisorId`, `dataSource`, `tags`| < 1s |
+|`ingest/pause/time`|任务处于暂停状态而未进行摄取所花费的毫秒数。|`dataSource`, `taskId`, `tags`| < 10 秒|
+|`ingest/handoff/time`|交接一组段所花费的总毫秒数。|`dataSource`, `taskId`, `taskType`, `groupId`, `tags`|取决于 Coordinator 的周期时间。|
+|`ingest/realtime/segmentUpgrade/persisted`|在向某个时间间隔发布段时，在元数据存储中被升级的待定段（pending segment）数量。仅当 REPLACE 任务（例如 `useConcurrentLocks` 设置为 `true` 的压缩任务）向一个已包含分配给 APPEND 任务（例如 `useConcurrentLocks` 设置为 `true` 的流式任务）的待定段的时间间隔提交段时，由 Overlord 发送。|`dataSource`, `taskId`, `taskType`, `groupId`, `interval`, `version`, `tags`|除非使用了[并发追加和替换](../ingestion/concurrent-append-replace.md)，否则为 0。|
+|`ingest/realtime/segmentUpgrade/notified`|supervisor 向运行中的任务发送的通知数量。每个任务发送一次，因此会随副本数量成比例增长。请将其与各任务的结果进行核对：在相同时间段和 `dataSource` 内，`notified` 应等于 `announced` + `skipped` + `sendFailed`，因为每个收到通知的任务要么进行公告，要么跳过，要么未能收到请求。如果出现差额，说明有通知被静默丢弃。|`supervisorId`, `dataSource`, `stream`, `taskId`, `interval`, `version`, `tags`|等于 `announced` + `skipped` + `sendFailed`。|
+|`ingest/realtime/segmentUpgrade/unmatched`|supervisor 无法路由到任何运行中任务的已升级待定段数量。在交接之前，这些段不会以新版本进行公告，因此相应的数据可能会短暂地无法被查询到。|`supervisorId`, `dataSource`, `stream`, `interval`, `version`, `tags`|0。非零值表示有升级公告丢失。|
+|`ingest/realtime/segmentUpgrade/sendFailed`|与某个运行中任务匹配、但重试之后仍未能通过网络送达该任务的升级请求数量。|`supervisorId`, `dataSource`, `stream`, `taskId`, `interval`, `version`, `tags`|0|
+|`ingest/realtime/segmentUpgrade/announced`|任务以新版本公告的已升级段数量。每个任务发送一次，因此会随副本数量成比例增长。请将其与同样按任务统计的 `notified` 核对，而不是与 `ingest/realtime/segmentUpgrade/persisted` 核对，后者是按段而非按副本统计的。|`dataSource`, `taskId`, `taskType`, `groupId`, `interval`, `version`, `tags`|发生并发替换时大于 0。|
+|`ingest/realtime/segmentUpgrade/skipped`|任务收到但未进行公告的升级请求数量。`reason` 维度取值为以下之一：`unknown base`（请求到达了错误的任务）、`base sink already dropped`（基础 sink 已不存在），或 `dropping base sink`（基础 sink 正在交接，这种情况无害，由持久的发布路径保证）。|`dataSource`, `taskId`, `taskType`, `groupId`, `interval`, `version`, `tags`, `reason`|0，不包括 `reason=dropping base sink`。|
+|`task/autoScaler/requiredCount`|根据自动扩缩器的计算得出的所需任务数量。|`supervisorId`, `dataSource`, `stream`, `scalingSkipReason`|取决于自动扩缩器的配置。|
+|`task/autoScaler/scaleActionTime`|完成扩缩容操作所花费的时间（毫秒）。|`supervisorId`, `dataSource`, `stream`, `tags`|取决于自动扩缩器的配置。|
+|`task/autoScaler/costBased/optimalTaskCount`|基于成本的自动扩缩器计算出的最优任务数量。|`supervisorId`, `dataSource`, `stream`|取决于自动扩缩器的配置。|
+|`task/autoScaler/costBased/lagWeight`|自动扩缩器的成本函数中使用的延迟权重。|`supervisorId`, `dataSource`, `stream`|取决于自动扩缩器的配置。|
+|`task/autoScaler/costBased/idleWeight`|自动扩缩器的成本函数中使用的空闲权重。|`supervisorId`, `dataSource`, `stream`|取决于自动扩缩器的配置。|
+|`task/autoScaler/costBased/avgProcessingRate`|supervisor 中所有任务处理记录的窗口平均速率。|`supervisorId`, `dataSource`, `stream`|取决于传入数据的速率以及任务的处理能力。|
+|`task/autoScaler/costBased/avgPollIdleRatio`|流式 consumer 报告的轮询空闲比（poll-to-idle ratio），按 supervisor 中所有任务求平均。目前仅 Kafka supervisor 支持。|`supervisorId`, `dataSource`, `stream`|consumer 从不空闲时为 0，始终空闲时为 1，无法获取该比值时为 -1。|
 
-If the JVM does not support CPU time measurement for the current thread, `ingest/merge/cpu` and `ingest/persists/cpu` will be 0.
+如果 JVM 不支持测量当前线程的 CPU 时间，`ingest/merge/cpu` 和 `ingest/persists/cpu` 将为 0。
 
-## Indexing service
+## 索引服务 {#indexing-service}
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`task/run/time`|Milliseconds taken to run a task.| `dataSource`, `taskId`, `taskType`, `groupId`, `taskStatus`, `description`, `tags`|Varies|
-|`task/pending/time`|Milliseconds taken for a task to start running after being scheduled by the Overlord.| `dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Varies|
-|`task/waiting/time`|Milliseconds taken for a task to be scheduled to run after being submitted to the Overlord.| `dataSource`, `taskId`, `taskType`, `groupId`, `tags`|Varies|
-|`task/action/run/time`|Milliseconds taken to execute a task action.| `dataSource`, `taskId`, `taskType`, `groupId`, `taskActionType`, `tags`|Varies from subsecond to a few seconds, based on action type.|
-|`task/action/success/count`|Number of task actions that were executed successfully during the emission period. Currently only being emitted for [batched `segmentAllocate` actions](../ingestion/tasks.md#batching-segmentallocate-actions).| `dataSource`, `taskId`, `taskType`, `groupId`, `taskActionType`, `tags`|Varies|
-|`task/action/failed/count`|Number of task actions that failed during the emission period. Currently only being emitted for [batched `segmentAllocate` actions](../ingestion/tasks.md#batching-segmentallocate-actions).| `dataSource`, `taskId`, `taskType`, `groupId`, `taskActionType`, `tags`|Varies|
-|`task/action/batch/queueTime`|Milliseconds spent by a batch of task actions in queue. Currently only being emitted for [batched `segmentAllocate` actions](../ingestion/tasks.md#batching-segmentallocate-actions).| `dataSource`, `taskActionType`, `interval`|Varies based on the `batchAllocationWaitTime` and number of batches in queue.|
-|`task/action/batch/runTime`|Milliseconds taken to execute a batch of task actions. Currently only being emitted for [batched `segmentAllocate` actions](../ingestion/tasks.md#batching-segmentallocate-actions).| `dataSource`, `taskActionType`, `interval`|Varies from subsecond to a few seconds, based on action type and batch size.|
-|`task/action/batch/size`|Number of task actions in a batch that was executed during the emission period. Currently only being emitted for [batched `segmentAllocate` actions](../ingestion/tasks.md#batching-segmentallocate-actions).| `dataSource`, `taskActionType`, `interval`|Varies based on number of concurrent task actions.|
-|`task/action/batch/attempts`|Number of execution attempts for a single batch of task actions. Currently only being emitted for [batched `segmentAllocate` actions](../ingestion/tasks.md#batching-segmentallocate-actions).| `dataSource`, `taskActionType`, `interval`|1 if there are no failures or retries.|
-|`task/segmentAvailability/wait/time`|The amount of milliseconds a batch indexing task waited for newly created segments to become available for querying.| `dataSource`, `taskType`, `groupId`, `taskId`, `segmentAvailabilityConfirmed`, `tags`|Varies|
-|`segment/added/bytes`|Size in bytes of new segments created.| `dataSource`, `taskId`, `taskType`, `groupId`, `interval`, `tags`|Varies|
-|`segment/moved/bytes`|Size in bytes of segments moved/archived via the Move Task.| `dataSource`, `taskId`, `taskType`, `groupId`, `interval`, `tags`|Varies|
-|`segment/nuked/bytes`|Size in bytes of segments deleted via the Kill Task.| `dataSource`, `taskId`, `taskType`, `groupId`, `interval`, `tags`|Varies|
-|`segment/allocated/count`|Number of segments successfully allocated by the Overlord to an append (realtime or batch) task. May be emitted multiple times for a single allocated segment ID if multiple tasks request an allocation with the same parameters.|`id`, `dataSource`, `taskId`, `taskType`, `groupId`, `tags`, `supervisorId`|Always 1|
-|`task/success/count`|Number of successful tasks per emission period. This metric is available only if the `TaskCountStatsMonitor` module is included.| `dataSource`,`taskType`, `supervisorId`|Varies|
-|`task/failed/count`|Number of failed tasks per emission period. This metric is available only if the `TaskCountStatsMonitor` module is included.|`dataSource`,`taskType`, `supervisorId`|Varies|
-|`task/running/count`|Number of current running tasks. This metric is available only if the `TaskCountStatsMonitor` module is included.|`dataSource`,`taskType`, `supervisorId`|Varies|
-|`task/pending/count`|Number of current pending tasks. This metric is available only if the `TaskCountStatsMonitor` module is included.|`dataSource`,`taskType`, `supervisorId`|Varies|
-|`task/waiting/count`|Number of current waiting tasks. This metric is available only if the `TaskCountStatsMonitor` module is included.|`dataSource`,`taskType`, `supervisorId`|Varies|
-|`supervisor/count`|Count of active supervisors. Each supervisor emits 1, tagged with its state, datasource, stream (when applicable), and detailed state. For possible `state` and `detailedState` values, see the [supervisor status report](../ingestion/supervisor.md#status-report). This metric is available only if the `SupervisorStatsMonitor` module is included.|`supervisorId`, `type`, `state`, `dataSource`, `stream` (optional), `detailedState` (optional)|1 per supervisor; aggregate by state for totals|
-|`taskSlot/total/count`|Number of total task slots per emission period. This metric is available only if the `TaskSlotCountStatsMonitor` module is included.| `category`|Varies|
-|`taskSlot/idle/count`|Number of idle task slots per emission period. This metric is available only if the `TaskSlotCountStatsMonitor` module is included.| `category`|Varies|
-|`taskSlot/used/count`|Number of busy task slots per emission period. This metric is available only if the `TaskSlotCountStatsMonitor` module is included.| `category`|Varies|
-|`taskSlot/lazy/count`|Number of total task slots in lazy marked Middle Managers and Indexers per emission period. This metric is available only if the `TaskSlotCountStatsMonitor` module is included.| `category`|Varies|
-|`taskSlot/blacklisted/count`|Number of total task slots in blacklisted Middle Managers and Indexers per emission period. This metric is available only if the `TaskSlotCountStatsMonitor` module is included.| `category`|Varies|
-|`worker/task/failed/count`|Number of failed tasks run on a Middle Manager-based worker per emission period. This metric is available only if the `WorkerTaskCountStatsMonitor` module is included.| `category`, `workerVersion`|Varies|
-|`worker/task/success/count`|Number of successful tasks run on a Middle Manager-based worker per emission period. This metric is available only if the `WorkerTaskCountStatsMonitor` module is included.| `category`,`workerVersion`|Varies|
-|`worker/taskSlot/idle/count`|Number of idle task slots on a Middle Manager-based worker per emission period. This metric is available only if the `WorkerTaskCountStatsMonitor` module is included.| `category`, `workerVersion`|Varies|
-|`worker/taskSlot/total/count`|Number of total task slots on a Middle Manager-based worker per emission period. This metric is available only if the `WorkerTaskCountStatsMonitor` module is included.| `category`, `workerVersion`|Varies|
-|`worker/taskSlot/used/count`|Number of busy task slots on a Middle Manager-based worker per emission period. This metric is available only if the `WorkerTaskCountStatsMonitor` module is included.| `category`, `workerVersion`|Varies|
-|`worker/task/assigned/count`|Number of tasks assigned to an Indexer-based worker per emission period. This metric is available only if the `WorkerTaskCountStatsMonitor` module is included.|`dataSource`|Varies|
-|`worker/task/completed/count`|Number of tasks completed by an Indexer-based worker per emission period. This metric is available only if the `WorkerTaskCountStatsMonitor` module is included.|`dataSource`|Varies|
-|`worker/task/failed/count`|Number of tasks that failed on an Indexer-based worker per emission period. This metric is available only if the `WorkerTaskCountStatsMonitor` module is included.|`dataSource`|Varies|
-|`worker/task/success/count`|Number of tasks that succeeded on an Indexer-based worker per emission period. This metric is available only if the `WorkerTaskCountStatsMonitor` module is included.|`dataSource`|Varies|
-|`worker/task/running/count`|Number of tasks running on an Indexer-based worker per emission period. This metric is available only if the `WorkerTaskCountStatsMonitor` module is included.|`dataSource`|Varies|
+|`task/run/time`|运行一个任务所花费的毫秒数。| `dataSource`, `taskId`, `taskType`, `groupId`, `taskStatus`, `description`, `tags`|视情况而定|
+|`task/pending/time`|任务被 Overlord 调度后到开始运行所花费的毫秒数。| `dataSource`, `taskId`, `taskType`, `groupId`, `tags`|视情况而定|
+|`task/waiting/time`|任务提交到 Overlord 后到被调度运行所花费的毫秒数。| `dataSource`, `taskId`, `taskType`, `groupId`, `tags`|视情况而定|
+|`task/action/run/time`|执行一个任务操作（task action）所花费的毫秒数。| `dataSource`, `taskId`, `taskType`, `groupId`, `taskActionType`, `tags`|从不到一秒到数秒不等，取决于操作类型。|
+|`task/action/success/count`|发送周期内成功执行的任务操作数。目前仅针对[批量执行的 `segmentAllocate` 操作](../ingestion/tasks.md#batching-segmentallocate-actions)发出。| `dataSource`, `taskId`, `taskType`, `groupId`, `taskActionType`, `tags`|视情况而定|
+|`task/action/failed/count`|发送周期内执行失败的任务操作数。目前仅针对[批量执行的 `segmentAllocate` 操作](../ingestion/tasks.md#batching-segmentallocate-actions)发出。| `dataSource`, `taskId`, `taskType`, `groupId`, `taskActionType`, `tags`|视情况而定|
+|`task/action/batch/queueTime`|一批任务操作在队列中等待的毫秒数。目前仅针对[批量执行的 `segmentAllocate` 操作](../ingestion/tasks.md#batching-segmentallocate-actions)发出。| `dataSource`, `taskActionType`, `interval`|视 `batchAllocationWaitTime` 和队列中的批次数而定。|
+|`task/action/batch/runTime`|执行一批任务操作所花费的毫秒数。目前仅针对[批量执行的 `segmentAllocate` 操作](../ingestion/tasks.md#batching-segmentallocate-actions)发出。| `dataSource`, `taskActionType`, `interval`|从不到一秒到数秒不等，取决于操作类型和批次大小。|
+|`task/action/batch/size`|发送周期内执行的一个批次中的任务操作数。目前仅针对[批量执行的 `segmentAllocate` 操作](../ingestion/tasks.md#batching-segmentallocate-actions)发出。| `dataSource`, `taskActionType`, `interval`|视并发任务操作的数量而定。|
+|`task/action/batch/attempts`|单个批次的任务操作的执行尝试次数。目前仅针对[批量执行的 `segmentAllocate` 操作](../ingestion/tasks.md#batching-segmentallocate-actions)发出。| `dataSource`, `taskActionType`, `interval`|没有失败或重试时为 1。|
+|`task/segmentAvailability/wait/time`|批量索引任务等待新创建的段变为可查询状态所花费的毫秒数。| `dataSource`, `taskType`, `groupId`, `taskId`, `segmentAvailabilityConfirmed`, `tags`|视情况而定|
+|`segment/added/bytes`|新创建的段的大小（字节）。| `dataSource`, `taskId`, `taskType`, `groupId`, `interval`, `tags`|视情况而定|
+|`segment/moved/bytes`|通过 Move 任务移动或归档的段的大小（字节）。| `dataSource`, `taskId`, `taskType`, `groupId`, `interval`, `tags`|视情况而定|
+|`segment/nuked/bytes`|通过 Kill 任务删除的段的大小（字节）。| `dataSource`, `taskId`, `taskType`, `groupId`, `interval`, `tags`|视情况而定|
+|`segment/allocated/count`|Overlord 成功分配给追加任务（实时或批量）的段数。如果多个任务使用相同参数请求分配，同一个已分配的段 ID 可能会多次发出该指标。|`id`, `dataSource`, `taskId`, `taskType`, `groupId`, `tags`, `supervisorId`|始终为 1|
+|`task/success/count`|每个发送周期内成功的任务数。仅当包含 `TaskCountStatsMonitor` 模块时才提供此指标。| `dataSource`,`taskType`, `supervisorId`|视情况而定|
+|`task/failed/count`|每个发送周期内失败的任务数。仅当包含 `TaskCountStatsMonitor` 模块时才提供此指标。|`dataSource`,`taskType`, `supervisorId`|视情况而定|
+|`task/running/count`|当前正在运行的任务数。仅当包含 `TaskCountStatsMonitor` 模块时才提供此指标。|`dataSource`,`taskType`, `supervisorId`|视情况而定|
+|`task/pending/count`|当前处于 pending 状态的任务数。仅当包含 `TaskCountStatsMonitor` 模块时才提供此指标。|`dataSource`,`taskType`, `supervisorId`|视情况而定|
+|`task/waiting/count`|当前处于 waiting 状态的任务数。仅当包含 `TaskCountStatsMonitor` 模块时才提供此指标。|`dataSource`,`taskType`, `supervisorId`|视情况而定|
+|`supervisor/count`|活跃的 supervisor 数量。每个 supervisor 发出 1，并带有其状态、数据源、流（如适用）和详细状态等标签。`state` 和 `detailedState` 的可能取值请参阅 [supervisor 状态报告](../ingestion/supervisor.md#status-report)。仅当包含 `SupervisorStatsMonitor` 模块时才提供此指标。|`supervisorId`, `type`, `state`, `dataSource`, `stream`（可选）, `detailedState`（可选）|每个 supervisor 为 1；按状态聚合可得到总数|
+|`taskSlot/total/count`|每个发送周期内的任务槽总数。仅当包含 `TaskSlotCountStatsMonitor` 模块时才提供此指标。| `category`|视情况而定|
+|`taskSlot/idle/count`|每个发送周期内空闲的任务槽数。仅当包含 `TaskSlotCountStatsMonitor` 模块时才提供此指标。| `category`|视情况而定|
+|`taskSlot/used/count`|每个发送周期内被占用的任务槽数。仅当包含 `TaskSlotCountStatsMonitor` 模块时才提供此指标。| `category`|视情况而定|
+|`taskSlot/lazy/count`|每个发送周期内被标记为 lazy 的 Middle Manager 和 Indexer 上的任务槽总数。仅当包含 `TaskSlotCountStatsMonitor` 模块时才提供此指标。| `category`|视情况而定|
+|`taskSlot/blacklisted/count`|每个发送周期内被列入黑名单的 Middle Manager 和 Indexer 上的任务槽总数。仅当包含 `TaskSlotCountStatsMonitor` 模块时才提供此指标。| `category`|视情况而定|
+|`worker/task/failed/count`|每个发送周期内在基于 Middle Manager 的 worker 上运行失败的任务数。仅当包含 `WorkerTaskCountStatsMonitor` 模块时才提供此指标。| `category`, `workerVersion`|视情况而定|
+|`worker/task/success/count`|每个发送周期内在基于 Middle Manager 的 worker 上运行成功的任务数。仅当包含 `WorkerTaskCountStatsMonitor` 模块时才提供此指标。| `category`,`workerVersion`|视情况而定|
+|`worker/taskSlot/idle/count`|每个发送周期内基于 Middle Manager 的 worker 上空闲的任务槽数。仅当包含 `WorkerTaskCountStatsMonitor` 模块时才提供此指标。| `category`, `workerVersion`|视情况而定|
+|`worker/taskSlot/total/count`|每个发送周期内基于 Middle Manager 的 worker 上的任务槽总数。仅当包含 `WorkerTaskCountStatsMonitor` 模块时才提供此指标。| `category`, `workerVersion`|视情况而定|
+|`worker/taskSlot/used/count`|每个发送周期内基于 Middle Manager 的 worker 上被占用的任务槽数。仅当包含 `WorkerTaskCountStatsMonitor` 模块时才提供此指标。| `category`, `workerVersion`|视情况而定|
+|`worker/task/assigned/count`|每个发送周期内分配给基于 Indexer 的 worker 的任务数。仅当包含 `WorkerTaskCountStatsMonitor` 模块时才提供此指标。|`dataSource`|视情况而定|
+|`worker/task/completed/count`|每个发送周期内基于 Indexer 的 worker 完成的任务数。仅当包含 `WorkerTaskCountStatsMonitor` 模块时才提供此指标。|`dataSource`|视情况而定|
+|`worker/task/failed/count`|每个发送周期内在基于 Indexer 的 worker 上失败的任务数。仅当包含 `WorkerTaskCountStatsMonitor` 模块时才提供此指标。|`dataSource`|视情况而定|
+|`worker/task/success/count`|每个发送周期内在基于 Indexer 的 worker 上成功的任务数。仅当包含 `WorkerTaskCountStatsMonitor` 模块时才提供此指标。|`dataSource`|视情况而定|
+|`worker/task/running/count`|每个发送周期内在基于 Indexer 的 worker 上运行的任务数。仅当包含 `WorkerTaskCountStatsMonitor` 模块时才提供此指标。|`dataSource`|视情况而定|
 
-### Segment metadata cache
+### 段元数据缓存 {#segment-metadata-cache}
 
-The following metrics are emitted only when [segment metadata caching](../configuration/index.md#segment-metadata-cache) is enabled on the Overlord.
+只有在 Overlord 上启用了[段元数据缓存](../configuration/index.md#segment-metadata-cache)时，才会发出以下指标。
 
-|Metric|Description|Dimensions|
+|指标|描述|维度|
 |------|-----------|----------|
-|`segment/used/count`|Number of used segments currently present in the metadata store.|`dataSource`|
-|`segment/pending/count`|Number of pending segments currently present in the metadata store.|`dataSource`|
-|`segment/metadataCache/interval/count`|Total number of intervals present in the cache for a single datasource.|`dataSource`|
-|`segment/metadataCache/used/count`|Total number of used segments present in the cache for a single datasource.|`dataSource`|
-|`segment/metadataCache/unused/count`|Total number of unused segments present in the cache for a single datasource.|`dataSource`|
-|`segment/metadataCache/pending/count`|Total number of pending segments present in the cache for a single datasource.|`dataSource`|
-|`segment/metadataCache/transactions/readOnly`|Number of read-only transactions performed on the cache for a single datasource.|`dataSource`|
-|`segment/metadataCache/transactions/readWrite`|Number of read-write transactions performed on the cache for a single datasource.|`dataSource`|
-|`segment/metadataCache/transactions/writeOnly`|Number of write-only transactions performed on the cache for a single datasource. These transactions happen only if the cache is operating in mode `ifSynced` and the first sync on the leader Overlord is not complete yet.|`dataSource`|
-|`segment/metadataCache/sync/time`|Number of milliseconds taken for the cache to sync with the metadata store.||
-|`segment/metadataCache/fetchIds/time`|Time taken in a sync to fetch the IDs of used segments from the metadata store.||
-|`segment/metadataCache/fetchPayloads/time`|Time taken in a sync to fetch the payloads of used segments that have changed since the last sync.||
-|`segment/metadataCache/fetchPending/time`|Time taken in a sync to fetch pending segments from the metadata store.||
-|`segment/metadataCache/fetchSchemas/time`|Time taken in a sync to fetch segment schemas from the metadata store. Emitted only when centralized datasource schema is enabled.||
-|`segment/metadataCache/fetchIndexingStates/time`|Time taken in a sync to fetch segment indexing states from the metadata store.||
-|`segment/metadataCache/updateIds/time`|Time taken in a sync to reconcile the cached segment IDs of each datasource with the metadata store.||
-|`segment/metadataCache/updateSnapshot/time`|Time taken in a sync to rebuild the datasource snapshot from the cache.||
-|`segment/metadataCache/dataSource/deleted`|Indicates that a datasource has no used or pending segments anymore and has been removed from the cache.|`dataSource`|
-|`segment/metadataCache/deleted`|Total number of segments deleted from the cache during the latest sync.||
-|`segment/metadataCache/skipped`|Total number of unparseable segment records that were skipped in the latest sync.||
-|`segment/metadataCache/used/stale`|Number of used segments in the cache which are out-of-date and need to be refreshed.|`dataSource`|
-|`segment/metadataCache/used/updated`|Number of used segments updated in the cache during the latest sync.|`dataSource`|
-|`segment/metadataCache/pending/deleted`|Number of pending segments deleted from the cache during the latest sync.|`dataSource`|
-|`segment/metadataCache/pending/updated`|Number of pending segments updated in the cache during the latest sync.|`dataSource`|
-|`segment/metadataCache/pending/skipped`|Number of unparseable pending segment records that were skipped in the latest sync.|`dataSource`|
-|`segment/metadataCache/schema/skipped`|Number of unparseable segment schema records that were skipped in the latest sync. Emitted only when centralized datasource schema is enabled.||
-|`segment/metadataCache/indexingState/added`|Number of segment indexing states added to the cache during the latest sync.||
-|`segment/metadataCache/indexingState/deleted`|Number of segment indexing states deleted from the cache during the latest sync.||
+|`segment/used/count`|元数据存储中当前存在的已使用段的数量。|`dataSource`|
+|`segment/pending/count`|元数据存储中当前存在的 pending 段的数量。|`dataSource`|
+|`segment/metadataCache/interval/count`|缓存中单个数据源的时间间隔总数。|`dataSource`|
+|`segment/metadataCache/used/count`|缓存中单个数据源的已使用段总数。|`dataSource`|
+|`segment/metadataCache/unused/count`|缓存中单个数据源的未使用段总数。|`dataSource`|
+|`segment/metadataCache/pending/count`|缓存中单个数据源的 pending 段总数。|`dataSource`|
+|`segment/metadataCache/transactions/readOnly`|针对单个数据源在缓存上执行的只读事务数。|`dataSource`|
+|`segment/metadataCache/transactions/readWrite`|针对单个数据源在缓存上执行的读写事务数。|`dataSource`|
+|`segment/metadataCache/transactions/writeOnly`|针对单个数据源在缓存上执行的只写事务数。只有当缓存以 `ifSynced` 模式运行，且 leader Overlord 上的首次同步尚未完成时，才会出现这类事务。|`dataSource`|
+|`segment/metadataCache/sync/time`|缓存与元数据存储同步所花费的毫秒数。||
+|`segment/metadataCache/fetchIds/time`|一次同步中从元数据存储获取已使用段 ID 所花费的时间。||
+|`segment/metadataCache/fetchPayloads/time`|一次同步中获取自上次同步以来发生变化的已使用段的负载（payload）所花费的时间。||
+|`segment/metadataCache/fetchPending/time`|一次同步中从元数据存储获取 pending 段所花费的时间。||
+|`segment/metadataCache/fetchSchemas/time`|一次同步中从元数据存储获取段 schema 所花费的时间。仅在启用集中式数据源 schema 时发出。||
+|`segment/metadataCache/fetchIndexingStates/time`|一次同步中从元数据存储获取段索引状态所花费的时间。||
+|`segment/metadataCache/updateIds/time`|一次同步中将各数据源缓存的段 ID 与元数据存储进行核对所花费的时间。||
+|`segment/metadataCache/updateSnapshot/time`|一次同步中根据缓存重建数据源快照所花费的时间。||
+|`segment/metadataCache/dataSource/deleted`|表示某个数据源已不再有任何已使用段或 pending 段，并已从缓存中移除。|`dataSource`|
+|`segment/metadataCache/deleted`|最近一次同步中从缓存删除的段总数。||
+|`segment/metadataCache/skipped`|最近一次同步中因无法解析而被跳过的段记录总数。||
+|`segment/metadataCache/used/stale`|缓存中已过时、需要刷新的已使用段的数量。|`dataSource`|
+|`segment/metadataCache/used/updated`|最近一次同步中在缓存中更新的已使用段的数量。|`dataSource`|
+|`segment/metadataCache/pending/deleted`|最近一次同步中从缓存删除的 pending 段的数量。|`dataSource`|
+|`segment/metadataCache/pending/updated`|最近一次同步中在缓存中更新的 pending 段的数量。|`dataSource`|
+|`segment/metadataCache/pending/skipped`|最近一次同步中因无法解析而被跳过的 pending 段记录的数量。|`dataSource`|
+|`segment/metadataCache/schema/skipped`|最近一次同步中因无法解析而被跳过的段 schema 记录的数量。仅在启用集中式数据源 schema 时发出。||
+|`segment/metadataCache/indexingState/added`|最近一次同步中添加到缓存的段索引状态的数量。||
+|`segment/metadataCache/indexingState/deleted`|最近一次同步中从缓存删除的段索引状态的数量。||
 
-### Auto-kill unused segments
+### 自动 Kill 未使用的段 {#auto-kill-unused-segments}
 
-These metrics are emitted only if [auto-kill of unused segments](../data-management/delete.md#auto-kill-data-on-the-overlord-experimental) is enabled on the Overlord.
+只有在 Overlord 上启用了[未使用段的自动 Kill](../data-management/delete.md#auto-kill-data-on-the-overlord-experimental) 时，才会发出这些指标。
 
-|Metric|Description|Dimensions|
+|指标|描述|维度|
 |------|-----------|----------|
-|`segment/killed/metadataStore/count`|Number of segments permanently deleted from the metadata store.|`taskId`, `groupId`, `taskType`(=`kill`), `dataSource`|
-|`segment/killed/deepStorage/count`|Number of segments permanently deleted from the deep storage.|`taskId`, `groupId`, `taskType`(=`kill`), `dataSource`|
-|`segment/kill/unusedIntervals/count`|Number of intervals containing unused segments for a given datasource.|`dataSource`|
-|`segment/kill/eligibleSegments/count`|Number of unused segments in an interval that are eligible for kill.|`dataSource`, `interval`|
-|`segment/kill/skippedIntervals/count`|Number of intervals that were skipped for kill due to being already locked by another task.|`taskId`, `groupId`, `taskType`(=`kill`), `dataSource`|
-|`segment/kill/queueReset/time`|Time taken in milliseconds to reset the kill queue.||
-|`segment/kill/queueProcess/time`|Time taken in milliseconds to fully process the kill queue.||
-|`segment/kill/jobsProcessed/count`|Number of jobs processed from the kill queue for a given datasource.|`dataSource`|
+|`segment/killed/metadataStore/count`|从元数据存储中永久删除的段数。|`taskId`, `groupId`, `taskType`(=`kill`), `dataSource`|
+|`segment/killed/deepStorage/count`|从深度存储中永久删除的段数。|`taskId`, `groupId`, `taskType`(=`kill`), `dataSource`|
+|`segment/kill/unusedIntervals/count`|给定数据源中包含未使用段的时间间隔数。|`dataSource`|
+|`segment/kill/eligibleSegments/count`|某个时间间隔内符合 Kill 条件的未使用段的数量。|`dataSource`, `interval`|
+|`segment/kill/skippedIntervals/count`|因已被其他任务锁定而在 Kill 时被跳过的时间间隔数。|`taskId`, `groupId`, `taskType`(=`kill`), `dataSource`|
+|`segment/kill/queueReset/time`|重置 Kill 队列所花费的毫秒数。||
+|`segment/kill/queueProcess/time`|完整处理 Kill 队列所花费的毫秒数。||
+|`segment/kill/jobsProcessed/count`|针对给定数据源从 Kill 队列中处理的作业数。|`dataSource`|
 
-## Shuffle metrics (Native parallel task)
+## Shuffle 指标（原生并行任务） {#shuffle-metrics-native-parallel-task}
 
-The shuffle metrics can be enabled by adding `org.apache.druid.indexing.worker.shuffle.ShuffleMonitor` in `druid.monitoring.monitors`.
-See [Enabling metrics](../configuration/index.md#metrics-monitors) for more details.
+在 `druid.monitoring.monitors` 中添加 `org.apache.druid.indexing.worker.shuffle.ShuffleMonitor` 即可启用 shuffle 指标。
+更多详情请参阅[启用指标](../configuration/index.md#metrics-monitors)。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`ingest/shuffle/bytes`|Number of bytes shuffled per emission period.|`supervisorTaskId`|Varies|
-|`ingest/shuffle/requests`|Number of shuffle requests per emission period.|`supervisorTaskId`|Varies|
+|`ingest/shuffle/bytes`|每个发送周期内 shuffle 的字节数。|`supervisorTaskId`|视情况而定|
+|`ingest/shuffle/requests`|每个发送周期内的 shuffle 请求数。|`supervisorTaskId`|视情况而定|
 
-## Coordination
+## 协调 {#coordination}
 
-These metrics are emitted by the Druid Coordinator in every run of the corresponding coordinator duty.
+这些指标由 Druid Coordinator 在相应 Coordinator 职责的每次运行中发出。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`segment/assigned/count`|Number of segments assigned to be loaded in the cluster.|`dataSource`, `tier`|Varies|
-|`segment/moved/count`|Number of segments moved in the cluster.|`dataSource`, `tier`|Varies|
-|`segment/dropped/count`|Number of segments chosen to be dropped from the cluster due to being over-replicated.|`dataSource`, `tier`|Varies|
-|`segment/deleted/count`|Number of segments marked as unused due to drop rules.|`dataSource`|Varies|
-|`segment/unneeded/count`|Number of segments dropped due to being marked as unused.|`dataSource`, `tier`|Varies|
-|`segment/assignSkipped/count`|Number of segments that could not be assigned to any server for loading. This can occur due to replication throttling, no available disk space, or a full load queue.|`dataSource`, `server`, `tier`, `description`|Varies|
-|`segment/moveSkipped/count`|Number of segments that were chosen for balancing but could not be moved. This can occur when segments are already optimally placed.|`dataSource`, `server`, `tier`, `description`|Varies|
-|`segment/dropSkipped/count`|Number of segments that could not be dropped from any server.|`dataSource`, `server`, `tier`, `description`|Varies|
-|`segment/clone/assigned/count`|Number of segments assigned to be loaded on a historical clone.|`dataSource`, `server`, `tier`|Varies|
-|`segment/clone/dropped/count`|Number of segments dropped from a historical clone.|`dataSource`, `server`, `tier`|Varies|
-|`segment/clone/pendingSync/count`|Number of segments that still need to be loaded on a historical clone but are already loaded on its source server.|`server`, `tier`|Varies|
-|`segment/loadQueue/size`|Size in bytes of segments to load.|`server`|Varies|
-|`segment/loadQueue/count`|Number of segments to load.|`server`|Varies|
-|`segment/loading/rateKbps`|Current rate of segment loading on a server in kbps (1000 bits per second). The rate is calculated as a moving average over the last 10 GiB or more of successful segment loads on that server.|`server`|Varies|
-|`segment/dropQueue/count`|Number of segments to drop.|`server`|Varies|
-|`segment/loadQueue/assigned`|Number of segments assigned for load or drop to the load queue of a server.|`dataSource`, `server`|Varies|
-|`segment/loadQueue/success`|Number of segment assignments that completed successfully.|`dataSource`, `server`|Varies|
-|`segment/loadQueue/failed`|Number of segment assignments that failed to complete.|`dataSource`, `server`|0|
-|`segment/loadQueue/cancelled`|Number of segment assignments that were canceled before completion.|`dataSource`, `server`|Varies|
-|`segment/size`|Total size of used segments in a data source. Emitted only for data sources to which at least one used segment belongs.|`dataSource`|Varies|
-|`segment/count`|Number of used segments belonging to a data source. Emitted only for data sources to which at least one used segment belongs.|`dataSource`|< max|
-|`segment/overShadowed/count`|Number of segments marked as unused due to being overshadowed.| |Varies|
-|`segment/unneededEternityTombstone/count`|Number of non-overshadowed eternity tombstones marked as unused.| |Varies|
-|`segment/unavailable/count`|Number of unique segments left to load until all used segments are available for queries.|`dataSource`|0|
-|`segment/underReplicated/count`|Number of segments, including replicas, left to load until all used segments are available for queries.|`tier`, `dataSource`|0|
-|`segment/availableDeepStorageOnly/count`|Number of unique segments that are only available for querying directly from deep storage.|`dataSource`|Varies|
-|`tier/historical/count`|Number of available historical nodes in each tier. The `tierAlias` dimension is emitted only when the tier belongs to an alias configured via [`historicalTierAliases`](../configuration/index.md#dynamic-configuration), and can be used to aggregate metrics across the tiers in an alias.|`tier`, `tierAlias`|Varies|
-|`tier/historical/clone/count`|Number of historical nodes in a tier which are a clone of another historical in the same or different tier. The `tierAlias` dimension is emitted only when the tier belongs to an alias configured via [`historicalTierAliases`](../configuration/index.md#dynamic-configuration), and can be used to aggregate metrics across the tiers in an alias.|`tier`, `tierAlias`|Varies|
-|`tier/historical/clone/synced`|Number of historical clones in a tier which are currently in sync with their source server. |`server`, `tier`|1 if synced, O if not synced|
-|`tier/replication/factor`|Configured maximum replication factor in each tier. The `tierAlias` dimension is emitted only when the tier belongs to an alias configured via [`historicalTierAliases`](../configuration/index.md#dynamic-configuration).|`tier`, `tierAlias`|Varies|
-|`tier/storage/required`|Segment storage in bytes that the load rules require in each tier, counting each replica at its full segment size. Compare against `tier/storage/capacity` to see how heavily the tier is subscribed. The `tierAlias` dimension is emitted only when the tier belongs to an alias configured via [`historicalTierAliases`](../configuration/index.md#dynamic-configuration).|`tier`, `tierAlias`|Varies|
-|`tier/storage/capacity`|Total segment storage in bytes that each tier advertises for segment assignment. Can be greater than the physical disk reported by `tier/segmentCache/capacity` if using virtual storage, so use that metric rather than this one to monitor physical capacity. The `tierAlias` dimension is emitted only when the tier belongs to an alias configured via [`historicalTierAliases`](../configuration/index.md#dynamic-configuration).|`tier`, `tierAlias`|Varies|
-|`tier/segmentCache/capacity`|Total physical size in bytes of the segment cache locations configured on the historicals in each tier. The `tierAlias` dimension is emitted only when the tier belongs to an alias configured via [`historicalTierAliases`](../configuration/index.md#dynamic-configuration).|`tier`, `tierAlias`|Varies|
-|`tier/segmentCache/used`|Bytes occupied on disk in each tier by the segments its historicals have announced. Partially loaded segments count only the bytes the historical reported loading, not their full size. Compare against `tier/segmentCache/capacity` to see how full the tier's disks are. The `tierAlias` dimension is emitted only when the tier belongs to an alias configured via [`historicalTierAliases`](../configuration/index.md#dynamic-configuration).|`tier`, `tierAlias`|Varies|
-|`tier/required/capacity`|Deprecated. Use `tier/storage/required` instead, which reports the same value under a name that groups it with the storage capacity it should be compared against. This metric will be removed in a future release.|`tier`, `tierAlias`|Varies|
-|`tier/total/capacity`|Deprecated. Use `tier/storage/capacity` instead, which reports the same value under a name that groups it with the required storage it should be compared against. This metric will be removed in a future release.|`tier`, `tierAlias`|Varies|
-|`compact/task/count`|Number of tasks issued in the auto compaction run.| |Varies|
-|`compactTask/maxSlot/count`|Maximum number of task slots available for auto compaction tasks in the auto compaction run.| |Varies|
-|`compactTask/availableSlot/count`|Number of currently vacant task slots out of the total slots allocated for auto compaction tasks. This value is computed as the difference between the total number of task slots allocated for auto compaction and the estimated number of task slots currently occupied by running compaction tasks. The number of sub-tasks of each compaction task is estimated to be `maxNumConcurrentSubTasks`.| |Varies|
-|`killTask/availableSlot/count`| Number of available task slots that can be used for auto kill tasks in the auto kill run. This is the max number of task slots minus any currently running auto kill tasks.                                                                                                                                                                                                                                                                                                                     | |Varies|
-|`killTask/maxSlot/count`| Maximum number of task slots available for auto kill tasks in the auto kill run.                                                                                                                                                                                                                                                                                                                                                                                                                | |Varies|
-|`kill/task/count`| Number of tasks issued in the auto kill run.                                                                                                                                                                                                                                                                                                                                                                                                                                                    | |Varies|
-|`kill/eligibleUnusedSegments/count`|The number of unused segments of a datasource that are identified as eligible for deletion from the metadata store by the coordinator.|`dataSource`|Varies|
-|`kill/pendingSegments/count`|Number of stale pending segments deleted from the metadata store.|`dataSource`|Varies|
-|`segment/waitCompact/bytes`|Total bytes of this datasource waiting to be compacted by the auto compaction (only consider intervals/segments that are eligible for auto compaction).|`dataSource`|Varies|
-|`segment/waitCompact/count`|Total number of segments of this datasource waiting to be compacted by the auto compaction (only consider intervals/segments that are eligible for auto compaction).|`dataSource`|Varies|
-|`interval/waitCompact/count`|Total number of intervals of this datasource waiting to be compacted by the auto compaction (only consider intervals/segments that are eligible for auto compaction).|`dataSource`|Varies|
-|`segment/compacted/bytes`|Total bytes of this datasource that are already compacted with the spec set in the auto compaction config.|`dataSource`|Varies|
-|`segment/compacted/count`|Total number of segments of this datasource that are already compacted with the spec set in the auto compaction config.|`dataSource`|Varies|
-|`interval/compacted/count`|Total number of intervals of this datasource that are already compacted with the spec set in the auto compaction config.|`dataSource`|Varies|
-|`segment/skipCompact/bytes`|Total bytes of this datasource that are skipped (not eligible for auto compaction) by the auto compaction.|`dataSource`|Varies|
-|`segment/skipCompact/count`|Total number of segments of this datasource that are skipped (not eligible for auto compaction) by the auto compaction.|`dataSource`|Varies|
-|`interval/skipCompact/count`|Total number of intervals of this datasource that are skipped (not eligible for auto compaction) by the auto compaction.|`dataSource`|Varies|
-|`coordinator/time`|Approximate Coordinator duty runtime in milliseconds. |`duty`|Varies|
-|`coordinator/global/time`|Approximate runtime of a full coordination cycle in milliseconds. The `dutyGroup` dimension indicates what type of coordination this run was. For example: Historical Management or Indexing.|`dutyGroup`|Varies|
-|`metadata/kill/supervisor/count`|Total number of terminated supervisors that were automatically deleted from metadata store per each Coordinator kill supervisor duty run. This metric can help adjust `druid.coordinator.kill.supervisor.durationToRetain` configuration based on whether more or less terminated supervisors need to be deleted per cycle. This metric is only emitted when `druid.coordinator.kill.supervisor.on` is set to true.| |Varies|
-|`metadata/kill/audit/count`|Total number of audit logs that were automatically deleted from metadata store per each Coordinator kill audit duty run. This metric can help adjust `druid.coordinator.kill.audit.durationToRetain` configuration based on whether more or less audit logs need to be deleted per cycle. This metric is emitted only when `druid.coordinator.kill.audit.on` is set to true.| |Varies|
-|`metadata/kill/compaction/count`|Total number of compaction configurations that were automatically deleted from metadata store per each Coordinator kill compaction configuration duty run. This metric is only emitted when `druid.coordinator.kill.compaction.on` is set to true.| |Varies|
-|`metadata/kill/rule/count`|Total number of rules that were automatically deleted from metadata store per each Coordinator kill rule duty run. This metric can help adjust `druid.coordinator.kill.rule.durationToRetain` configuration based on whether more or less rules need to be deleted per cycle. This metric is only emitted when `druid.coordinator.kill.rule.on` is set to true.| |Varies|
-|`metadata/kill/datasource/count`|Total number of datasource metadata that were automatically deleted from metadata store per each Coordinator kill datasource duty run. Note that datasource metadata only exists for datasource created from supervisor. This metric can help adjust `druid.coordinator.kill.datasource.durationToRetain` configuration based on whether more or less datasource metadata need to be deleted per cycle. This metric is only emitted when `druid.coordinator.kill.datasource.on` is set to true.| |Varies|
-|`serverview/init/time`|Time taken to initialize the coordinator server view.||Depends on the number of segments.|
-|`serverview/sync/healthy`|Sync status of the Coordinator with a segment-loading server such as a Historical or Peon. Emitted only when [HTTP-based server view](../configuration/index.md#segment-management) is enabled. You can use this metric in conjunction with `serverview/sync/unstableTime` to debug slow startup of the Coordinator.|`server`, `tier`|1 for fully synced servers, 0 otherwise|
-|`serverview/sync/unstableTime`|Time in milliseconds for which the Coordinator has been failing to sync with a segment-loading server. Emitted only when [HTTP-based server view](../configuration/index.md#segment-management) is enabled.|`server`, `tier`|Not emitted for synced servers.|
-|`metadatacache/init/time`|Time taken to initialize the coordinator segment metadata cache.||Depends on the number of segments.|
-|`segment/schemaCache/refresh/count`|Number of segments for which schema was refreshed in coordinator segment schema cache.|`dataSource`||
-|`segment/schemaCache/refreshSkipped/count`|Number of segments for which schema refresh was skipped due to presence of segment metadata in datasource polled from coordinator.|`dataSource`||
-|`segment/schemaCache/dataSource/removed`|Emitted when a datasource is removed from the Broker cache due to segments being marked as unused.|`dataSource`||
-|`segment/schemaCache/refresh/time`|Time taken to refresh segments in coordinator segment schema cache.|`dataSource`||
-|`segment/schemaCache/refresh/failed`|Number of dataSources whose schema refresh failed in the coordinator segment schema cache (for example, a segment metadata query timeout). Emitted only when a refresh fails; the failed dataSource is skipped for the cycle and retried later, while other dataSources are unaffected. Recurring emission indicates a dataSource missing from the SQL schema.|`dataSource`||
-|`segment/schemaCache/backfill/count`|Number of segments for which schema was back filled in the database.|`dataSource`||
-|`segment/schemaCache/rowSignature/changed`|Emitted when the cached row signature on the Broker's segment metadata cache for a datasource changes, indicating schema evolution or some form of flapping.|`dataSource`||
-|`segment/schemaCache/rowSignature/column/count`|Number of columns in the row signature on the Broker's segment metadata cache for a datasource when it's initialized or updated.|`dataSource`||
-|`segment/schemaCache/realtime/count`|Number of realtime segments for which schema is cached.||Depends on the number of realtime segments in the cluster.|
-|`segment/schemaCache/used/count`|Number of published used segments for which schema is cached.||Depends on the number of segments in the cluster.|
-|`segment/schemaCache/usedFingerprint/count`|Number of unique schema fingerprints cached for published used segments.||Depends on the number of distinct schema in the cluster.|
-|`segment/schemaCache/pendingBackfill/count`|Number of segments for which schema was fetched by executing segment metadata query and is pending backfill in the metadata store.||Eventually it should be 0.|
-|`segment/used/deepStorageOnly/count`|Number of published used segments present only on deep storage.|`dataSource`||
-|`segment/schemaCache/deepStorageOnly/count`|Number of deep storage only segments with cached schema.|`dataSource`||
-|`segment/schemaCache/deepStorageOnly/refresh/time`|Time taken in milliseconds to refresh schemas of deep storage only segments.||Under a minute|
+|`segment/assigned/count`|被分配到集群中加载的段数。|`dataSource`, `tier`|视情况而定|
+|`segment/moved/count`|在集群中被移动的段数。|`dataSource`, `tier`|视情况而定|
+|`segment/dropped/count`|因副本过多而被选中从集群中删除的段数。|`dataSource`, `tier`|视情况而定|
+|`segment/deleted/count`|因删除规则而被标记为未使用的段数。|`dataSource`|视情况而定|
+|`segment/unneeded/count`|因被标记为未使用而被删除的段数。|`dataSource`, `tier`|视情况而定|
+|`segment/assignSkipped/count`|无法分配给任何服务器加载的段数。这可能是由于副本限流、没有可用的磁盘空间或加载队列已满所致。|`dataSource`, `server`, `tier`, `description`|视情况而定|
+|`segment/moveSkipped/count`|被选中进行均衡但无法移动的段数。当段已经处于最优位置时可能出现这种情况。|`dataSource`, `server`, `tier`, `description`|视情况而定|
+|`segment/dropSkipped/count`|无法从任何服务器删除的段数。|`dataSource`, `server`, `tier`, `description`|视情况而定|
+|`segment/clone/assigned/count`|被分配到某个 Historical 克隆上加载的段数。|`dataSource`, `server`, `tier`|视情况而定|
+|`segment/clone/dropped/count`|从某个 Historical 克隆上删除的段数。|`dataSource`, `server`, `tier`|视情况而定|
+|`segment/clone/pendingSync/count`|已在源服务器上加载、但仍需在 Historical 克隆上加载的段数。|`server`, `tier`|视情况而定|
+|`segment/loadQueue/size`|待加载段的大小（字节）。|`server`|视情况而定|
+|`segment/loadQueue/count`|待加载的段数。|`server`|视情况而定|
+|`segment/loading/rateKbps`|某个服务器当前的段加载速率，单位为 kbps（每秒 1000 比特）。该速率是根据该服务器最近 10 GiB 或更多成功的段加载计算出的移动平均值。|`server`|视情况而定|
+|`segment/dropQueue/count`|待删除的段数。|`server`|视情况而定|
+|`segment/loadQueue/assigned`|分配到某个服务器加载队列中进行加载或删除的段数。|`dataSource`, `server`|视情况而定|
+|`segment/loadQueue/success`|成功完成的段分配数。|`dataSource`, `server`|视情况而定|
+|`segment/loadQueue/failed`|未能完成的段分配数。|`dataSource`, `server`|0|
+|`segment/loadQueue/cancelled`|在完成前被取消的段分配数。|`dataSource`, `server`|视情况而定|
+|`segment/size`|某个数据源中已使用段的总大小。仅针对至少拥有一个已使用段的数据源发出。|`dataSource`|视情况而定|
+|`segment/count`|属于某个数据源的已使用段的数量。仅针对至少拥有一个已使用段的数据源发出。|`dataSource`|< max|
+|`segment/overShadowed/count`|因被覆盖（overshadow）而被标记为未使用的段数。| |视情况而定|
+|`segment/unneededEternityTombstone/count`|被标记为未使用的、未被覆盖的 eternity tombstone 的数量。| |视情况而定|
+|`segment/unavailable/count`|在所有已使用段均可查询之前，仍需加载的唯一段的数量。|`dataSource`|0|
+|`segment/underReplicated/count`|在所有已使用段均可查询之前，仍需加载的段数（包括副本）。|`tier`, `dataSource`|0|
+|`segment/availableDeepStorageOnly/count`|只能直接从深度存储查询的唯一段的数量。|`dataSource`|视情况而定|
+|`tier/historical/count`|每个 tier 中可用的 Historical 节点数。只有当该 tier 属于通过 [`historicalTierAliases`](../configuration/index.md#dynamic-configuration) 配置的别名时，才会发出 `tierAlias` 维度，可用于在同一别名下的多个 tier 之间聚合指标。|`tier`, `tierAlias`|视情况而定|
+|`tier/historical/clone/count`|某个 tier 中作为同一或其他 tier 中另一个 Historical 的克隆的 Historical 节点数。只有当该 tier 属于通过 [`historicalTierAliases`](../configuration/index.md#dynamic-configuration) 配置的别名时，才会发出 `tierAlias` 维度，可用于在同一别名下的多个 tier 之间聚合指标。|`tier`, `tierAlias`|视情况而定|
+|`tier/historical/clone/synced`|某个 tier 中当前与其源服务器保持同步的 Historical 克隆数。 |`server`, `tier`|已同步为 1，未同步为 0|
+|`tier/replication/factor`|每个 tier 中配置的最大副本因子。只有当该 tier 属于通过 [`historicalTierAliases`](../configuration/index.md#dynamic-configuration) 配置的别名时，才会发出 `tierAlias` 维度。|`tier`, `tierAlias`|视情况而定|
+|`tier/storage/required`|加载规则要求每个 tier 提供的段存储空间（字节），每个副本按其完整段大小计算。可与 `tier/storage/capacity` 对比，以了解该 tier 的负载程度。只有当该 tier 属于通过 [`historicalTierAliases`](../configuration/index.md#dynamic-configuration) 配置的别名时，才会发出 `tierAlias` 维度。|`tier`, `tierAlias`|视情况而定|
+|`tier/storage/capacity`|每个 tier 对外宣告可用于段分配的段存储总量（字节）。如果使用虚拟存储，该值可能大于 `tier/segmentCache/capacity` 报告的物理磁盘容量，因此监控物理容量时应使用后者而非此指标。只有当该 tier 属于通过 [`historicalTierAliases`](../configuration/index.md#dynamic-configuration) 配置的别名时，才会发出 `tierAlias` 维度。|`tier`, `tierAlias`|视情况而定|
+|`tier/segmentCache/capacity`|每个 tier 中各 Historical 上配置的段缓存位置的物理总大小（字节）。只有当该 tier 属于通过 [`historicalTierAliases`](../configuration/index.md#dynamic-configuration) 配置的别名时，才会发出 `tierAlias` 维度。|`tier`, `tierAlias`|视情况而定|
+|`tier/segmentCache/used`|每个 tier 中其 Historical 已宣告的段在磁盘上占用的字节数。部分加载的段只计入 Historical 报告已加载的字节数，而不是其完整大小。可与 `tier/segmentCache/capacity` 对比，以了解该 tier 的磁盘使用程度。只有当该 tier 属于通过 [`historicalTierAliases`](../configuration/index.md#dynamic-configuration) 配置的别名时，才会发出 `tierAlias` 维度。|`tier`, `tierAlias`|视情况而定|
+|`tier/required/capacity`|已弃用。请改用 `tier/storage/required`，它报告相同的值，但名称与应进行对比的存储容量指标归为一组。此指标将在未来版本中移除。|`tier`, `tierAlias`|视情况而定|
+|`tier/total/capacity`|已弃用。请改用 `tier/storage/capacity`，它报告相同的值，但名称与应进行对比的所需存储指标归为一组。此指标将在未来版本中移除。|`tier`, `tierAlias`|视情况而定|
+|`compact/task/count`|自动压缩运行中发起的任务数。| |视情况而定|
+|`compactTask/maxSlot/count`|自动压缩运行中可供自动压缩任务使用的最大任务槽数。| |视情况而定|
+|`compactTask/availableSlot/count`|分配给自动压缩任务的总任务槽中当前空闲的任务槽数。该值等于分配给自动压缩的任务槽总数减去正在运行的压缩任务估计占用的任务槽数。每个压缩任务的子任务数按 `maxNumConcurrentSubTasks` 估算。| |视情况而定|
+|`killTask/availableSlot/count`| 自动 Kill 运行中可供自动 Kill 任务使用的可用任务槽数。该值等于最大任务槽数减去当前正在运行的自动 Kill 任务数。                                                                                                                                                                                                                                                                                                                     | |视情况而定|
+|`killTask/maxSlot/count`| 自动 Kill 运行中可供自动 Kill 任务使用的最大任务槽数。                                                                                                                                                                                                                                                                                                                                                                                                                | |视情况而定|
+|`kill/task/count`| 自动 Kill 运行中发起的任务数。                                                                                                                                                                                                                                                                                                                                                                                                                                    | |视情况而定|
+|`kill/eligibleUnusedSegments/count`|Coordinator 判定为符合从元数据存储中删除条件的某个数据源的未使用段数。|`dataSource`|视情况而定|
+|`kill/pendingSegments/count`|从元数据存储中删除的过期 pending 段数。|`dataSource`|视情况而定|
+|`segment/waitCompact/bytes`|该数据源中等待自动压缩的总字节数（仅考虑符合自动压缩条件的时间间隔/段）。|`dataSource`|视情况而定|
+|`segment/waitCompact/count`|该数据源中等待自动压缩的段总数（仅考虑符合自动压缩条件的时间间隔/段）。|`dataSource`|视情况而定|
+|`interval/waitCompact/count`|该数据源中等待自动压缩的时间间隔总数（仅考虑符合自动压缩条件的时间间隔/段）。|`dataSource`|视情况而定|
+|`segment/compacted/bytes`|该数据源中已按自动压缩配置中设置的规范完成压缩的总字节数。|`dataSource`|视情况而定|
+|`segment/compacted/count`|该数据源中已按自动压缩配置中设置的规范完成压缩的段总数。|`dataSource`|视情况而定|
+|`interval/compacted/count`|该数据源中已按自动压缩配置中设置的规范完成压缩的时间间隔总数。|`dataSource`|视情况而定|
+|`segment/skipCompact/bytes`|该数据源中被自动压缩跳过（不符合自动压缩条件）的总字节数。|`dataSource`|视情况而定|
+|`segment/skipCompact/count`|该数据源中被自动压缩跳过（不符合自动压缩条件）的段总数。|`dataSource`|视情况而定|
+|`interval/skipCompact/count`|该数据源中被自动压缩跳过（不符合自动压缩条件）的时间间隔总数。|`dataSource`|视情况而定|
+|`coordinator/time`|Coordinator 职责的大致运行时间（毫秒）。 |`duty`|视情况而定|
+|`coordinator/global/time`|一个完整协调周期的大致运行时间（毫秒）。`dutyGroup` 维度表示本次运行属于哪种协调类型，例如 Historical 管理或索引。|`dutyGroup`|视情况而定|
+|`metadata/kill/supervisor/count`|每次 Coordinator kill supervisor 职责运行时，从元数据存储中自动删除的已终止 supervisor 总数。根据每个周期需要删除更多还是更少的已终止 supervisor，此指标可帮助调整 `druid.coordinator.kill.supervisor.durationToRetain` 配置。仅当 `druid.coordinator.kill.supervisor.on` 设置为 true 时才发出此指标。| |视情况而定|
+|`metadata/kill/audit/count`|每次 Coordinator kill audit 职责运行时，从元数据存储中自动删除的审计日志总数。根据每个周期需要删除更多还是更少的审计日志，此指标可帮助调整 `druid.coordinator.kill.audit.durationToRetain` 配置。仅当 `druid.coordinator.kill.audit.on` 设置为 true 时才发出此指标。| |视情况而定|
+|`metadata/kill/compaction/count`|每次 Coordinator kill compaction configuration 职责运行时，从元数据存储中自动删除的压缩配置总数。仅当 `druid.coordinator.kill.compaction.on` 设置为 true 时才发出此指标。| |视情况而定|
+|`metadata/kill/rule/count`|每次 Coordinator kill rule 职责运行时，从元数据存储中自动删除的规则总数。根据每个周期需要删除更多还是更少的规则，此指标可帮助调整 `druid.coordinator.kill.rule.durationToRetain` 配置。仅当 `druid.coordinator.kill.rule.on` 设置为 true 时才发出此指标。| |视情况而定|
+|`metadata/kill/datasource/count`|每次 Coordinator kill datasource 职责运行时，从元数据存储中自动删除的数据源元数据总数。注意，只有由 supervisor 创建的数据源才有数据源元数据。根据每个周期需要删除更多还是更少的数据源元数据，此指标可帮助调整 `druid.coordinator.kill.datasource.durationToRetain` 配置。仅当 `druid.coordinator.kill.datasource.on` 设置为 true 时才发出此指标。| |视情况而定|
+|`serverview/init/time`|初始化 Coordinator 服务器视图所花费的时间。||取决于段的数量。|
+|`serverview/sync/healthy`|Coordinator 与加载段的服务器（如 Historical 或 Peon）之间的同步状态。仅在启用[基于 HTTP 的服务器视图](../configuration/index.md#segment-management)时发出。你可以将此指标与 `serverview/sync/unstableTime` 结合使用，排查 Coordinator 启动缓慢的问题。|`server`, `tier`|完全同步的服务器为 1，否则为 0|
+|`serverview/sync/unstableTime`|Coordinator 与某个加载段的服务器持续同步失败的时间（毫秒）。仅在启用[基于 HTTP 的服务器视图](../configuration/index.md#segment-management)时发出。|`server`, `tier`|已同步的服务器不发出。|
+|`metadatacache/init/time`|初始化 Coordinator 段元数据缓存所花费的时间。||取决于段的数量。|
+|`segment/schemaCache/refresh/count`|在 Coordinator 段 schema 缓存中刷新了 schema 的段数。|`dataSource`||
+|`segment/schemaCache/refreshSkipped/count`|由于从 Coordinator 轮询到的数据源中已存在段元数据而跳过 schema 刷新的段数。|`dataSource`||
+|`segment/schemaCache/dataSource/removed`|当某个数据源因其段被标记为未使用而从 Broker 缓存中移除时发出。|`dataSource`||
+|`segment/schemaCache/refresh/time`|在 Coordinator 段 schema 缓存中刷新段所花费的时间。|`dataSource`||
+|`segment/schemaCache/refresh/failed`|在 Coordinator 段 schema 缓存中 schema 刷新失败的数据源数量（例如段元数据查询超时）。仅在刷新失败时发出；失败的数据源会在本周期内被跳过并在稍后重试，其他数据源不受影响。如果反复发出，说明 SQL schema 中缺少某个数据源。|`dataSource`||
+|`segment/schemaCache/backfill/count`|在数据库中回填了 schema 的段数。|`dataSource`||
+|`segment/schemaCache/rowSignature/changed`|当 Broker 段元数据缓存中某个数据源的缓存行签名发生变化时发出，表明 schema 发生了演进或出现了某种抖动。|`dataSource`||
+|`segment/schemaCache/rowSignature/column/count`|Broker 段元数据缓存中某个数据源的行签名在初始化或更新时包含的列数。|`dataSource`||
+|`segment/schemaCache/realtime/count`|已缓存 schema 的实时段数。||取决于集群中实时段的数量。|
+|`segment/schemaCache/used/count`|已缓存 schema 的已发布且已使用的段数。||取决于集群中段的数量。|
+|`segment/schemaCache/usedFingerprint/count`|为已发布且已使用的段缓存的唯一 schema 指纹数。||取决于集群中不同 schema 的数量。|
+|`segment/schemaCache/pendingBackfill/count`|通过执行段元数据查询获取了 schema、且正在等待回填到元数据存储的段数。||最终应为 0。|
+|`segment/used/deepStorageOnly/count`|仅存在于深度存储中的已发布且已使用的段数。|`dataSource`||
+|`segment/schemaCache/deepStorageOnly/count`|已缓存 schema 的仅存在于深度存储中的段数。|`dataSource`||
+|`segment/schemaCache/deepStorageOnly/refresh/time`|刷新仅存在于深度存储中的段的 schema 所花费的毫秒数。||不到一分钟|
 
-## Security
+## 安全 {#security}
 
-These metrics are emitted when `druid.auth.emitAuthMetrics` is set to `true`.
+当 `druid.auth.emitAuthMetrics` 设置为 `true` 时，会发出这些指标。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`auth/forbidden`|Emitted when a request is denied due to insufficient permissions. This includes both outright access denials and cases where basic access is granted but a row-level policy restricts full access.|`identity`, `authorizerName`, `resourceName`, `resourceType`, `action`, `errorMessage`|1|
-|`auth/exception`|Emitted when an internal authorization error occurs, such as a missing authorizer, duplicate resource policies, or a double-authorization check on the same request.|`identity`, `authorizerName`, `resourceName` (when available), `resourceType` (when available), `action` (when available), `errorMessage` (when available)|1|
+|`auth/forbidden`|当请求因权限不足而被拒绝时发出。既包括直接拒绝访问的情况，也包括已授予基本访问权限、但行级策略限制了完全访问的情况。|`identity`, `authorizerName`, `resourceName`, `resourceType`, `action`, `errorMessage`|1|
+|`auth/exception`|当发生内部授权错误时发出，例如缺少 authorizer、存在重复的资源策略，或对同一请求进行了重复授权检查。|`identity`, `authorizerName`, `resourceName`（如可用）, `resourceType`（如可用）, `action` (when available), `errorMessage` (when available)|1|
 
-## General Health
+## 总体健康状况 {#general-health}
 
-### Service Health
+### 服务健康状况 {#service-health}
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-| `service/heartbeat` | Metric indicating the service is up. This metric is emitted only when `ServiceStatusMonitor` is enabled. | `leader` on the Overlord and Coordinator.<br />`workerVersion`, `category`, `status` on the Middle Manager.<br />`taskId`, `groupId`, `taskType`, `status`, `dataSource`, `tags` on the Peon |1|
+| `service/heartbeat` | 表示服务处于运行状态的指标。仅在启用 `ServiceStatusMonitor` 时才发出此指标。 | Overlord 和 Coordinator 上：`leader`<br />Middle Manager 上：`workerVersion`, `category`, `status`<br />Peon 上：`taskId`, `groupId`, `taskType`, `status`, `dataSource`, `tags` |1|
 
-### Historical
+### Historical {#historical-1}
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`segment/max`|Maximum byte limit available for segments.|`tier`, `priority`|Varies.|
-|`segment/used`|Bytes used for served segments.|`dataSource`, `tier`, `priority`|< max|
-|`segment/usedPercent`|Percentage of space used by served segments.|`dataSource`, `tier`, `priority`|< 100%|
-|`segment/count`|Number of served segments.|`dataSource`, `tier`, `priority`|Varies|
-|`segment/pendingDelete`|On-disk size in bytes of segments that are waiting to be cleared out.| |Varies|
-|`segment/rowCount/avg`| The average number of rows per segment on a historical. `SegmentStatsMonitor` must be enabled.| `dataSource`, `tier`, `priority`|Varies. See [segment optimization](../operations/segment-optimization.md) for guidance on optimal segment sizes. |
-|`segment/rowCount/range/count`| The number of segments in a bucket. `SegmentStatsMonitor` must be enabled.| `dataSource`, `tier`, `priority`, `range`|Varies|
+|`segment/max`|可用于段的最大字节数上限。|`tier`, `priority`|视情况而定。|
+|`segment/used`|已服务段所使用的字节数。|`dataSource`, `tier`, `priority`|< max|
+|`segment/usedPercent`|已服务段所使用空间的百分比。|`dataSource`, `tier`, `priority`|< 100%|
+|`segment/count`|已服务段的数量。|`dataSource`, `tier`, `priority`|视情况而定|
+|`segment/pendingDelete`|等待清除的段在磁盘上的大小（字节）。| |视情况而定|
+|`segment/rowCount/avg`| Historical 上每个段的平均行数。必须启用 `SegmentStatsMonitor`。| `dataSource`, `tier`, `priority`|视情况而定。关于最佳段大小的指导，请参阅[段优化](../operations/segment-optimization.md)。 |
+|`segment/rowCount/range/count`| 某个分桶中的段数。必须启用 `SegmentStatsMonitor`。| `dataSource`, `tier`, `priority`, `range`|视情况而定|
 
-### HTTP client connection pools
+### HTTP 客户端连接池 {#http-client-connection-pools}
 
-These metrics are only available if the `HttpClientPoolMonitor` module is included in `druid.monitoring.monitors`.
-They cover the connection pools that Druid services use to talk to each other, one emission per remote end. The
-`server` dimension is that remote end, and the `httpClient` dimension names the client that pools the connections to
-it: `client` and `escalatedClient` are configured by `druid.broker.http`, `global` and `escalatedGlobal` by
-`druid.global.http`. A remote end that a service has stopped talking to keeps being reported, with zeroes, until the
-service is restarted.
+只有在 `druid.monitoring.monitors` 中包含 `HttpClientPoolMonitor` 模块时，才提供这些指标。
+它们覆盖 Druid 服务之间相互通信所使用的连接池，每个远端发出一次。
+`server` 维度表示该远端，`httpClient` 维度表示为该远端维护连接池的客户端：
+`client` 和 `escalatedClient` 由 `druid.broker.http` 配置，`global` 和 `escalatedGlobal` 由
+`druid.global.http` 配置。即使服务已不再与某个远端通信，该远端仍会继续以零值被报告，直到
+服务重启。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`httpClient/pool/opened`|Number of connections opened.|`httpClient`, `server`|Varies. Steady churn on an idle cluster points at connections being discarded too eagerly.|
-|`httpClient/pool/closed`|Number of connections closed, whether they were broken, unused for too long, or surplus.|`httpClient`, `server`|Varies|
-|`httpClient/pool/errored`|Number of failures while opening, health checking, or closing a connection.|`httpClient`, `server`|0|
-|`httpClient/pool/timedOut`|Number of connections discarded for being unused longer than `unusedConnectionTimeout`.|`httpClient`, `server`|Varies|
-|`httpClient/pool/taken`|Number of connections handed to a caller, that is, the number of requests that got a connection.|`httpClient`, `server`|Varies|
-|`httpClient/pool/returned`|Number of connections given back by a caller.|`httpClient`, `server`|Close to `httpClient/pool/taken`|
-|`httpClient/pool/used`|Number of connections in the hands of callers at the time of the emission, that is, the requests in flight to that remote end. A level, not a per period count.|`httpClient`, `server`|&le; `druid.<service>.http.numConnections`. Sitting at that ceiling means requests are waiting for a connection.|
-|`httpClient/pool/idle`|Number of connections parked for the next caller at the time of the emission. A level, not a per period count.|`httpClient`, `server`|&le; `druid.<service>.http.numConnections`|
+|`httpClient/pool/opened`|打开的连接数。|`httpClient`, `server`|视情况而定。如果集群空闲时仍持续有连接被打开和关闭，说明连接被过早丢弃。|
+|`httpClient/pool/closed`|关闭的连接数，无论是因为连接损坏、长时间未使用还是多余。|`httpClient`, `server`|视情况而定|
+|`httpClient/pool/errored`|打开连接、对连接进行健康检查或关闭连接时发生失败的次数。|`httpClient`, `server`|0|
+|`httpClient/pool/timedOut`|因未使用时间超过 `unusedConnectionTimeout` 而被丢弃的连接数。|`httpClient`, `server`|视情况而定|
+|`httpClient/pool/taken`|交给调用方的连接数，即获得连接的请求数。|`httpClient`, `server`|视情况而定|
+|`httpClient/pool/returned`|调用方归还的连接数。|`httpClient`, `server`|接近 `httpClient/pool/taken`|
+|`httpClient/pool/used`|发出指标时调用方正在使用的连接数，即发往该远端的进行中的请求数。这是一个瞬时水位值，而不是按周期统计的计数。|`httpClient`, `server`|&le; `druid.<service>.http.numConnections`。如果一直处于该上限，说明有请求在等待连接。|
+|`httpClient/pool/idle`|发出指标时为下一个调用方保留的空闲连接数。这是一个瞬时水位值，而不是按周期统计的计数。|`httpClient`, `server`|&le; `druid.<service>.http.numConnections`|
 
-### JVM
+### JVM {#jvm}
 
-These metrics are only available if the `JvmMonitor` module is included in `druid.monitoring.monitors`.
-For more information, see [Enabling Metrics](../configuration/index.md#metrics-monitors).
+只有在 `druid.monitoring.monitors` 中包含 `JvmMonitor` 模块时，才提供这些指标。
+更多信息请参阅[启用指标](../configuration/index.md#metrics-monitors)。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`jvm/pool/committed`|Committed pool|`poolKind`, `poolName`, `jvmVersion`|Close to max pool|
-|`jvm/pool/init`|Initial pool|`poolKind`, `poolName`, `jvmVersion`|Varies|
-|`jvm/pool/max`|Max pool|`poolKind`, `poolName`, `jvmVersion`|Varies|
-|`jvm/pool/used`|Pool used|`poolKind`, `poolName`, `jvmVersion`|< max pool|
-|`jvm/bufferpool/count`|Bufferpool count|`bufferpoolName`, `jvmVersion`|Varies|
-|`jvm/bufferpool/used`|Bufferpool used|`bufferpoolName`, `jvmVersion`|Close to capacity|
-|`jvm/bufferpool/capacity`|Bufferpool capacity|`bufferpoolName`, `jvmVersion`|Varies|
-|`jvm/mem/init`|Initial memory|`memKind`, `jvmVersion`|Varies|
-|`jvm/mem/max`|Max memory|`memKind`, `jvmVersion`|Varies|
-|`jvm/mem/used`|Used memory|`memKind`, `jvmVersion`|< max memory|
-|`jvm/mem/committed`|Committed memory|`memKind`, `jvmVersion`|Close to max memory|
-|`jvm/gc/count`|Garbage collection count|`gcName` (cms/g1/parallel/etc.), `gcGen` (old/young), `jvmVersion`|Varies|
-|`jvm/gc/cpu`|Count of CPU time in Nanoseconds spent on garbage collection. Note: `jvm/gc/cpu` represents the total time over multiple GC cycles; divide by `jvm/gc/count` to get the mean GC time per cycle.|`gcName`, `gcGen`, `jvmVersion`|Sum of `jvm/gc/cpu` should be within 10-30% of sum of `jvm/cpu/total`, depending on the GC algorithm used (reported by [`JvmCpuMonitor`](../configuration/index.md#metrics-monitors)). |
+|`jvm/pool/committed`|已提交的内存池|`poolKind`, `poolName`, `jvmVersion`|接近内存池最大值|
+|`jvm/pool/init`|初始内存池|`poolKind`, `poolName`, `jvmVersion`|视情况而定|
+|`jvm/pool/max`|最大内存池|`poolKind`, `poolName`, `jvmVersion`|视情况而定|
+|`jvm/pool/used`|已使用的内存池|`poolKind`, `poolName`, `jvmVersion`|< 内存池最大值|
+|`jvm/bufferpool/count`|缓冲池数量|`bufferpoolName`, `jvmVersion`|视情况而定|
+|`jvm/bufferpool/used`|已使用的缓冲池|`bufferpoolName`, `jvmVersion`|接近容量|
+|`jvm/bufferpool/capacity`|缓冲池容量|`bufferpoolName`, `jvmVersion`|视情况而定|
+|`jvm/mem/init`|初始内存|`memKind`, `jvmVersion`|视情况而定|
+|`jvm/mem/max`|最大内存|`memKind`, `jvmVersion`|视情况而定|
+|`jvm/mem/used`|已使用内存|`memKind`, `jvmVersion`|< 最大内存|
+|`jvm/mem/committed`|已提交内存|`memKind`, `jvmVersion`|接近最大内存|
+|`jvm/gc/count`|垃圾回收次数|`gcName`（cms/g1/parallel 等）, `gcGen`（old/young）, `jvmVersion`|视情况而定|
+|`jvm/gc/cpu`|垃圾回收所花费的 CPU 时间（纳秒）。注意：`jvm/gc/cpu` 表示多个 GC 周期的总时间；除以 `jvm/gc/count` 可得到每个周期的平均 GC 时间。|`gcName`, `gcGen`, `jvmVersion`|`jvm/gc/cpu` 的总和应在 `jvm/cpu/total` 总和的 10-30% 范围内，具体取决于所用的 GC 算法（由 [`JvmCpuMonitor`](../configuration/index.md#metrics-monitors) 报告）。 |
 
-### ZooKeeper
+### ZooKeeper {#zookeeper}
 
-These metrics are available only when `druid.zk.service.enabled = true`.
+只有当 `druid.zk.service.enabled = true` 时，才提供这些指标。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`zk/connected`|Indicator of connection status. `1` for connected, `0` for disconnected. Emitted once per monitor period.|None|1|
-|`zk/reconnect/time`|Amount of time, in milliseconds, that a server was disconnected from ZooKeeper before reconnecting. Emitted on reconnection. Not emitted if connection to ZooKeeper is permanently lost, because in this case, there is no reconnection.|None|Not present|
+|`zk/connected`|连接状态指示器。`1` 表示已连接，`0` 表示已断开。每个监控周期发出一次。|无|1|
+|`zk/reconnect/time`|服务器在重新连接之前与 ZooKeeper 断开连接的时间（毫秒）。在重新连接时发出。如果与 ZooKeeper 的连接永久丢失，则不会发出，因为这种情况下不会发生重新连接。|无|不出现|
 
-## OshiSysMonitor
+## OshiSysMonitor {#oshisysmonitor}
 
-These metrics are only available if the `OshiSysMonitor` module is included.
+只有在包含 `OshiSysMonitor` 模块时，才提供这些指标。
 
-|Metric|Description|Dimensions|Normal Value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`sys/swap/free`|Free swap||Varies|
-|`sys/swap/max`|Max swap||Varies|
-|`sys/swap/pageIn`|Paged in swap||Varies|
-|`sys/swap/pageOut`|Paged out swap||Varies|
-|`sys/disk/write/count`|Writes to disk|`diskName`|Varies|
-|`sys/disk/read/count`|Reads from disk|`diskName`|Varies|
-|`sys/disk/write/size`|Bytes written to disk. One indicator of the amount of paging occurring for segments.|`diskName`|Varies|
-|`sys/disk/read/size`|Bytes read from disk. One indicator of the amount of paging occurring for segments.|`diskName`|Varies|
-|`sys/disk/queue`|Disk queue length. Measures number of requests waiting to be processed by disk|`diskName`|Generally 0|
-|`sys/disk/transferTime`|Transfer time to read from or write to disk|`diskName`|Depends on hardware|
-|`sys/net/write/size`|Bytes written to the network|`netName`, `netAddress`, `netHwaddr`|Varies|
-|`sys/net/read/size`|Bytes read from the network|`netName`, `netAddress`, `netHwaddr`|Varies|
-|`sys/net/read/packets`|Total packets read from the network|`netName`, `netAddress`, `netHwaddr`|Varies|
-|`sys/net/write/packets`|Total packets written to the network|`netName`, `netAddress`, `netHwaddr`|Varies|
-|`sys/net/read/errors`|Total network read errors|`netName`, `netAddress`, `netHwaddr`|Generally 0|
-|`sys/net/write/errors`|Total network write errors|`netName`, `netAddress`, `netHwaddr`|Generally 0|
-|`sys/net/read/dropped`|Total packets dropped coming from network|`netName`, `netAddress`, `netHwaddr`|Generally 0|
-|`sys/net/write/collisions`|Total network write collisions|`netName`, `netAddress`, `netHwaddr`|Generally 0|
-|`sys/fs/used`|Filesystem bytes used |`fsDevName`, `fsDirName`|< max|
-|`sys/fs/max`|Filesystem bytes max |`fsDevName`, `fsDirName`|Varies|
-|`sys/fs/files/count`|Filesystem total IO nodes |`fsDevName`, `fsDirName`|< max|
-|`sys/fs/files/free`|Filesystem free IO nodes|`fsDevName`, `fsDirName`| Varies |
-|`sys/mem/used`|Memory used||< max|
-|`sys/mem/max`|Memory max||Varies|
-|`sys/mem/free`|Memory free||Varies|
-|`sys/cpu`|CPU used|`cpuName`, `cpuTime`|Varies|
-|`sys/uptime`|Total system uptime||Varies|
-|`sys/la/{i}`|System CPU load averages over past `i` minutes, where `i={1,5,15}`||Varies|
-|`sys/tcpv4/activeOpens`|Total TCP active open connections||Varies|
-|`sys/tcpv4/passiveOpens`|Total TCP passive open connections||Varies|
-|`sys/tcpv4/attemptFails`|Total TCP active connection failures||Generally 0|
-|`sys/tcpv4/estabResets`|Total TCP connection resets||Generally 0|
-|`sys/tcpv4/in/segs`|Total segments received in connection||Varies|
-|`sys/tcpv4/in/errs`|Errors while reading segments||Generally 0|
-|`sys/tcpv4/out/segs`|Total segments sent||Varies|
-|`sys/tcpv4/out/rsts`|Total "out reset" packets sent to reset the connection||Generally 0|
-|`sys/tcpv4/retrans/segs`|Total segments re-transmitted||Varies|
+|`sys/swap/free`|空闲交换空间||视情况而定|
+|`sys/swap/max`|最大交换空间||视情况而定|
+|`sys/swap/pageIn`|换入的交换页||视情况而定|
+|`sys/swap/pageOut`|换出的交换页||视情况而定|
+|`sys/disk/write/count`|磁盘写入次数|`diskName`|视情况而定|
+|`sys/disk/read/count`|磁盘读取次数|`diskName`|视情况而定|
+|`sys/disk/write/size`|写入磁盘的字节数。可作为段发生分页（paging）程度的指标之一。|`diskName`|视情况而定|
+|`sys/disk/read/size`|从磁盘读取的字节数。可作为段发生分页（paging）程度的指标之一。|`diskName`|视情况而定|
+|`sys/disk/queue`|磁盘队列长度。衡量等待磁盘处理的请求数|`diskName`|通常为 0|
+|`sys/disk/transferTime`|读取或写入磁盘的传输时间|`diskName`|取决于硬件|
+|`sys/net/write/size`|写入网络的字节数|`netName`, `netAddress`, `netHwaddr`|视情况而定|
+|`sys/net/read/size`|从网络读取的字节数|`netName`, `netAddress`, `netHwaddr`|视情况而定|
+|`sys/net/read/packets`|从网络读取的数据包总数|`netName`, `netAddress`, `netHwaddr`|视情况而定|
+|`sys/net/write/packets`|写入网络的数据包总数|`netName`, `netAddress`, `netHwaddr`|视情况而定|
+|`sys/net/read/errors`|网络读取错误总数|`netName`, `netAddress`, `netHwaddr`|通常为 0|
+|`sys/net/write/errors`|网络写入错误总数|`netName`, `netAddress`, `netHwaddr`|通常为 0|
+|`sys/net/read/dropped`|来自网络的丢弃数据包总数|`netName`, `netAddress`, `netHwaddr`|通常为 0|
+|`sys/net/write/collisions`|网络写入冲突总数|`netName`, `netAddress`, `netHwaddr`|通常为 0|
+|`sys/fs/used`|文件系统已使用字节数 |`fsDevName`, `fsDirName`|< max|
+|`sys/fs/max`|文件系统最大字节数 |`fsDevName`, `fsDirName`|视情况而定|
+|`sys/fs/files/count`|文件系统 IO 节点总数 |`fsDevName`, `fsDirName`|< max|
+|`sys/fs/files/free`|文件系统空闲 IO 节点数|`fsDevName`, `fsDirName`| 视情况而定 |
+|`sys/mem/used`|已使用内存||< max|
+|`sys/mem/max`|最大内存||视情况而定|
+|`sys/mem/free`|空闲内存||视情况而定|
+|`sys/cpu`|CPU 使用量|`cpuName`, `cpuTime`|视情况而定|
+|`sys/uptime`|系统总运行时间||视情况而定|
+|`sys/la/{i}`|过去 `i` 分钟内的系统 CPU 平均负载，其中 `i={1,5,15}`||视情况而定|
+|`sys/tcpv4/activeOpens`|TCP 主动打开连接总数||视情况而定|
+|`sys/tcpv4/passiveOpens`|TCP 被动打开连接总数||视情况而定|
+|`sys/tcpv4/attemptFails`|TCP 主动连接失败总数||通常为 0|
+|`sys/tcpv4/estabResets`|TCP 连接重置总数||通常为 0|
+|`sys/tcpv4/in/segs`|连接中接收的 TCP 报文段总数||视情况而定|
+|`sys/tcpv4/in/errs`|读取 TCP 报文段时的错误数||通常为 0|
+|`sys/tcpv4/out/segs`|发送的 TCP 报文段总数||视情况而定|
+|`sys/tcpv4/out/rsts`|为重置连接而发送的“out reset”数据包总数||通常为 0|
+|`sys/tcpv4/retrans/segs`|重传的 TCP 报文段总数||视情况而定|
 
-If you want to enable only some of these metrics categories you could specify `druid.monitoring.sys.categories`.
-Possible values are `mem`, `swap`, `fs`, `disk`, `net`, `cpu`, `sys`, and `tcp`.
+如果只想启用其中部分指标类别，可以设置 `druid.monitoring.sys.categories`。
+可选值为 `mem`、`swap`、`fs`、`disk`、`net`、`cpu`、`sys` 和 `tcp`。
 
-## S3 multi-part upload
+## S3 分段上传 {#s3-multi-part-upload}
 
-These metrics are only available if the `druid-s3-extensions` module is included and if certain specific features are being used: MSQ export to S3, durable intermediate storage on S3.
+只有在包含 `druid-s3-extensions` 模块并使用了特定功能（MSQ 导出到 S3、S3 上的持久中间存储）时，才提供这些指标。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`s3/upload/part/queueSize`|Number of items currently waiting in queue to be uploaded to S3. Each item in the queue corresponds to a single part in a multi-part upload.||Varies|
-|`s3/upload/part/queuedTime`|Milliseconds spent by a single item (or part) in queue before it starts getting uploaded to S3.|`uploadId`, `partNumber`|Varies|
-|`s3/upload/part/time`|Milliseconds taken to upload a single part of a multi-part upload to S3.|`uploadId`, `partNumber`|Varies|
-|`s3/upload/total/time`|Milliseconds taken for uploading all parts of a multi-part upload to S3.|`uploadId`|Varies|
-|`s3/upload/total/bytes`|Total bytes uploaded to S3 during a multi-part upload.|`uploadId`|Varies|
+|`s3/upload/part/queueSize`|当前在队列中等待上传到 S3 的项目数。队列中的每一项对应分段上传中的一个分段。||视情况而定|
+|`s3/upload/part/queuedTime`|单个项目（即分段）在开始上传到 S3 之前在队列中等待的毫秒数。|`uploadId`, `partNumber`|视情况而定|
+|`s3/upload/part/time`|将分段上传中的单个分段上传到 S3 所花费的毫秒数。|`uploadId`, `partNumber`|视情况而定|
+|`s3/upload/total/time`|将分段上传的所有分段上传到 S3 所花费的毫秒数。|`uploadId`|视情况而定|
+|`s3/upload/total/bytes`|一次分段上传中上传到 S3 的总字节数。|`uploadId`|视情况而定|
 
-## Cgroup
+## Cgroup {#cgroup}
 
-These metrics are available on operating systems with the cgroup kernel feature. All the values are derived by reading from `/sys/fs/cgroup`.
+这些指标在具有 cgroup 内核特性的操作系统上可用。所有值均通过读取 `/sys/fs/cgroup` 得到。
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-|`cgroup/cpu/shares`|Relative value of CPU time available to this process. Read from `cpu.shares`.||Varies|
-|`cgroup/cpu/cores_quota`|Number of cores available to this process. Derived from `cpu.cfs_quota_us`/`cpu.cfs_period_us`.||Varies. A value of -1 indicates there is no explicit quota set.|
-|`cgroup/cpu/usage/total/percentage`|Total cpu percentage used by cgroup of process that is running||0-100|
-|`cgroup/cpu/usage/user/percentage`|User cpu percentage used by cgroup of process that is running||0-100|
-|`cgroup/cpu/usage/sys/percentage`|Sys cpu percentage used by cgroup of process that is running||0-100|
-|`cgroup/disk/read/size`|Reports the number of bytes transferred to specific devices by a cgroup of process that is running.|`diskName`|Varies|
-|`cgroup/disk/write/size`|Reports the number of bytes transferred from specific devices by a cgroup of process that is running.|`diskName`|Varies|
-|`cgroup/disk/read/count`|Reports the number of read operations performed on specific devices by a cgroup of process that is running.|`diskName`|Varies|
-|`cgroup/disk/write/count`|Reports the number of write operations performed on specific devices by a cgroup of process that is running.|`diskName`|Varies|
-|`cgroup/memory/*`|Memory stats for this process, such as `cache` and `total_swap`. Each stat produces a separate metric. Read from `memory.stat`.||Varies|
-|`cgroup/memory_numa/*/pages`|Memory stats, per NUMA node, for this process, such as `total` and `unevictable`. Each stat produces a separate metric. Read from `memory.num_stat`.|`numaZone`|Varies|
-|`cgroup/memory/limit/bytes`|Reports the maximum memory that can be used by processes in the cgroup (in bytes)||Varies|
-|`cgroup/memory/usage/bytes`|Reports the maximum amount of user memory (including file cache)||Varies|
-|`cgroup/cpuset/cpu_count`|Total number of CPUs available to the process. Derived from `cpuset.cpus`.||Varies|
-|`cgroup/cpuset/effective_cpu_count`|Total number of active CPUs available to the process. Derived from `cpuset.effective_cpus`.||Varies|
-|`cgroup/cpuset/mems_count`|Total number of memory nodes available to the process. Derived from `cpuset.mems`.||Varies|
-|`cgroup/cpuset/effective_mems_count`|Total number of active memory nodes available to the process. Derived from `cpuset.effective_mems`.||Varies|
+|`cgroup/cpu/shares`|该进程可用 CPU 时间的相对值。读取自 `cpu.shares`。||视情况而定|
+|`cgroup/cpu/cores_quota`|该进程可用的核数。由 `cpu.cfs_quota_us`/`cpu.cfs_period_us` 计算得出。||视情况而定。值为 -1 表示未显式设置配额。|
+|`cgroup/cpu/usage/total/percentage`|正在运行的进程所在 cgroup 使用的 CPU 总百分比||0-100|
+|`cgroup/cpu/usage/user/percentage`|正在运行的进程所在 cgroup 使用的用户态 CPU 百分比||0-100|
+|`cgroup/cpu/usage/sys/percentage`|正在运行的进程所在 cgroup 使用的内核态 CPU 百分比||0-100|
+|`cgroup/disk/read/size`|报告正在运行的进程所在 cgroup 向特定设备传输的字节数。|`diskName`|视情况而定|
+|`cgroup/disk/write/size`|报告正在运行的进程所在 cgroup 从特定设备传输的字节数。|`diskName`|视情况而定|
+|`cgroup/disk/read/count`|报告正在运行的进程所在 cgroup 在特定设备上执行的读操作次数。|`diskName`|视情况而定|
+|`cgroup/disk/write/count`|报告正在运行的进程所在 cgroup 在特定设备上执行的写操作次数。|`diskName`|视情况而定|
+|`cgroup/memory/*`|该进程的内存统计信息，例如 `cache` 和 `total_swap`。每项统计信息都会生成一个单独的指标。读取自 `memory.stat`。||视情况而定|
+|`cgroup/memory_numa/*/pages`|该进程按 NUMA 节点划分的内存统计信息，例如 `total` 和 `unevictable`。每项统计信息都会生成一个单独的指标。读取自 `memory.num_stat`。|`numaZone`|视情况而定|
+|`cgroup/memory/limit/bytes`|报告该 cgroup 中的进程可使用的最大内存（字节）||视情况而定|
+|`cgroup/memory/usage/bytes`|报告用户内存的最大使用量（包括文件缓存）||视情况而定|
+|`cgroup/cpuset/cpu_count`|该进程可用的 CPU 总数。由 `cpuset.cpus` 计算得出。||视情况而定|
+|`cgroup/cpuset/effective_cpu_count`|该进程可用的活跃 CPU 总数。由 `cpuset.effective_cpus` 计算得出。||视情况而定|
+|`cgroup/cpuset/mems_count`|该进程可用的内存节点总数。由 `cpuset.mems` 计算得出。||视情况而定|
+|`cgroup/cpuset/effective_mems_count`|该进程可用的活跃内存节点总数。由 `cpuset.effective_mems` 计算得出。||视情况而定|
 
-## HDFS
+## HDFS {#hdfs}
 
-These metrics are available when the `druid-hdfs-storage` extension is used to push/pull segment files.
+当使用 `druid-hdfs-storage` 扩展推送/拉取段文件时，会提供这些指标。
 
-| Metric               | Description                                                                   | Dimensions                                  | Normal value |
+| 指标               | 描述                                                                   | 维度                                  | 正常值 |
 |----------------------|-------------------------------------------------------------------------------|---------------------------------------------|--------------|
-| `hdfs/pull/size`     | Total bytes of decompressed segment files pulled from HDFS.                   | `format`: compression format (`ZIP`, `LZ4`) | Varies       |
-| `hdfs/pull/duration` | Time in milliseconds spent decompressing and pulling segment files from HDFS. | `format`: compression format (`ZIP`, `LZ4`) | Varies       |
-| `hdfs/push/size`     | Total bytes compressed segment files pushed to HDFS.                          | `format`: compression format (`ZIP`, `LZ4`) | Varies       |
-| `hdfs/push/duration` | Time in milliseconds spent compressing and pushing segment files to HDFS.     | `format`: compression format (`ZIP`, `LZ4`) | Varies       |
+| `hdfs/pull/size`     | 从 HDFS 拉取的解压后段文件的总字节数。                   | `format`：压缩格式（`ZIP`、`LZ4`） | 视情况而定       |
+| `hdfs/pull/duration` | 从 HDFS 解压并拉取段文件所花费的时间（毫秒）。 | `format`：压缩格式（`ZIP`、`LZ4`） | 视情况而定       |
+| `hdfs/push/size`     | 推送到 HDFS 的压缩后段文件的总字节数。                          | `format`：压缩格式（`ZIP`、`LZ4`） | 视情况而定       |
+| `hdfs/push/duration` | 压缩段文件并推送到 HDFS 所花费的时间（毫秒）。     | `format`：压缩格式（`ZIP`、`LZ4`） | 视情况而定       |

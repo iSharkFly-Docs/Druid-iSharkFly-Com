@@ -1,6 +1,5 @@
 ---
-title: "High availability"
-untranslated: true
+title: "高可用"
 ---
 
 <!--
@@ -22,18 +21,18 @@ untranslated: true
   ~ under the License.
   -->
 
-# High availability
+# 高可用
 
-Apache&circledR; ZooKeeper, metadata store, the coordinator, the overlord, and brokers are recommended to set up a high availability environment.
+建议为 Apache&circledR; ZooKeeper、元数据存储、Coordinator、Overlord 和 Broker 搭建高可用环境。
 
-- For highly-available ZooKeeper, you will need a cluster of 3 or 5 ZooKeeper nodes.
-We recommend either installing ZooKeeper on its own hardware, or running 3 or 5 Master servers (where overlords or coordinators are running)
-and configuring ZooKeeper on them appropriately. See the [ZooKeeper admin guide](https://zookeeper.apache.org/doc/current/zookeeperAdmin) for more details.
-- For highly-available metadata storage, we recommend MySQL or PostgreSQL with replication and failover enabled.
-See [MySQL Enterprise High Availability](https://www.mysql.com/products/enterprise/high_availability.html) and [PostgreSQL's High Availability, Load Balancing, and Replication](https://www.postgresql.org/docs/current/high-availability.html) for more information.
-- For highly-available Apache&circledR; Druid Coordinators and Overlords, we recommend to run multiple servers.
-If they are all configured to use the same ZooKeeper cluster and metadata storage,
-then they will automatically failover between each other as necessary.
-Only one will be active at a time, but inactive servers will redirect to the currently active server.
-- Druid Brokers can be scaled out and all running servers will be active and queryable.
-We recommend placing them behind a load balancer.
+- 要实现 ZooKeeper 高可用，需要一个由 3 个或 5 个 ZooKeeper 节点组成的集群。
+我们建议将 ZooKeeper 安装在独立的硬件上，或者运行 3 台或 5 台主服务器（运行 Overlord 或 Coordinator 的服务器），
+并在这些服务器上相应地配置 ZooKeeper。更多详情请参阅 [ZooKeeper 管理员指南](https://zookeeper.apache.org/doc/current/zookeeperAdmin)。
+- 要实现元数据存储高可用，我们建议使用启用了复制和故障转移的 MySQL 或 PostgreSQL。
+更多信息请参阅 [MySQL Enterprise High Availability](https://www.mysql.com/products/enterprise/high_availability.html) 和 [PostgreSQL 的高可用、负载均衡与复制](https://www.postgresql.org/docs/current/high-availability.html)。
+- 要实现 Apache&circledR; Druid Coordinator 和 Overlord 的高可用，我们建议运行多台服务器。
+如果它们都配置为使用同一个 ZooKeeper 集群和元数据存储，
+那么它们会在需要时自动相互进行故障转移。
+同一时间只有一台处于活动状态，非活动的服务器会将请求重定向到当前处于活动状态的服务器。
+- Druid Broker 可以横向扩展，所有正在运行的服务器都处于活动状态并可接受查询。
+我们建议将它们部署在负载均衡器之后。

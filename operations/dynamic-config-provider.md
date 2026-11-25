@@ -1,6 +1,5 @@
 ---
-title: "Dynamic Config Providers"
-untranslated: true
+title: "动态配置提供程序"
 ---
 
 <!--
@@ -22,37 +21,37 @@ untranslated: true
   ~ under the License.
   -->
 
-# Dynamic Config Providers
+# 动态配置提供程序
 
-Druid relies on dynamic config providers to supply multiple related sets of credentials, secrets, and configurations within a Druid extension. Dynamic config providers are intended to eventually replace [PasswordProvider](./password-provider.md).
+Druid 依靠动态配置提供程序在 Druid 扩展中提供多组相关的凭据、密钥和配置。动态配置提供程序最终将取代 [PasswordProvider](./password-provider.md)。
 
-By default, Druid includes an environment variable dynamic config provider that supports Kafka consumer configuration in [Kafka ingestion](../ingestion/kafka-ingestion.md).
+Druid 默认包含一个环境变量动态配置提供程序，支持 [Kafka 摄取](../ingestion/kafka-ingestion.md)中的 Kafka consumer 配置。
 
-To develop a custom extension of the `DynamicConfigProvider` interface that is registered at Druid process startup, see [Adding a new DynamicConfigProvider implementation](../development/modules.md#adding-a-new-dynamicconfigprovider-implementation).
+如需开发 `DynamicConfigProvider` 接口的自定义扩展并在 Druid 进程启动时注册，请参阅[添加新的 DynamicConfigProvider 实现](../development/modules.md#adding-a-new-dynamicconfigprovider-implementation)。
 
-## Environment variable dynamic config provider
+## 环境变量动态配置提供程序 {#environment-variable-dynamic-config-provider}
 
-You can use the environment variable dynamic config provider (`EnvironmentVariableDynamicConfigProvider`) to store passwords or other sensitive information using system environment variables instead of plain text configuration.
+你可以使用环境变量动态配置提供程序（`EnvironmentVariableDynamicConfigProvider`），通过系统环境变量而不是明文配置来存储密码或其他敏感信息。
 
-The environment variable dynamic config provider uses the following syntax:
+环境变量动态配置提供程序使用以下语法：
 
 ```json
 druid.dynamic.config.provider={"type": "environment","variables":{"secret1": "SECRET1_VAR","secret2": "SECRET2_VAR"}}
 ```
 
-|Field|Type|Description|Required|
+|属性|类型|描述|是否必需|
 |-----|----|-----------|--------|
-|`type`|String|dynamic config provider type|Yes: `environment`|
-|`variables`|Map|environment variables that store the configuration information|Yes|
+|`type`|String|动态配置提供程序类型|是：`environment`|
+|`variables`|Map|存储配置信息的环境变量|是|
 
-When using the environment variable config provider, consider the following:
-- If you manually specify a configuration key-value pair and use the dynamic config provider for the same key, Druid uses the value from the dynamic config provider.
-- If an environment variable is not set, Druid omits its key from the resolved configuration, as if the key had not been listed under `variables`.
-- For use in a supervisor spec, environment variables must be available to the system user that runs the Overlord service and that runs the Peon service.
+使用环境变量配置提供程序时，请注意以下几点：
+- 如果你手动指定了某个配置键值对，同时又对同一个键使用了动态配置提供程序，Druid 会使用动态配置提供程序提供的值。
+- 如果某个环境变量未设置，Druid 会在解析后的配置中省略对应的键，就像该键没有列在 `variables` 中一样。
+- 若要在 supervisor 规范中使用，运行 Overlord 服务和 Peon 服务的系统用户都必须能访问这些环境变量。
 
-The following example shows how to configure environment variables to store the SSL key and truststore passwords for Kafka.
+下面的示例展示了如何配置环境变量来存储 Kafka 的 SSL 密钥密码和 truststore 密码。
 
-On the Overlord and Peon machines, set the following environment variables for the system user that runs the Druid services:
+在 Overlord 和 Peon 所在的机器上，为运行 Druid 服务的系统用户设置以下环境变量：
 
 ```
 export SSL_KEY_PASSWORD=mysecretkeypassword
@@ -60,7 +59,7 @@ export SSL_KEYSTORE_PASSWORD=mysecretkeystorepassword
 export SSL_TRUSTSTORE_PASSWORD=mysecrettruststorepassword
 ```
 
-When you define the consumer properties in the supervisor spec, use the dynamic config provider to refer to the environment variables:
+在 supervisor 规范中定义 consumer 属性时，使用动态配置提供程序引用这些环境变量：
 ```
 ...
    "consumerProperties": {
@@ -78,31 +77,31 @@ When you define the consumer properties in the supervisor spec, use the dynamic 
       },
 ...
 ```
-When connecting to Kafka, Druid replaces the environment variables with their corresponding values.
+连接 Kafka 时，Druid 会将这些环境变量替换为对应的值。
 
-## Kubernetes node label dynamic config provider
+## Kubernetes 节点标签动态配置提供程序 {#kubernetes-node-label-dynamic-config-provider}
 
-The [`druid-kubernetes-extensions`](../development/extensions-core/kubernetes.md) extension provides a dynamic config provider (`K8sNodeLabelDynamicConfigProvider`) that reads configuration values from the labels of the Kubernetes node that the Druid process runs on. Use it for values that depend on Kubernetes runtime information, for example where a process was scheduled, which cannot be written into a spec ahead of time.
+[`druid-kubernetes-extensions`](../development/extensions-core/kubernetes.md) 扩展提供了一个动态配置提供程序（`K8sNodeLabelDynamicConfigProvider`），它从 Druid 进程所在的 Kubernetes 节点的标签中读取配置值。对于依赖 Kubernetes 运行时信息、无法事先写入规范的值（例如进程被调度到了哪里），可以使用它。
 
-The Kubernetes node label dynamic config provider uses the following syntax:
+Kubernetes 节点标签动态配置提供程序使用以下语法：
 
 ```json
 druid.dynamic.config.provider={"type": "k8sNodeLabel","labels":{"property1": "example.com/label-one","property2": "example.com/label-two"}}
 ```
 
-|Field|Type|Description|Required|
+|属性|类型|描述|是否必需|
 |-----|----|-----------|--------|
-|`type`|String|dynamic config provider type|Yes: `k8sNodeLabel`|
-|`labels`|Map|configuration keys to resolve, each mapped to the name of the node label that holds its value|Yes|
-|`nodeNameVariable`|String|environment variable that holds the name of the node the process runs on|No (default: `HOST_NODE_NAME`)|
+|`type`|String|动态配置提供程序类型|是：`k8sNodeLabel`|
+|`labels`|Map|要解析的配置键，每个键映射到保存其值的节点标签名称|是|
+|`nodeNameVariable`|String|保存进程所在节点名称的环境变量|否（默认值：`HOST_NODE_NAME`）|
 
-You can use it anywhere Druid accepts a dynamic config provider, for example Kafka [`consumerProperties`](../ingestion/kafka-ingestion.md), Iceberg [`catalogProperties`](../development/extensions-contrib/iceberg.md), and Schema Registry [`config` and `headers`](../ingestion/data-formats.md).
+凡是 Druid 接受动态配置提供程序的地方都可以使用它，例如 Kafka 的 [`consumerProperties`](../ingestion/kafka-ingestion.md)、Iceberg 的 [`catalogProperties`](../development/extensions-contrib/iceberg.md)，以及 Schema Registry 的 [`config` 和 `headers`](../ingestion/data-formats.md)。
 
-### Prerequisites
+### 前提条件 {#prerequisites}
 
-Include `druid-kubernetes-extensions` in the [extensions load list](../configuration/extensions.md#loading-extensions) of every service that resolves the spec. For a supervisor spec, that is the Overlord and the Peon services.
+在每个需要解析该规范的服务的[扩展加载列表](../configuration/extensions.md#loading-extensions)中加入 `druid-kubernetes-extensions`。对于 supervisor 规范，就是 Overlord 和 Peon 服务。
 
-Each pod must know the node it runs on. Expose the node name from the downward API as the environment variable named by `nodeNameVariable`, or set `nodeNameVariable` to a variable your pod template already provides:
+每个 pod 都必须知道自己运行在哪个节点上。可以通过 downward API 将节点名称暴露为 `nodeNameVariable` 所指定的环境变量，或者把 `nodeNameVariable` 设置为 pod 模板中已经提供的某个变量：
 
 ```yaml
 env:
@@ -112,7 +111,7 @@ env:
         fieldPath: spec.nodeName
 ```
 
-Nodes are cluster-scoped, so the service account the Druid pods run as needs a ClusterRole granting `get` on `nodes`:
+节点是集群范围的资源，因此 Druid pod 所使用的 service account 需要一个授予 `nodes` 的 `get` 权限的 ClusterRole：
 
 ```yaml
 kind: ClusterRole
@@ -141,14 +140,14 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
 ```
 
-### Behavior
+### 行为 {#behavior}
 
-- If the node name variable is unset, the API server cannot be reached or refuses the request, or the node does not carry the label, Druid logs a warning and omits the key. The consumer then applies its own default. A label with an empty value counts as missing. As with other dynamic config providers, a resolved value takes precedence over the same key specified directly.
-- Druid reads the node once per process and keeps its labels until the process restarts. A failed lookup is not kept, so it is retried the next time the configuration is resolved.
+- 如果节点名称变量未设置、无法访问 API server 或请求被拒绝，或者节点上没有该标签，Druid 会记录一条警告并省略该键，consumer 随后会使用它自己的默认值。值为空的标签视为缺失。与其他动态配置提供程序一样，解析得到的值优先于直接为同一个键指定的值。
+- Druid 在每个进程中只读取一次节点信息，并在进程重启之前一直保留其标签。查找失败的结果不会被保留，因此下次解析配置时会重试。
 
-### Examples
+### 示例 {#examples}
 
-Kafka consumers fetch from the nearest replica when `client.rack` matches a broker's `broker.rack` ([KIP-392](https://cwiki.apache.org/confluence/display/KAFKA/KIP-392%3A+Allow+consumers+to+fetch+from+closest+replica)). On EKS, `topology.k8s.aws/zone-id` holds the zone ID that MSK uses for `broker.rack`; on GKE, `topology.kubernetes.io/zone` holds the zone name that Google Cloud Managed Service for Apache Kafka uses:
+当 `client.rack` 与某个 broker 的 `broker.rack` 匹配时，Kafka consumer 会从最近的副本拉取数据（[KIP-392](https://cwiki.apache.org/confluence/display/KAFKA/KIP-392%3A+Allow+consumers+to+fetch+from+closest+replica)）。在 EKS 上，`topology.k8s.aws/zone-id` 保存的是 MSK 用作 `broker.rack` 的可用区 ID；在 GKE 上，`topology.kubernetes.io/zone` 保存的是 Google Cloud Managed Service for Apache Kafka 所使用的可用区名称：
 
 ```json
 "consumerProperties": {
@@ -160,7 +159,7 @@ Kafka consumers fetch from the nearest replica when `client.rack` matches a brok
 }
 ```
 
-An Iceberg REST catalog can read from S3 in the task's own region by taking `client.region` from the node's region label:
+Iceberg REST catalog 可以从节点的区域标签中获取 `client.region`，从而读取任务所在区域的 S3：
 
 ```json
 "icebergCatalog": {

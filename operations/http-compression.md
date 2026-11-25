@@ -1,6 +1,5 @@
 ---
-title: "HTTP compression"
-untranslated: true
+title: "HTTP 压缩"
 ---
 
 <!--
@@ -22,11 +21,11 @@ untranslated: true
   ~ under the License.
   -->
 
-# HTTP compression
+# HTTP 压缩
 
-Apache&circledR; Druid supports http request decompression and response compression, to use this, http request header `Content-Encoding:gzip` and  `Accept-Encoding:gzip` is needed to be set.
+Apache&circledR; Druid 支持 HTTP 请求解压缩和响应压缩。要使用此功能，需要设置 HTTP 请求头 `Content-Encoding:gzip` 和 `Accept-Encoding:gzip`。
 
-|Property|Description|Default|
+|属性|描述|默认值|
 |--------|-----------|-------|
-|`druid.server.http.compressionLevel`|The compression level. Value should be between [-1,9], -1 for default level, 0 for no compression.|-1 (default compression level)|
-|`druid.server.http.inflateBufferSize`|The buffer size used by gzip decoder. Set to 0 to disable request decompression.|4096|
+|`druid.server.http.compressionLevel`|压缩级别。取值范围为 [-1,9]，-1 表示默认级别，0 表示不压缩。|-1（默认压缩级别）|
+|`druid.server.http.inflateBufferSize`|gzip 解码器使用的缓冲区大小。设置为 0 可禁用请求解压缩。|4096|

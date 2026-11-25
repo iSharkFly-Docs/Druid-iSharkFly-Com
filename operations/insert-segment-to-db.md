@@ -1,6 +1,5 @@
 ---
-title: "insert-segment-to-db tool"
-untranslated: true
+title: "insert-segment-to-db 工具"
 ---
 
 <!--
@@ -22,28 +21,24 @@ untranslated: true
   ~ under the License.
   -->
 
-# insert-segment-to-db tool
+# insert-segment-to-db 工具
 
-In older versions of Apache&circledR; Druid, `insert-segment-to-db` was a tool that could scan deep storage and
-insert data from there into Druid metadata storage. It was intended to be used to update the segment table in the
-metadata storage after manually migrating segments from one place to another, or even to recover lost metadata storage
-by telling it where the segments are stored.
+在旧版本的 Apache&circledR; Druid 中，`insert-segment-to-db` 是一个可以扫描深度存储、并将其中的数据插入 Druid 元数据存储的工具。
+它的用途是在手动将段从一个位置迁移到另一个位置之后，更新元数据存储中的段表；甚至可以通过告诉它段的存储位置，来恢复丢失的元数据存储。
 
-In Druid 0.14.x and earlier, Druid wrote segment metadata to two places: the metadata store's `druid_segments` table, and
-`descriptor.json` files in deep storage. This practice was stopped in Druid 0.15.0 as part of
-[consolidated metadata management](https://github.com/apache/druid/issues/6849), for the following reasons:
+在 Druid 0.14.x 及更早版本中，Druid 会将段元数据写入两个地方：元数据存储的 `druid_segments` 表，以及深度存储中的
+`descriptor.json` 文件。作为[统一元数据管理](https://github.com/apache/druid/issues/6849)工作的一部分，Druid 0.15.0 停止了这种做法，原因如下：
 
-1. If any segments are manually dropped or re-enabled by cluster operators, this information is not reflected in
-deep storage. Restoring metadata from deep storage would undo any such drops or re-enables.
-2. Ingestion methods that allocate segments optimistically (such as native Kafka or Kinesis stream ingestion, or native
-batch ingestion in 'append' mode) can write segments to deep storage that are not meant to actually be used by the
-Druid cluster. There is no way, while purely looking at deep storage, to differentiate the segments that made it into
-the metadata store originally (and therefore _should_ be used) from the segments that did not (and therefore
-_should not_ be used).
-3. Nothing in Druid other than the `insert-segment-to-db` tool read the `descriptor.json` files.
+1. 如果集群运维人员手动删除或重新启用了某些段，这些信息不会反映到深度存储中。
+从深度存储恢复元数据会撤销这些删除或重新启用操作。
+2. 乐观分配段的摄取方式（例如原生 Kafka 或 Kinesis 流式摄取，或以“追加”（'append'）模式运行的原生
+批量摄取）可能会把实际上并不打算被 Druid 集群使用的段写入深度存储。仅凭深度存储，无法区分哪些段最初已经进入
+元数据存储（因此*应该*被使用），哪些段没有进入（因此
+*不应该*被使用）。
+3. 除了 `insert-segment-to-db` 工具，Druid 中没有任何组件会读取 `descriptor.json` 文件。
 
-After this change, Druid stopped writing `descriptor.json` files to deep storage, and now only writes segment metadata
-to the metadata store. This meant the `insert-segment-to-db` tool is no longer useful, so it was removed in Druid 0.15.0.
+这一变更之后，Druid 不再向深度存储写入 `descriptor.json` 文件，而只将段元数据写入
+元数据存储。这意味着 `insert-segment-to-db` 工具已不再有用，因此在 Druid 0.15.0 中被移除。
 
-It is highly recommended that you take regular backups of your metadata store, since it is difficult to recover Druid
-clusters properly without it.
+强烈建议定期备份元数据存储，因为如果没有元数据存储，很难正确恢复 Druid
+集群。

@@ -1,6 +1,5 @@
 ---
-title: "Metadata Migration"
-untranslated: true
+title: "元数据迁移"
 ---
 
 <!--
@@ -22,80 +21,80 @@ untranslated: true
   ~ under the License.
   -->
 
-# Metadata Migration
+# 元数据迁移
 
-If you have been running an evaluation Druid cluster using the built-in Derby metadata storage and wish to migrate to a
-more production-capable metadata store such as MySQL or PostgreSQL, or if you need to migrate metadata between
-production stores (e.g., from PostgreSQL to MySQL), this document describes the necessary steps.
+如果你一直在使用内置 Derby 元数据存储运行一个用于评估的 Druid 集群，现在希望迁移到
+MySQL 或 PostgreSQL 等更适合生产环境的元数据存储，或者需要在生产环境的元数据存储之间迁移元数据
+（例如从 PostgreSQL 迁移到 MySQL），本文介绍了所需的步骤。
 
-## Shut down cluster services
+## 关闭集群服务 {#shut-down-cluster-services}
 
-To ensure a clean migration, shut down the non-coordinator services to ensure that metadata state will not
-change as you do the migration.
+为确保迁移干净利落，请关闭 Coordinator 以外的服务，确保迁移过程中元数据状态不会
+发生变化。
 
-When migrating from Derby, the coordinator processes will still need to be up initially, as they host the Derby database.
+从 Derby 迁移时，Coordinator 进程一开始仍需保持运行，因为 Derby 数据库由它们托管。
 
-## Exporting metadata
+## 导出元数据 {#exporting-metadata}
 
-Druid provides an [Export Metadata Tool](../operations/export-metadata.md) for exporting metadata from Derby or PostgreSQL into CSV files
-which can then be imported into your new metadata store.
+Druid 提供了一个[元数据导出工具](../operations/export-metadata.md)，用于将 Derby 或 PostgreSQL 中的元数据导出为 CSV 文件，
+之后可以将这些文件导入新的元数据存储。
 
-The tool also provides options for rewriting the deep storage locations of segments; this is useful
-for [deep storage migration](../operations/deep-storage-migration.md).
+该工具还提供了改写段的深度存储位置的选项，这在
+[深度存储迁移](../operations/deep-storage-migration.md)时很有用。
 
-Run the `export-metadata` tool on your existing cluster, and save the CSV files it generates. After a successful export, you can shut down the coordinator.
+在现有集群上运行 `export-metadata` 工具，并保存它生成的 CSV 文件。导出成功后，就可以关闭 Coordinator 了。
 
-## Initializing the new metadata store
+## 初始化新的元数据存储 {#initializing-the-new-metadata-store}
 
-### Create database
+### 创建数据库 {#create-database}
 
-Before importing the existing cluster metadata, you will need to set up the new metadata store.
+在导入现有集群的元数据之前，需要先搭建新的元数据存储。
 
-The [MySQL extension](../development/extensions-core/mysql.md) and [PostgreSQL extension](../development/extensions-core/postgresql.md) docs have instructions for initial database setup.
+[MySQL 扩展](../development/extensions-core/mysql.md)和 [PostgreSQL 扩展](../development/extensions-core/postgresql.md)文档中包含数据库初始设置的说明。
 
-### Update configuration
+### 更新配置 {#update-configuration}
 
-Update your Druid runtime properties with the new metadata configuration.
+使用新的元数据配置更新 Druid 运行时属性。
 
-### Create Druid tables
+### 创建 Druid 表 {#create-druid-tables}
 
-**If you have set `druid.metadata.storage.connector.createTables` to `true` (which is the default), and your metadata connect user has DDL privileges, you can disregard this section as Druid will create metadata tables automatically on start up.**
+**如果你已将 `druid.metadata.storage.connector.createTables` 设置为 `true`（这是默认值），并且元数据连接用户具有 DDL 权限，则可以忽略本节，因为 Druid 会在启动时自动创建元数据表。**
 
-Druid provides a `metadata-init` tool for creating Druid's metadata tables. After initializing the Druid database, you can run the commands shown below from the root of the Druid package to initialize the tables.
+Druid 提供了一个 `metadata-init` 工具，用于创建 Druid 的元数据表。初始化 Druid 数据库后，可以在 Druid 安装包的根目录下运行下面的命令来初始化这些表。
 
-In the example commands below:
+在下面的示例命令中：
 
-- `lib` is the Druid lib directory
-- `extensions` is the Druid extensions directory
-- `base` corresponds to the value of `druid.metadata.storage.tables.base` in the configuration, `druid` by default.
-- The `--connectURI` parameter corresponds to the value of `druid.metadata.storage.connector.connectURI`.
-- The `--user` parameter corresponds to the value of `druid.metadata.storage.connector.user`.
-- The `--password` parameter corresponds to the value of `druid.metadata.storage.connector.password`.
+- `lib` 是 Druid 的 lib 目录
+- `extensions` 是 Druid 的扩展目录
+- `base` 对应配置中 `druid.metadata.storage.tables.base` 的值，默认为 `druid`。
+- `--connectURI` 参数对应 `druid.metadata.storage.connector.connectURI` 的值。
+- `--user` 参数对应 `druid.metadata.storage.connector.user` 的值。
+- `--password` 参数对应 `druid.metadata.storage.connector.password` 的值。
 
-The commands do not read the runtime properties of the cluster, so any property which affects the tables must be passed on the command line. In particular, the `druid_segmentSchemas` table and the `schema_fingerprint` and `num_rows` columns of `druid_segments` are only created with `-Ddruid.centralizedDatasourceSchema.enabled=true`. Pass it if the cluster uses centralized datasource schema, or if it is being populated from a metadata store which has those tables and columns: disabling the feature does not drop them.
+这些命令不会读取集群的运行时属性，因此所有影响表结构的属性都必须在命令行中传入。特别是，`druid_segmentSchemas` 表以及 `druid_segments` 的 `schema_fingerprint` 和 `num_rows` 列只有在指定 `-Ddruid.centralizedDatasourceSchema.enabled=true` 时才会创建。如果集群使用了集中式数据源 schema，或者要从一个已有这些表和列的元数据存储导入数据，请传入该参数：禁用该功能并不会删除这些表和列。
 
-#### MySQL
+#### MySQL {#mysql}
 
 ```bash
 cd ${DRUID_ROOT}
 java -classpath "lib/*" -Dlog4j.configurationFile=conf/druid/cluster/_common/log4j2.xml -Ddruid.extensions.directory="extensions" -Ddruid.extensions.loadList="[\"mysql-metadata-storage\"]" -Ddruid.metadata.storage.type=mysql -Ddruid.node.type=metadata-init org.apache.druid.cli.Main tools metadata-init --connectURI="<mysql-uri>" --user <user> --password <pass> --base druid
 ```
 
-#### PostgreSQL
+#### PostgreSQL {#postgresql}
 
 ```bash
 cd ${DRUID_ROOT}
 java -classpath "lib/*" -Dlog4j.configurationFile=conf/druid/cluster/_common/log4j2.xml -Ddruid.extensions.directory="extensions" -Ddruid.extensions.loadList="[\"postgresql-metadata-storage\"]" -Ddruid.metadata.storage.type=postgresql -Ddruid.node.type=metadata-init org.apache.druid.cli.Main tools metadata-init --connectURI="<postgresql-uri>" --user <user> --password <pass> --base druid
 ```
 
-### Update Druid tables to latest compatible schema
+### 将 Druid 表更新到最新的兼容 schema {#update-druid-tables-to-latest-compatible-schema}
 
-The same command as above can be used to update Druid metadata tables to the latest version. If any table already exists, it is not created again but any ALTER statements that may be required are still executed.
+上面的命令同样可以用来将 Druid 元数据表更新到最新版本。如果某张表已经存在，则不会重新创建，但仍会执行可能需要的 ALTER 语句。
 
-### Import metadata
+### 导入元数据 {#import-metadata}
 
-After initializing the tables, please refer to the [import commands](../operations/export-metadata.md#importing-metadata) for your target database.
+初始化表之后，请参阅针对目标数据库的[导入命令](../operations/export-metadata.md#importing-metadata)。
 
-### Restart cluster
+### 重启集群 {#restart-cluster}
 
-After importing the metadata successfully, you can now restart your cluster.
+成功导入元数据后，就可以重启集群了。

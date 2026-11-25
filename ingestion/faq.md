@@ -1,6 +1,6 @@
 ---
-title: "摄取故障排查常见问题"
-sidebar_label: "故障排查常见问题"
+title: "摄取故障排除常见问题"
+sidebar_label: "故障排除常见问题"
 ---
 
 <!--
@@ -22,7 +22,7 @@ sidebar_label: "故障排查常见问题"
   ~ under the License.
   -->
 
-# 摄取故障排查常见问题
+# 摄取故障排除常见问题
 
 ## 批量摄取 {#batch-ingestion}
 

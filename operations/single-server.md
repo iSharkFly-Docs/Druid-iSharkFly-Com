@@ -1,6 +1,5 @@
 ---
-title: "Single server deployment"
-untranslated: true
+title: "单服务器部署"
 ---
 
 <!--
@@ -22,38 +21,38 @@ untranslated: true
   ~ under the License.
   -->
 
-# Single server deployment
+# 单服务器部署
 
-Druid includes a launch script, `bin/start-druid` that automatically sets various memory-related parameters based on available processors and memory.
-It accepts optional arguments such as list of services, total memory, and a config directory to override default JVM arguments and service-specific runtime properties.
+Druid 自带一个启动脚本 `bin/start-druid`，它会根据可用的处理器和内存自动设置各项与内存相关的参数。
+该脚本接受一些可选参数，例如服务列表、总内存，以及一个用于覆盖默认 JVM 参数和各服务运行时属性的配置目录。
 
-By default, the services started by `bin/start-druid`:
+默认情况下，由 `bin/start-druid` 启动的服务：
 
-- use all processors
-- can use up to 80% memory on the system
-- apply the configuration files in `conf/druid/auto` for all other settings.
+- 使用所有处理器
+- 最多可使用系统 80% 的内存
+- 其他所有设置使用 `conf/druid/auto` 中的配置文件。
 
-For details about possible arguments, run `bin/start-druid --help`.
+要了解所有可用参数的详细信息，请运行 `bin/start-druid --help`。
 
-## Single server reference configurations (deprecated)
+## 单服务器参考配置（已弃用） {#single-server-reference-configurations-deprecated}
 
-Druid includes a set of reference configurations and launch scripts for single-machine deployments.
-These start scripts are deprecated in favor of the `bin/start-druid` script documented above.
-These configuration bundles are located in `conf/druid/single-server/`.
+Druid 提供了一组用于单机部署的参考配置和启动脚本。
+这些启动脚本已被弃用，建议改用上文介绍的 `bin/start-druid` 脚本。
+这些配置包位于 `conf/druid/single-server/` 目录下。
 
-| Configuration      |Sizing|Launch command|Configuration directory|
+| 配置      |规格|启动命令|配置目录|
 |--------------------|-----------|----------|------------|
-| `nano-quickstart`  |1 CPU, 4GiB RAM|`bin/start-nano-quickstart`|`conf/druid/single-server/nano-quickstart`|
-| `micro-quickstart` |4 CPU, 16GiB RAM|`bin/start-micro-quickstart`|`conf/druid/single-server/micro-quickstart`|
-| `small`            |8 CPU, 64GiB RAM (~i3.2xlarge)|`bin/start-small`|`conf/druid/single-server/small`|
-| `medium`           |16 CPU, 128GiB RAM (~i3.4xlarge)|`bin/start-medium`|`conf/druid/single-server/medium`|
-| `large`            |32 CPU, 256GiB RAM (~i3.8xlarge)|`bin/start-large`|`conf/druid/single-server/large`|
-| `xlarge`           |64 CPU, 512GiB RAM (~i3.16xlarge)|`bin/start-xlarge`|`conf/druid/single-server/xlarge`|
+| `nano-quickstart`  |1 CPU，4GiB 内存|`bin/start-nano-quickstart`|`conf/druid/single-server/nano-quickstart`|
+| `micro-quickstart` |4 CPU，16GiB 内存|`bin/start-micro-quickstart`|`conf/druid/single-server/micro-quickstart`|
+| `small`            |8 CPU，64GiB 内存（约 i3.2xlarge）|`bin/start-small`|`conf/druid/single-server/small`|
+| `medium`           |16 CPU，128GiB 内存（约 i3.4xlarge）|`bin/start-medium`|`conf/druid/single-server/medium`|
+| `large`            |32 CPU，256GiB 内存（约 i3.8xlarge）|`bin/start-large`|`conf/druid/single-server/large`|
+| `xlarge`           |64 CPU，512GiB 内存（约 i3.16xlarge）|`bin/start-xlarge`|`conf/druid/single-server/xlarge`|
 
-The `micro-quickstart` is sized for small machines like laptops and is intended for quick evaluation use-cases.
+`micro-quickstart` 适用于笔记本电脑等小型机器，用于快速评估。
 
-The `nano-quickstart` is an even smaller configuration, targeting a machine with 1 CPU and 4GiB memory. It is meant for limited evaluations in resource constrained environments, such as small Docker containers.
+`nano-quickstart` 是更小的配置，面向 1 个 CPU、4GiB 内存的机器，适合在资源受限的环境（例如小型 Docker 容器）中进行有限的评估。
 
-The other configurations are intended for general use single-machine deployments. They are sized for hardware roughly based on Amazon's i3 series of EC2 instances.
+其他配置适用于一般用途的单机部署，其硬件规格大致参照 Amazon EC2 的 i3 系列实例。
 
-The startup scripts for these example configurations run a single ZK instance along with the Druid services. You can choose to deploy ZK separately as well.
+这些示例配置的启动脚本会在运行 Druid 服务的同时运行一个 ZK 实例。你也可以选择单独部署 ZK。

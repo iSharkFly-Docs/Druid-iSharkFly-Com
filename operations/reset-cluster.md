@@ -1,6 +1,5 @@
 ---
-title: "reset-cluster tool"
-untranslated: true
+title: "reset-cluster 工具"
 ---
 
 <!--
@@ -22,9 +21,8 @@ untranslated: true
   ~ under the License.
   -->
 
-# reset-cluster tool
+# reset-cluster 工具
 
-In older versions of Apache&circledR; Druid, `reset-cluster` was a tool that could wipe out Apache Druid cluster state stored in
-metadata and deep storage, intended primarily for use in dev and test environments. However, this tool was prone to
-becoming out of sync with the codebase since it was not used in practice during dev and testing, and could not cover
-all cleanup cases when extensions were involved. It was removed in Druid 35.0.0.
+在旧版本的 Apache&circledR; Druid 中，`reset-cluster` 是一个可以清除存储在元数据和深度存储中的 Apache Druid 集群状态的工具，
+主要用于开发和测试环境。然而，由于它在实际开发和测试中并未被使用，很容易与代码库脱节；而且在涉及扩展时，
+它也无法覆盖所有的清理场景。该工具已在 Druid 35.0.0 中移除。

@@ -119,6 +119,21 @@
 | frame（MSQ） | 帧 | |
 | durable storage | 持久存储 | |
 | error code | 错误码 | 错误码名称保留英文 |
+| authentication / authorization | 认证 / 授权 | authenticator / authorizer 译为认证器 / 授权器；escalator 保留英文 |
+| credentials / permission / role | 凭据 / 权限 / 角色 | |
+| keystore / truststore（正文） | 密钥库 / 信任库 | 属性名保留英文 |
+| certificate / CA | 证书 / 证书颁发机构（CA） | |
+| metric（监控指标表） | 指标 | 表头：指标 / 描述 / 维度 / 正常值 |
+| emit / emission period | 发送 / 发送周期 | |
+| query laning / lane | 查询分道 / lane | |
+| service tiering | 服务分层 | |
+| rolling update | 滚动升级 | |
+| high availability | 高可用 | |
+| audit log | 审计日志 | |
+| Troubleshooting | 故障排除 | |
+| Export Metadata Tool | 元数据导出工具 | |
+| Basic cluster tuning | 集群基本调优 | |
+| load spec | 加载规范 | |
 
 ## 其他约定
 

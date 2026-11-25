@@ -1,7 +1,6 @@
 ---
-title: "Migrate from firehose to input source ingestion (legacy)"
-sidebar_label: "Migrate from firehose"
-untranslated: true
+title: "从 firehose 迁移到输入源摄取（旧版）"
+sidebar_label: "从 firehose 迁移"
 ---
 
 <!--
@@ -23,45 +22,45 @@ untranslated: true
   ~ under the License.
   -->
 
-# Migrate from firehose to input source ingestion (legacy)
+# 从 firehose 迁移到输入源摄取（旧版）
 
-Apache deprecated support for Druid firehoses in version 0.17. Support for firehose ingestion was removed in version 26.0.
+Apache 在 0.17 版本中弃用了对 Druid firehose 的支持，并在 26.0 版本中移除了对 firehose 摄取的支持。
 
-Firehose ingestion doesn't work with newer Druid versions, so you must be using an ingestion spec with a defined input source before you upgrade. 
+firehose 摄取在较新的 Druid 版本中无法工作，因此在升级之前，你必须改用定义了输入源的摄取规范。
 
-## Migrate from firehose ingestion to an input source
+## 从 firehose 摄取迁移到输入源 {#migrate-from-firehose-ingestion-to-an-input-source}
 
-To migrate from firehose ingestion, you can use the Druid console to update your ingestion spec, or you can update it manually.
+要从 firehose 摄取迁移，你可以使用 Druid 控制台更新摄取规范，也可以手动更新。
 
-### Use the Druid console
+### 使用 Druid 控制台 {#use-the-druid-console}
 
-To update your ingestion spec using the Druid console, open the console and copy your spec into the **Edit spec** stage of the data loader.
+要使用 Druid 控制台更新摄取规范，请打开控制台，将你的规范复制到数据加载器的 **Edit spec**（编辑规范）阶段。
 
-Druid converts the spec into one with a defined input source. For example, it converts the [example firehose ingestion spec](#example-firehose-ingestion-spec) below into the [example ingestion spec after migration](#example-ingestion-spec-after-migration).
+Druid 会将该规范转换为定义了输入源的规范。例如，它会把下面的 [firehose 摄取规范示例](#example-firehose-ingestion-spec)转换为[迁移后的摄取规范示例](#example-ingestion-spec-after-migration)。
 
-If you're unable to use the console or you have problems with the console method, the alternative is to update your ingestion spec manually.
+如果你无法使用控制台，或者使用控制台的方法遇到问题，也可以改为手动更新摄取规范。
 
-### Update your ingestion spec manually
+### 手动更新摄取规范 {#update-your-ingestion-spec-manually}
 
-To update your ingestion spec manually, copy your existing spec into a new file. Refer to [Native batch ingestion with firehose (Deprecated)](../ingestion/native-batch-firehose.md) for a description of firehose properties.
+要手动更新摄取规范，请先将现有规范复制到一个新文件中。有关 firehose 属性的说明，请参阅[使用 firehose 的原生批量摄取（已弃用）](../ingestion/native-batch-firehose.md)。
 
-Edit the new file as follows:
+按如下方式编辑新文件：
 
-1. In the `ioConfig` component, replace the `firehose` definition with an `inputSource` definition for your chosen input source. See [Native batch input sources](../ingestion/input-sources.md) for details.
-2. Move the `timeStampSpec` definition from `parser.parseSpec` to the `dataSchema` component.
-3. Move the `dimensionsSpec` definition from `parser.parseSpec` to the `dataSchema` component.
-4. Move the `format` definition from `parser.parseSpec` to an `inputFormat` definition in `ioConfig`.
-5. Delete the `parser` definition.
-6. Save the file.
-You can check the format of your new ingestion file against the [migrated example](#example-ingestion-spec-after-migration) below.
-7. Test the new ingestion spec with a temporary data source.
-8. Once you've successfully ingested sample data with the new spec, stop firehose ingestion and switch to the new spec.
+1. 在 `ioConfig` 组件中，将 `firehose` 定义替换为所选输入源的 `inputSource` 定义。详见[原生批量输入源](../ingestion/input-sources.md)。
+2. 将 `timeStampSpec` 定义从 `parser.parseSpec` 移到 `dataSchema` 组件中。
+3. 将 `dimensionsSpec` 定义从 `parser.parseSpec` 移到 `dataSchema` 组件中。
+4. 将 `format` 定义从 `parser.parseSpec` 移到 `ioConfig` 中的 `inputFormat` 定义。
+5. 删除 `parser` 定义。
+6. 保存文件。
+你可以对照下面的[迁移后示例](#example-ingestion-spec-after-migration)检查新摄取文件的格式。
+7. 使用一个临时数据源测试新的摄取规范。
+8. 使用新规范成功摄取示例数据后，停止 firehose 摄取并切换到新规范。
 
-When the transition is complete, you can upgrade Druid to the latest version. See the [Druid release notes](https://druid.apache.org/downloads.html) for upgrade instructions.
+迁移完成后，你就可以将 Druid 升级到最新版本。升级说明请参阅 [Druid 发行说明](https://druid.apache.org/downloads.html)。
 
-### Example firehose ingestion spec
+### firehose 摄取规范示例 {#example-firehose-ingestion-spec}
 
-An example firehose ingestion spec is as follows:
+firehose 摄取规范示例如下：
 
 ```json
 {
@@ -131,9 +130,9 @@ An example firehose ingestion spec is as follows:
 }
 ```
 
-### Example ingestion spec after migration
+### 迁移后的摄取规范示例 {#example-ingestion-spec-after-migration}
 
-The following example illustrates the result of migrating the [example firehose ingestion spec](#example-firehose-ingestion-spec) to a spec with an input source:
+以下示例展示了将 [firehose 摄取规范示例](#example-firehose-ingestion-spec)迁移为使用输入源的规范后的结果：
 
 ```json
 {
@@ -200,10 +199,10 @@ The following example illustrates the result of migrating the [example firehose 
 }
 ```
 
-## Learn more
+## 了解更多 {#learn-more}
 
-For more information, see the following pages:
+更多信息请参阅以下页面：
 
-- [Ingestion](../ingestion/index.md): Overview of the Druid ingestion process.
-- [Native batch ingestion](../ingestion/native-batch.md): Description of the supported native batch indexing tasks.
-- [Ingestion spec reference](../ingestion/ingestion-spec.md): Description of the components and properties in the ingestion spec.
+- [摄取](../ingestion/index.md)：Druid 摄取过程概述。
+- [原生批量摄取](../ingestion/native-batch.md)：所支持的原生批量索引任务说明。
+- [摄取规范参考](../ingestion/ingestion-spec.md)：摄取规范中各组件和属性的说明。

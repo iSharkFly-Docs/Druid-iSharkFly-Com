@@ -1,6 +1,5 @@
 ---
-title: "pull-deps tool"
-untranslated: true
+title: "pull-deps 工具"
 ---
 
 <!--
@@ -22,75 +21,75 @@ untranslated: true
   ~ under the License.
   -->
 
-# pull-deps tool
+# pull-deps 工具
 
-`pull-deps` is an Apache&circledR; Druid tool that can pull down dependencies to the local repository and lay dependencies out into the extension directory as needed.
+`pull-deps` 是 Apache&circledR; Druid 的一个工具，它可以将依赖下载到本地仓库，并按需将依赖布置到扩展目录中。
 
-`pull-deps` has several command line options, they are as follows:
+`pull-deps` 有以下命令行选项：
 
-`-c` or `--coordinate` (Can be specified multiple times)
+`-c` 或 `--coordinate`（可多次指定）
 
-Extension coordinate to pull down, followed by a maven coordinate, e.g. org.apache.druid.extensions:mysql-metadata-storage
+要下载的扩展坐标，后面跟一个 Maven 坐标，例如 org.apache.druid.extensions:mysql-metadata-storage
 
 `--clean`
 
-Remove existing extension directories before pulling down dependencies.
+在下载依赖之前删除已有的扩展目录。
 
-`-l` or `--localRepository`
+`-l` 或 `--localRepository`
 
-A local repository that Maven will use to put downloaded files. Then pull-deps will lay these files out into the extensions directory as needed.
+Maven 用来存放所下载文件的本地仓库。之后 pull-deps 会按需将这些文件布置到扩展目录中。
 
-`-r` or `--remoteRepository`
+`-r` 或 `--remoteRepository`
 
-Add a remote repository. Unless `--no-default-remote-repositories` is provided, these will be used after https://repo1.maven.org/maven2/.
+添加一个远程仓库。除非指定了 `--no-default-remote-repositories`，否则这些仓库会排在 https://repo1.maven.org/maven2/ 之后使用。
 
 `--no-default-remote-repositories`
 
-Don't use the default remote repository, https://repo1.maven.org/maven2/. Only use the repositories provided directly via --remoteRepository.
+不使用默认远程仓库 https://repo1.maven.org/maven2/，只使用通过 --remoteRepository 直接提供的仓库。
 
-`-d` or `--defaultVersion`
+`-d` 或 `--defaultVersion`
 
-Version to use for extension coordinate that doesn't have a version information. For example, if extension coordinate is `org.apache.druid.extensions:mysql-metadata-storage`, and default version is `39.0.0`, then this coordinate will be treated as `org.apache.druid.extensions:mysql-metadata-storage:39.0.0`
+用于未包含版本信息的扩展坐标的版本。例如，如果扩展坐标为 `org.apache.druid.extensions:mysql-metadata-storage`，默认版本为 `39.0.0`，那么该坐标将被视为 `org.apache.druid.extensions:mysql-metadata-storage:39.0.0`
 
 `--use-proxy`
 
-Use http/https proxy to send request to the remote repository servers. `--proxy-host` and `--proxy-port` must be set explicitly if this option is enabled.
+使用 http/https 代理向远程仓库服务器发送请求。启用此选项时，必须显式设置 `--proxy-host` 和 `--proxy-port`。
 
 `--proxy-type`
 
-Set the proxy type, Should be either *http* or *https*, default value is *https*.
+设置代理类型，取值应为 *http* 或 *https*，默认值为 *https*。
 
 `--proxy-host`
 
-Set the proxy host. e.g. proxy.com.
+设置代理主机，例如 proxy.com。
 
 `--proxy-port`
 
-Set the proxy port number. e.g. 8080.
+设置代理端口号，例如 8080。
 
 `--proxy-username`
 
-Set a username to connect to the proxy, this option is only required if the proxy server uses authentication.
+设置连接代理所用的用户名。只有当代理服务器启用了身份验证时才需要此选项。
 
 `--proxy-password`
 
-Set a password to connect to the proxy, this option is only required if the proxy server uses authentication.
+设置连接代理所用的密码。只有当代理服务器启用了身份验证时才需要此选项。
 
-To run `pull-deps`, you should
+要运行 `pull-deps`，你需要：
 
-1) Specify `druid.extensions.directory` which tells `pull-deps` where to put extensions. If you don't specify them,  default values will be used, see [Configuration](../configuration/index.md).
+1) 指定 `druid.extensions.directory`，告诉 `pull-deps` 将扩展放在哪里。如果不指定，将使用默认值，参见[配置](../configuration/index.md)。
 
-2) Tell `pull-deps` what to download using `-c` option, which are followed by a maven coordinate.
+2) 通过 `-c` 选项告诉 `pull-deps` 要下载什么，选项后面跟一个 Maven 坐标。
 
-Example:
+示例：
 
-Suppose you want to download ```mysql-metadata-storage``` with a specific version, you can run `pull-deps` command with `-c org.apache.druid.extensions:mysql-metadata-storage:39.0.0`, an example command would be:
+假设你想下载特定版本的 ```mysql-metadata-storage```，可以使用 `-c org.apache.druid.extensions:mysql-metadata-storage:39.0.0` 运行 `pull-deps` 命令，示例命令如下：
 
 ```
 java -classpath "/my/druid/lib/*" org.apache.druid.cli.Main tools pull-deps --clean -c org.apache.druid.extensions:mysql-metadata-storage:39.0.0
 ```
 
-Because `--clean` is supplied, this command will first remove the directories specified at `druid.extensions.directory`, then recreate them and start downloading the extensions there. After finishing downloading, if you go to the extension directories you specified, you will see
+由于指定了 `--clean`，该命令会先删除 `druid.extensions.directory` 指定的目录，然后重新创建这些目录，并开始将扩展下载到其中。下载完成后，进入你指定的扩展目录，可以看到：
 
 ```
 tree extensions
@@ -99,14 +98,14 @@ extensions
     └── mysql-metadata-storage-39.0.0.jar
 ```
 
-Note that if you specify `--defaultVersion`, you don't have to put version information in the coordinate. For example, if you want `mysql-metadata-storage` to use version `39.0.0`,  you can change the command above to
+请注意，如果指定了 `--defaultVersion`，就不必在坐标中写版本信息。例如，如果希望 `mysql-metadata-storage` 使用 `39.0.0` 版本，可以将上面的命令改为：
 
 ```
 java -classpath "/my/druid/lib/*" org.apache.druid.cli.Main tools pull-deps --defaultVersion 39.0.0 --clean -c org.apache.druid.extensions:mysql-metadata-storage
 ```
 
 :::info
- Please note to use the pull-deps tool you must know the Maven groupId, artifactId, and version of your extension.
+ 请注意，要使用 pull-deps 工具，你必须知道扩展的 Maven groupId、artifactId 和版本。
 
- For Druid community extensions listed [here](../configuration/extensions.md), the groupId is "org.apache.druid.extensions.contrib" and the artifactId is the name of the extension.
+ 对于[这里](../configuration/extensions.md)列出的 Druid 社区扩展，groupId 为 "org.apache.druid.extensions.contrib"，artifactId 为扩展的名称。
 :::

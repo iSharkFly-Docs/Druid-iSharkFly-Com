@@ -1,7 +1,6 @@
 ---
-title: "Automated cleanup for metadata records"
-sidebar_label: "Automated metadata cleanup"
-untranslated: true
+title: "自动清理元数据记录"
+sidebar_label: "自动清理元数据"
 ---
 
 <!--
@@ -23,169 +22,169 @@ untranslated: true
   ~ under the License.
   -->
 
-# Automated cleanup for metadata records
+# 自动清理元数据记录
 
-Apache&circledR; Druid relies on [metadata storage](../design/metadata-storage.md) to track information on data storage, operations, and system configuration.
-The metadata store includes the following:
+Apache&circledR; Druid 依靠[元数据存储](../design/metadata-storage.md)来跟踪数据存储、运维操作和系统配置等信息。
+元数据存储包含以下内容：
 
-- Segment records
-- Audit records
-- Supervisor records
-- Rule records
-- Compaction configuration records
-- Datasource records created by supervisors
-- Indexer task logs
-- Indexing State records
+- 段记录
+- 审计记录
+- supervisor 记录
+- 规则记录
+- 压缩配置记录
+- 由 supervisor 创建的数据源记录
+- 索引器任务日志
+- 索引状态（Indexing State）记录
 
-When you delete some entities from Apache Druid, records related to the entity may remain in the metadata store.
-If you have a high datasource churn rate, meaning you frequently create and delete many short-lived datasources or other related entities like compaction configuration or rules, the leftover records can fill your metadata store and cause performance issues.
-To maintain metadata store performance, you can configure Apache Druid to automatically remove records associated with deleted entities from the metadata store.
+从 Apache Druid 中删除某些实体后，与该实体相关的记录可能仍留在元数据存储中。
+如果数据源的变动率很高，即频繁创建和删除大量短期存在的数据源，或者压缩配置、规则等相关实体，这些残留记录可能会占满元数据存储并导致性能问题。
+为了保持元数据存储的性能，可以将 Apache Druid 配置为自动从元数据存储中删除与已删除实体相关的记录。
 
-By default, Druid automatically cleans up metadata older than 90 days.
-This applies to all metadata entities in this topic except compaction configuration records and indexer task logs, for which cleanup is disabled by default.
-You can configure the retention period for each metadata type, when available, through the record's `durationToRetain` property.
-Certain records may require additional conditions be satisfied before clean up occurs.
+默认情况下，Druid 会自动清理超过 90 天的元数据。
+这适用于本文涉及的所有元数据实体，但压缩配置记录和索引器任务日志除外，这两者的清理默认是禁用的。
+对于支持的元数据类型，可以通过该记录的 `durationToRetain` 属性配置其保留期。
+某些记录在清理之前可能还需要满足额外的条件。
 
-See the [example](#example-configuration-for-automated-metadata-cleanup) for how you can customize the automated metadata cleanup for a specific use case.
+关于如何针对特定场景定制自动元数据清理，请参阅[示例](#example-configuration-for-automated-metadata-cleanup)。
 
 
-## Automated cleanup strategies
+## 自动清理策略 {#automated-cleanup-strategies}
 
-There are several cases when you should consider automated cleanup of the metadata related to deleted datasources:
-- If you know you have many high-churn datasources, for example, you have scripts that create and delete supervisors regularly.
-- If you have issues with the hard disk for your metadata database filling up.
-- If you run into performance issues with the metadata database. For example, API calls are very slow or fail to execute.
+在以下几种情况下，应考虑自动清理与已删除数据源相关的元数据：
+- 你知道存在大量高变动率的数据源，例如有脚本定期创建和删除 supervisor。
+- 元数据数据库所在的硬盘出现空间被占满的问题。
+- 元数据数据库遇到性能问题，例如 API 调用非常慢或执行失败。
 
-If you have compliance requirements to keep audit records and you enable automated cleanup for audit records, use alternative methods to preserve audit metadata, for example, by periodically exporting audit metadata records to external storage.
+如果出于合规要求需要保留审计记录，而又启用了审计记录的自动清理，请使用其他方式保存审计元数据，例如定期将审计元数据记录导出到外部存储。
 
-## Configure automated metadata cleanup
+## 配置自动元数据清理 {#configure-automated-metadata-cleanup}
 
-You can configure cleanup for each entity separately, as described in this section.
-Unless otherwise specified, define the properties in the `coordinator/runtime.properties` file.
+如本节所述，可以为每种实体分别配置清理。
+除非另有说明，请在 `coordinator/runtime.properties` 文件中定义这些属性。
 
-The cleanup of one entity may depend on the cleanup of another entity as follows:
-- You have to configure a [kill task for segment records](#segment-records-and-segments-in-deep-storage-kill-task) before you can configure automated cleanup for [rules](#rules-records) or [compaction configuration](#compaction-configuration-records).
-- You have to schedule the metadata management tasks to run at the same or higher frequency as your most frequent cleanup job. For example, if your most frequent cleanup job is every hour, set the metadata store management period to one hour or less: `druid.coordinator.period.metadataStoreManagementPeriod=P1H`.
+一种实体的清理可能依赖于另一种实体的清理，具体如下：
+- 必须先配置[段记录的 Kill 任务](#segment-records-and-segments-in-deep-storage-kill-task)，才能为[规则](#rules-records)或[压缩配置](#compaction-configuration-records)配置自动清理。
+- 元数据管理任务的调度频率必须等于或高于最频繁的清理作业。例如，如果最频繁的清理作业每小时执行一次，就应将元数据存储管理周期设置为一小时或更短：`druid.coordinator.period.metadataStoreManagementPeriod=P1H`。
 
-For details on configuration properties, see [Metadata management](../configuration/index.md#metadata-management).
-If you want to skip the details, check out the [example](#example-configuration-for-automated-metadata-cleanup) for configuring automated metadata cleanup.
+有关配置属性的详细信息，请参阅[元数据管理](../configuration/index.md#metadata-management)。
+如果想跳过细节，可以直接查看配置自动元数据清理的[示例](#example-configuration-for-automated-metadata-cleanup)。
 
-### Segment records and segments in deep storage (kill task)
-
-:::info
- The kill task is the only configuration in this topic that affects actual data in deep storage and not simply metadata or logs.
-:::
-
-Segment records and segments in deep storage become eligible for deletion when both of the following conditions hold:
-
-- When they meet the eligibility requirement of kill task datasource configuration according to `killDataSourceWhitelist` set in the Coordinator dynamic configuration. See [Dynamic configuration](../configuration/index.md#dynamic-configuration).
-- When the `durationToRetain` time has passed since their creation.
-
-Refer to [Data Management on Coordinator](../configuration/index.md#data-management) to configure auto-kill of unused segments on the Coordinator.
-
-### Audit records
-
-All audit records become eligible for deletion when the `durationToRetain` time has passed since their creation.
-
-Audit cleanup uses the following configuration:
- - `druid.coordinator.kill.audit.on`: When `true`, enables cleanup for audit records.
- - `druid.coordinator.kill.audit.period`: Defines the frequency in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601#Durations) for the cleanup job to check for and delete eligible audit records. Defaults to `P1D`.
- - `druid.coordinator.kill.audit.durationToRetain`: Defines the retention period in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601#Durations) after creation that audit records become eligible for deletion.
-
-### Supervisor records
-
-Supervisor records become eligible for deletion when the supervisor is terminated and the `durationToRetain` time has passed since their creation.
-
-Supervisor cleanup uses the following configuration:
- - `druid.coordinator.kill.supervisor.on`: When `true`, enables cleanup for supervisor records.
- - `druid.coordinator.kill.supervisor.period`: Defines the frequency in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601#Durations) for the cleanup job to check for and delete eligible supervisor records. Defaults to `P1D`.
- - `druid.coordinator.kill.supervisor.durationToRetain`: Defines the retention period in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601#Durations) after creation that supervisor records become eligible for deletion.
-
-### Rules records
-
-Rule records become eligible for deletion when all segments for the datasource have been killed by the kill task and the `durationToRetain` time has passed since their creation. Automated cleanup for rules requires a [kill task](#segment-records-and-segments-in-deep-storage-kill-task).
-
-Rule cleanup uses the following configuration:
- - `druid.coordinator.kill.rule.on`: When `true`, enables cleanup for rules records.
- - `druid.coordinator.kill.rule.period`: Defines the frequency in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601#Durations) for the cleanup job to check for and delete eligible rules records. Defaults to `P1D`.
- - `druid.coordinator.kill.rule.durationToRetain`: Defines the retention period in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601#Durations) after creation that rules records become eligible for deletion.
-
-### Compaction configuration records
-
-Druid retains all compaction configuration records by default, which should be suitable for most use cases.
-If you create and delete short-lived datasources with high frequency, and you set auto compaction configuration on those datasources, then consider turning on automated cleanup of compaction configuration records.
+### 段记录和深度存储中的段（Kill 任务） {#segment-records-and-segments-in-deep-storage-kill-task}
 
 :::info
- With automated cleanup of compaction configuration records, if you create a compaction configuration for some datasource before the datasource exists, for example if initial ingestion is still ongoing, Druid may remove the compaction configuration.
-To prevent the configuration from being prematurely removed, wait for the datasource to be created before applying the compaction configuration to the datasource.
+ Kill 任务是本文中唯一会影响深度存储中实际数据的配置，而不仅仅是元数据或日志。
 :::
 
-Unlike other metadata records, compaction configuration records do not have a retention period set by `durationToRetain`. Druid deletes compaction configuration records at every cleanup cycle for inactive datasources, which do not have segments either used or unused.
+当同时满足以下两个条件时，段记录和深度存储中的段即可被删除：
 
-Compaction configuration records in the `druid_config` table become eligible for deletion after all segments for the datasource have been killed by the kill task. Automated cleanup for compaction configuration requires a [kill task](#segment-records-and-segments-in-deep-storage-kill-task).
+- 根据 Coordinator 动态配置中设置的 `killDataSourceWhitelist`，满足 Kill 任务数据源配置的资格要求。请参阅[动态配置](../configuration/index.md#dynamic-configuration)。
+- 自创建以来已经超过 `durationToRetain` 时间。
 
-Compaction configuration cleanup uses the following configuration:
- - `druid.coordinator.kill.compaction.on`: When `true`, enables cleanup for compaction configuration records.
- - `druid.coordinator.kill.compaction.period`: Defines the frequency in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601#Durations) for the cleanup job to check for and delete eligible compaction configuration records. Defaults to `P1D`.
+要在 Coordinator 上配置自动 kill 未使用的段，请参阅 [Coordinator 上的数据管理](../configuration/index.md#data-management)。
+
+### 审计记录 {#audit-records}
+
+所有审计记录在创建后超过 `durationToRetain` 时间即可被删除。
+
+审计记录清理使用以下配置：
+ - `druid.coordinator.kill.audit.on`：为 `true` 时启用审计记录的清理。
+ - `druid.coordinator.kill.audit.period`：以 [ISO 8601 格式](https://en.wikipedia.org/wiki/ISO_8601#Durations)定义清理作业检查并删除符合条件的审计记录的频率。默认为 `P1D`。
+ - `druid.coordinator.kill.audit.durationToRetain`：以 [ISO 8601 格式](https://en.wikipedia.org/wiki/ISO_8601#Durations)定义保留期，审计记录在创建后超过该时长即可被删除。
+
+### supervisor 记录 {#supervisor-records}
+
+当 supervisor 已终止，并且自创建以来已超过 `durationToRetain` 时间时，supervisor 记录即可被删除。
+
+supervisor 记录清理使用以下配置：
+ - `druid.coordinator.kill.supervisor.on`：为 `true` 时启用 supervisor 记录的清理。
+ - `druid.coordinator.kill.supervisor.period`：以 [ISO 8601 格式](https://en.wikipedia.org/wiki/ISO_8601#Durations)定义清理作业检查并删除符合条件的 supervisor 记录的频率。默认为 `P1D`。
+ - `druid.coordinator.kill.supervisor.durationToRetain`：以 [ISO 8601 格式](https://en.wikipedia.org/wiki/ISO_8601#Durations)定义保留期，supervisor 记录在创建后超过该时长即可被删除。
+
+### 规则记录 {#rules-records}
+
+当数据源的所有段都已被 Kill 任务删除，并且自创建以来已超过 `durationToRetain` 时间时，规则记录即可被删除。规则的自动清理需要配置 [Kill 任务](#segment-records-and-segments-in-deep-storage-kill-task)。
+
+规则记录清理使用以下配置：
+ - `druid.coordinator.kill.rule.on`：为 `true` 时启用规则记录的清理。
+ - `druid.coordinator.kill.rule.period`：以 [ISO 8601 格式](https://en.wikipedia.org/wiki/ISO_8601#Durations)定义清理作业检查并删除符合条件的规则记录的频率。默认为 `P1D`。
+ - `druid.coordinator.kill.rule.durationToRetain`：以 [ISO 8601 格式](https://en.wikipedia.org/wiki/ISO_8601#Durations)定义保留期，规则记录在创建后超过该时长即可被删除。
+
+### 压缩配置记录 {#compaction-configuration-records}
+
+默认情况下，Druid 会保留所有压缩配置记录，这适用于大多数场景。
+如果你会高频率地创建和删除短期存在的数据源，并且为这些数据源设置了自动压缩配置，那么可以考虑开启压缩配置记录的自动清理。
+
+:::info
+ 启用压缩配置记录的自动清理后，如果在某个数据源尚不存在时就为其创建了压缩配置（例如初始摄取仍在进行中），Druid 可能会删除该压缩配置。
+为防止配置被过早删除，请等到数据源创建完成后，再将压缩配置应用到该数据源。
+:::
+
+与其他元数据记录不同，压缩配置记录没有通过 `durationToRetain` 设置的保留期。对于不活跃的数据源（即既没有已使用的段也没有未使用的段的数据源），Druid 会在每个清理周期中删除其压缩配置记录。
+
+数据源的所有段都被 Kill 任务删除后，`druid_config` 表中的压缩配置记录即可被删除。压缩配置的自动清理需要配置 [Kill 任务](#segment-records-and-segments-in-deep-storage-kill-task)。
+
+压缩配置清理使用以下配置：
+ - `druid.coordinator.kill.compaction.on`：为 `true` 时启用压缩配置记录的清理。
+ - `druid.coordinator.kill.compaction.period`：以 [ISO 8601 格式](https://en.wikipedia.org/wiki/ISO_8601#Durations)定义清理作业检查并删除符合条件的压缩配置记录的频率。默认为 `P1D`。
 
 
 :::info
-If you already have an extremely large compaction configuration, you may not be able to delete compaction configuration due to size limits with the audit log. In this case you can set `druid.audit.manager.maxPayloadSizeBytes` and `druid.audit.manager.skipNullField` to avoid the auditing issue. See [Audit logging](../configuration/index.md#audit-logging).
+如果现有的压缩配置已经非常大，可能会由于审计日志的大小限制而无法删除压缩配置。这种情况下，可以设置 `druid.audit.manager.maxPayloadSizeBytes` 和 `druid.audit.manager.skipNullField` 来避免审计问题。请参阅[审计日志](../configuration/index.md#audit-logging)。
 :::
 
-### Indexing State Records
+### 索引状态记录 {#indexing-state-records}
 
 :::info
-Indexing State Records are cleaned up by the overlord. Therefore, this section should be configured in the `overlord/runtime.properties` file.
+索引状态记录由 Overlord 负责清理，因此本节的配置应写在 `overlord/runtime.properties` 文件中。
 :::
 
 :::info
-Indexing State Records are only created if you are using automatic compaction supervisors.
+只有在使用自动压缩 supervisor 时才会创建索引状态记录。
 :::
 
-Indexing State records become eligible for deletion in the following scenarios:
-- When no `used` segments have an `indexing_state_fingerprint` that is equal to the `fingerprint` of the record.
-- When a record has `pending` state set to `true`
+在以下情况下，索引状态记录即可被删除：
+- 没有任何 `used` 段的 `indexing_state_fingerprint` 等于该记录的 `fingerprint`。
+- 记录的 `pending` 状态被设置为 `true`。
 
-Indexing State cleanup uses the following configuration:
- - `druid.overlord.kill.indexingStates.on`: When `true`, enables cleanup for indexing state records.
- - `druid.overlord.kill.indexingStates.period`: Defines the frequency in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601#Durations) for the cleanup job to check for and delete eligible indexing state records. Defaults to `P1D`.
- - `druid.overlord.kill.indexingStates.durationToRetain`:  Defines the retention period in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601#Durations) after indexing state records are marked as `used=false` become eligible for deletion. Defaults to `P7D`.
- - `druid.overlord.kill.indexingStates.pendingDurationToRetain`: Defines the retention period in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601#Durations) after creation that pending indexing state records become eligible for deletion. Defaults to `P7D`.
-   - It is recommended that this value be greater than the maximum expected duration of compaction tasks to avoid pending records being deleted prematurely.
+索引状态清理使用以下配置：
+ - `druid.overlord.kill.indexingStates.on`：为 `true` 时启用索引状态记录的清理。
+ - `druid.overlord.kill.indexingStates.period`：以 [ISO 8601 格式](https://en.wikipedia.org/wiki/ISO_8601#Durations)定义清理作业检查并删除符合条件的索引状态记录的频率。默认为 `P1D`。
+ - `druid.overlord.kill.indexingStates.durationToRetain`：以 [ISO 8601 格式](https://en.wikipedia.org/wiki/ISO_8601#Durations)定义保留期，索引状态记录在被标记为 `used=false` 后超过该时长即可被删除。默认为 `P7D`。
+ - `druid.overlord.kill.indexingStates.pendingDurationToRetain`：以 [ISO 8601 格式](https://en.wikipedia.org/wiki/ISO_8601#Durations)定义保留期，处于 pending 状态的索引状态记录在创建后超过该时长即可被删除。默认为 `P7D`。
+   - 建议将该值设置得大于压缩任务的最长预期持续时间，以免 pending 记录被过早删除。
 
-### Datasource records created by supervisors
+### 由 supervisor 创建的数据源记录 {#datasource-records-created-by-supervisors}
 
-Datasource records created by supervisors become eligible for deletion when the supervisor is terminated or does not exist in the `druid_supervisors` table and the `durationToRetain` time has passed since their creation.
+当 supervisor 已终止或在 `druid_supervisors` 表中不存在，并且自创建以来已超过 `durationToRetain` 时间时，由 supervisor 创建的数据源记录即可被删除。
 
-Datasource cleanup uses the following configuration:
- - `druid.coordinator.kill.datasource.on`: When `true`, enables cleanup datasources created by supervisors.
- - `druid.coordinator.kill.datasource.period`: Defines the frequency in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601#Durations) for the cleanup job to check for and delete eligible datasource records. Defaults to `P1D`.
- - `druid.coordinator.kill.datasource.durationToRetain`: Defines the retention period in [ISO 8601 format](https://en.wikipedia.org/wiki/ISO_8601#Durations) after creation that datasource records become eligible for deletion.
+数据源记录清理使用以下配置：
+ - `druid.coordinator.kill.datasource.on`：为 `true` 时启用对由 supervisor 创建的数据源的清理。
+ - `druid.coordinator.kill.datasource.period`：以 [ISO 8601 格式](https://en.wikipedia.org/wiki/ISO_8601#Durations)定义清理作业检查并删除符合条件的数据源记录的频率。默认为 `P1D`。
+ - `druid.coordinator.kill.datasource.durationToRetain`：以 [ISO 8601 格式](https://en.wikipedia.org/wiki/ISO_8601#Durations)定义保留期，数据源记录在创建后超过该时长即可被删除。
 
-### Indexer task logs
+### 索引器任务日志 {#indexer-task-logs}
 
-You can configure the Overlord to periodically delete indexer task logs and associated metadata. During cleanup, the Overlord removes the following:
-* Indexer task logs from deep storage.
-* Indexer task log metadata from the tasks table in [metadata storage](../configuration/index.md#metadata-storage) (named `druid_tasks` by default).
+可以配置 Overlord 定期删除索引器任务日志及其相关元数据。在清理过程中，Overlord 会删除以下内容：
+* 深度存储中的索引器任务日志。
+* [元数据存储](../configuration/index.md#metadata-storage)中任务表（默认名为 `druid_tasks`）里的索引器任务日志元数据。
 
-To configure cleanup of task logs by the Overlord, set the following properties in the `overlord/runtime.properties` file.
+要配置由 Overlord 清理任务日志，请在 `overlord/runtime.properties` 文件中设置以下属性。
 
-Indexer task log cleanup on the Overlord uses the following configuration:
-- `druid.indexer.logs.kill.enabled`: When `true`, enables cleanup of task logs.
-- `druid.indexer.logs.kill.durationToRetain`: Defines the length of time in milliseconds to retain task logs.
-- `druid.indexer.logs.kill.initialDelay`: Defines the length of time in milliseconds after the Overlord starts before it executes its first job to kill task logs.
-- `druid.indexer.logs.kill.delay`: The length of time in milliseconds between jobs to kill task logs.
+Overlord 上的索引器任务日志清理使用以下配置：
+- `druid.indexer.logs.kill.enabled`：为 `true` 时启用任务日志的清理。
+- `druid.indexer.logs.kill.durationToRetain`：定义任务日志的保留时长，单位为毫秒。
+- `druid.indexer.logs.kill.initialDelay`：定义 Overlord 启动后到执行第一次任务日志 kill 作业之间的时长，单位为毫秒。
+- `druid.indexer.logs.kill.delay`：两次任务日志 kill 作业之间的间隔时长，单位为毫秒。
 
-For more detail, see [Task logging](../configuration/index.md#task-logging).
+更多详细信息，请参阅[任务日志](../configuration/index.md#task-logging)。
 
 
-## Disable automated metadata cleanup
+## 禁用自动元数据清理 {#disable-automated-metadata-cleanup}
 
-Druid automatically cleans up metadata records, excluding compaction configuration records and indexer task logs.
-To disable automated metadata cleanup
+Druid 会自动清理元数据记录，但不包括压缩配置记录和索引器任务日志。
+要禁用自动元数据清理，
 
-set the following properties in the `coordinator/runtime.properties` file:
+请在 `coordinator/runtime.properties` 文件中设置以下属性：
 
 ```properties
 # Keep unused segments
@@ -203,18 +202,18 @@ druid.coordinator.kill.rule.on=false
 # Keep datasource records created by supervisors
 druid.coordinator.kill.datasource.on=false
 ```
-set the following properties in the `overlord/runtime.properties` file:
+并在 `overlord/runtime.properties` 文件中设置以下属性：
 
 ```properties
 # Keep indexing state records
 druid.overlord.kill.indexingStates.on=false
 ```
 
-## Example configuration for automated metadata cleanup
+## 自动元数据清理配置示例 {#example-configuration-for-automated-metadata-cleanup}
 
-Consider a scenario where you have scripts to create and delete hundreds of datasources and related entities a day. You do not want to fill your metadata store with leftover records. The datasources and related entities tend to persist for only one or two days. Therefore, you want to run a cleanup job that identifies and removes leftover records that are at least four days old after a seven day buffer period in case you want to recover the data. The exception is for audit logs, which you need to retain for 30 days:
+假设你有脚本每天创建和删除数百个数据源及相关实体，而你不希望残留记录占满元数据存储。这些数据源及相关实体通常只存在一到两天。因此，你希望运行一个清理作业，在 7 天缓冲期之后（以备需要恢复数据）识别并删除至少已存在 4 天的残留记录。审计日志是个例外，需要保留 30 天：
 
-Coordinator configuration (`coordinator/runtime.properties`):
+Coordinator 配置（`coordinator/runtime.properties`）：
 
 ```properties
 ...
@@ -259,7 +258,7 @@ druid.coordinator.kill.datasource.durationToRetain=P4D
 ...
 ```
 
-Overlord configuration - if using automatic compaction supervisors (`overlord/runtime.properties`):
+Overlord 配置——如果使用自动压缩 supervisor（`overlord/runtime.properties`）：
 
 ```properties
 ...
@@ -271,8 +270,8 @@ druid.overlord.kill.indexingStates.pendingDurationToRetain=P4D
 ...
 ```
 
-## Learn more
-See the following topics for more information:
-- [Metadata management](../configuration/index.md#metadata-management) for metadata store configuration reference.
-- [Metadata storage](../design/metadata-storage.md) for an overview of the metadata storage database.
+## 了解更多 {#learn-more}
+更多信息请参阅以下主题：
+- [元数据管理](../configuration/index.md#metadata-management)：元数据存储配置参考。
+- [元数据存储](../design/metadata-storage.md)：元数据存储数据库概述。
 
