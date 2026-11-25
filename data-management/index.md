@@ -1,7 +1,6 @@
 ---
-title: "Data management"
-sidebar_label: "Overview"
-untranslated: true
+title: "数据管理"
+sidebar_label: "概述"
 ---
 
 <!--
@@ -23,14 +22,11 @@ untranslated: true
   ~ under the License.
   -->
 
-# Data management
+# 数据管理
 
-Apache&circledR; Druid stores data [partitioned by time chunk](../design/storage.md) in immutable
-files called [segments](../design/segments.md). Data management operations involving replacing, or deleting,
-these segments include:
+Apache&circledR; Druid 将数据[按时间块分区](../design/storage.md)，存储在称为[段](../design/segments.md)的不可变文件中。涉及替换或删除这些段的数据管理操作包括：
 
-- [Updates](update.md) to existing data.
-- [Deletion](delete.md) of existing data.
-- [Schema changes](schema-changes.md) for new and existing data.
-- [Compaction](compaction.md) and [automatic compaction](automatic-compaction.md), which reindex existing data to
-  optimize storage footprint and performance.
+- 对已有数据的[更新](update.md)。
+- 对已有数据的[删除](delete.md)。
+- 针对新数据和已有数据的 [schema 变更](schema-changes.md)。
+- [压缩](compaction.md)与[自动压缩](automatic-compaction.md)，它们会对已有数据进行重新索引，以优化存储占用和性能。

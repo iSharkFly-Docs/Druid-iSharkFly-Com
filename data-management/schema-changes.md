@@ -1,6 +1,5 @@
 ---
-title: "Schema changes"
-untranslated: true
+title: "Schema 变更"
 ---
 
 <!--
@@ -22,19 +21,17 @@ untranslated: true
   ~ under the License.
   -->
 
-# Schema changes
+# Schema 变更
 
-## For new data
+## 针对新数据 {#for-new-data}
 
-Apache&circledR; Druid allows you to provide a new schema for new data without the need to update the schema of any existing data.
-It is sufficient to update your supervisor spec, if using [streaming ingestion](../ingestion/index.md#streaming), or to
-provide the new schema the next time you do a [batch ingestion](../ingestion/index.md#batch). This is made possible by
-the fact that each [segment](../design/segments.md), at the time it is created, stores a
-copy of its own schema. Druid reconciles all of these individual segment schemas automatically at query time.
+Apache&circledR; Druid 允许你为新数据提供新的 schema，而无需更新任何已有数据的 schema。
+如果使用[流式摄取](../ingestion/index.md#streaming)，只需更新 supervisor 规范即可；如果使用[批量摄取](../ingestion/index.md#batch)，
+在下一次摄取时提供新的 schema 即可。之所以能够做到这一点，是因为每个[段](../design/segments.md)在创建时都会
+存储一份自身 schema 的副本。Druid 会在查询时自动协调所有这些段各自的 schema。
 
-## For existing data
+## 针对已有数据 {#for-existing-data}
 
-Schema changes are sometimes necessary for existing data. For example, you may want to change the type of a column in
-previously-ingested data, or drop a column entirely. Druid handles this using [reindexing](update.md), the same method
-it uses to handle updates of existing data. Reindexing involves rewriting all affected segments and can be a
-time-consuming operation.
+有时需要对已有数据进行 schema 变更。例如，你可能想要更改之前已摄取数据中某一列的类型，或者完全删除某一列。Druid 通过[重新索引](update.md)来处理这类变更，
+这与它处理已有数据更新时所用的方法相同。重新索引需要重写所有受影响的段，
+可能是一项耗时的操作。

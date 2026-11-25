@@ -1,7 +1,6 @@
 ---
-title: "SQL-based ingestion concepts"
-sidebar_label: "Key concepts"
-untranslated: true
+title: "基于 SQL 的摄取概念"
+sidebar_label: "关键概念"
 ---
 
 <!--
@@ -23,278 +22,189 @@ untranslated: true
   ~ under the License.
   -->
 
-# SQL-based ingestion concepts
+# 基于 SQL 的摄取概念
 
-This page describes SQL-based batch ingestion using the [multi-stage query (MSQ) task engine](../multi-stage-query/index.md). Refer to the [ingestion methods](../ingestion/index.md#batch) table to determine which ingestion method is right for you.
+本页介绍使用[多阶段查询（MSQ）任务引擎](../multi-stage-query/index.md)进行基于 SQL 的批量摄取。请参考[摄取方法](../ingestion/index.md#batch)表格，确定哪种摄取方法适合你。
 
-## Multi-stage query task engine
+## 多阶段查询任务引擎 {#multi-stage-query-task-engine}
 
-The MSQ task engine executes SQL statements as batch tasks in the indexing service, which execute on [Middle Managers](../design/architecture.md#druid-services).
-[INSERT](reference.md#insert) and [REPLACE](reference.md#replace) tasks publish [segments](../design/storage.md) just like [all other forms of batch ingestion](../ingestion/index.md#batch). Each query occupies at least two task slots while running: one controller task, and at least one worker task. The MSQ task engine also supports running SELECT queries as batch tasks. The behavior and result format of plain SELECT (without INSERT or REPLACE) is subject to change.
+MSQ 任务引擎在索引服务中以批量任务的形式执行 SQL 语句，这些任务运行在 [Middle Manager](../design/architecture.md#druid-services) 上。[INSERT](reference.md#insert) 和 [REPLACE](reference.md#replace) 任务发布[段](../design/storage.md)的方式与[其他所有形式的批量摄取](../ingestion/index.md#batch)相同。每个查询在运行期间至少占用两个任务槽：一个 controller 任务，以及至少一个 worker 任务。MSQ 任务引擎也支持以批量任务的形式运行 SELECT 查询。普通 SELECT（不带 INSERT 或 REPLACE）的行为和结果格式可能会发生变化。
 
-You can execute SQL statements using the MSQ task engine through the **Query** view in the [web
-console](../operations/web-console.md) or through the [`/druid/v2/sql/task` API](../api-reference/sql-ingestion-api.md).
+你可以通过 [Web 控制台](../operations/web-console.md)的 **Query** 视图，或通过 [`/druid/v2/sql/task` API](../api-reference/sql-ingestion-api.md)，使用 MSQ 任务引擎执行 SQL 语句。
 
-For more details on how SQL queries are executed using the MSQ task engine, see [multi-stage query
-tasks](#multi-stage-query-tasks).
+有关 MSQ 任务引擎如何执行 SQL 查询的更多详情，请参阅[多阶段查询任务](#multi-stage-query-tasks)。
 
-## SQL extensions
+## SQL 扩展 {#sql-extensions}
 
-To support ingestion, additional SQL functionality is available through the MSQ task engine.
+为了支持摄取，MSQ 任务引擎提供了额外的 SQL 功能。
 
 <a name="extern"></a>
 
-### Read external data with `EXTERN`
+### 使用 `EXTERN` 读取外部数据 {#read-external-data-with-extern}
 
-Query tasks can access external data through the `EXTERN` function, using any native batch [input
-source](../ingestion/input-sources.md) and [input format](../ingestion/data-formats.md#input-format).
+查询任务可以通过 `EXTERN` 函数访问外部数据，并可使用任意原生批量[输入源](../ingestion/input-sources.md)和[输入格式](../ingestion/data-formats.md#input-format)。
 
-`EXTERN` can read multiple files in parallel across different worker tasks. However, `EXTERN` does not split individual
-files across multiple worker tasks. If you have a small number of very large input files, you can increase query
-parallelism by splitting up your input files.
+`EXTERN` 可以在不同的 worker 任务之间并行读取多个文件。但是，`EXTERN` 不会把单个文件拆分到多个 worker 任务上处理。如果你的输入文件数量少但单个文件很大，可以通过拆分输入文件来提高查询并行度。
 
-For more information about the syntax, see [`EXTERN`](./reference.md#extern-function).
+有关语法的更多信息，请参阅 [`EXTERN`](./reference.md#extern-function)。
 
-See also the set of SQL-friendly input-source-specific table functions which may be more convenient
-than `EXTERN`.
+另请参阅一组针对特定输入源、对 SQL 更友好的表函数，它们可能比 `EXTERN` 更方便。
 
 <a name="insert"></a>
 
-### Load data with `INSERT`
+### 使用 `INSERT` 加载数据 {#load-data-with-insert}
 
-`INSERT` statements can create a new datasource or append to an existing datasource. In Druid SQL, unlike standard SQL,
-there is no syntactical difference between creating a table and appending data to a table. Druid does not include a
-`CREATE TABLE` statement.
+`INSERT` 语句可以创建新的数据源，也可以向已有数据源追加数据。与标准 SQL 不同，在 Druid SQL 中，创建表和向表中追加数据在语法上没有区别。Druid 不提供 `CREATE TABLE` 语句。
 
-Nearly all `SELECT` capabilities are available for `INSERT ... SELECT` queries. Certain exceptions are listed on the [Known
-issues](./known-issues.md#select-statement) page.
+`INSERT ... SELECT` 查询几乎支持 `SELECT` 的所有功能。部分例外情况列在[已知问题](./known-issues.md#select-statement)页面中。
 
-`INSERT` statements acquire a shared lock to the target datasource. Multiple `INSERT` statements can run at the same time,
-for the same datasource, if your cluster has enough task slots.
+`INSERT` 语句会获取目标数据源的共享锁。只要集群有足够的任务槽，针对同一数据源的多个 `INSERT` 语句可以同时运行。
 
-Like all other forms of [batch ingestion](../ingestion/index.md#batch), each `INSERT` statement generates new segments and
-publishes them at the end of its run. For this reason, it is best suited to loading data in larger batches. Do not use
-`INSERT` statements to load data in a sequence of microbatches; for that, use [streaming
-ingestion](../ingestion/index.md#streaming) instead.
+与其他所有形式的[批量摄取](../ingestion/index.md#batch)一样，每条 `INSERT` 语句都会生成新的段，并在运行结束时发布它们。因此，它最适合以较大的批次加载数据。不要使用 `INSERT` 语句以一连串微批次的方式加载数据；这种场景请改用[流式摄取](../ingestion/index.md#streaming)。
 
-When deciding whether to use `REPLACE` or `INSERT`, keep in mind that segments generated with `REPLACE` can be pruned
-with dimension-based pruning but those generated with `INSERT` cannot. For more information about the requirements
-for dimension-based pruning, see [Clustering](#clustering).
+在选择使用 `REPLACE` 还是 `INSERT` 时请注意：由 `REPLACE` 生成的段可以进行基于维度的裁剪，而由 `INSERT` 生成的段则不能。有关基于维度裁剪的要求的更多信息，请参阅[聚簇](#clustering)。
 
-For more information about the syntax, see [INSERT](./reference.md#insert).
+有关语法的更多信息，请参阅 [INSERT](./reference.md#insert)。
 
 <a name="replace"></a>
 
-### Overwrite data with REPLACE
+### 使用 REPLACE 覆盖数据 {#overwrite-data-with-replace}
 
-`REPLACE` statements can create a new datasource or overwrite data in an existing datasource. In Druid SQL, unlike
-standard SQL, there is no syntactical difference between creating a table and overwriting data in a table. Druid does
-not include a `CREATE TABLE` statement.
+`REPLACE` 语句可以创建新的数据源，也可以覆盖已有数据源中的数据。与标准 SQL 不同，在 Druid SQL 中，创建表和覆盖表中的数据在语法上没有区别。Druid 不提供 `CREATE TABLE` 语句。
 
-`REPLACE` uses an [OVERWRITE clause](reference.md#replace-specific-time-ranges) to determine which data to overwrite. You
-can overwrite an entire table, or a specific time range of a table. When you overwrite a specific time range, that time
-range must align with the granularity specified in the `PARTITIONED BY` clause.
+`REPLACE` 使用 [OVERWRITE 子句](reference.md#replace-specific-time-ranges)来确定要覆盖哪些数据。你可以覆盖整张表，也可以只覆盖表中的某个特定时间范围。覆盖特定时间范围时，该时间范围必须与 `PARTITIONED BY` 子句中指定的粒度对齐。
 
-`REPLACE` statements acquire an exclusive write lock to the target time range of the target datasource. No other ingestion
-or compaction operations may proceed for that time range while the task is running. However, ingestion and compaction
-operations may proceed for other time ranges.
+`REPLACE` 语句会获取目标数据源中目标时间范围的独占写锁。在任务运行期间，该时间范围内不能进行其他摄取或压缩操作。不过，其他时间范围内的摄取和压缩操作仍可以继续进行。
 
-Nearly all `SELECT` capabilities are available for `REPLACE ... SELECT` queries. Certain exceptions are listed on the [Known
-issues](./known-issues.md#select-statement) page.
+`REPLACE ... SELECT` 查询几乎支持 `SELECT` 的所有功能。部分例外情况列在[已知问题](./known-issues.md#select-statement)页面中。
 
-For more information about the syntax, see [REPLACE](./reference.md#replace).
+有关语法的更多信息，请参阅 [REPLACE](./reference.md#replace)。
 
-When deciding whether to use `REPLACE` or `INSERT`, keep in mind that segments generated with `REPLACE` can be pruned
-with dimension-based pruning but those generated with `INSERT` cannot. For more information about the requirements
-for dimension-based pruning, see [Clustering](#clustering).
+在选择使用 `REPLACE` 还是 `INSERT` 时请注意：由 `REPLACE` 生成的段可以进行基于维度的裁剪，而由 `INSERT` 生成的段则不能。有关基于维度裁剪的要求的更多信息，请参阅[聚簇](#clustering)。
 
-### Write to an external destination with `EXTERN`
+### 使用 `EXTERN` 写入外部目标 {#write-to-an-external-destination-with-extern}
 
-Query tasks can write data to an external destination through the `EXTERN` function, when it is used with the `INTO`
-clause, such as `INSERT INTO EXTERN(...)`. The EXTERN function takes arguments that specify where to write the files.
-The format can be specified using an `AS` clause.
+当 `EXTERN` 函数与 `INTO` 子句一起使用时（例如 `INSERT INTO EXTERN(...)`），查询任务可以通过它将数据写入外部目标。EXTERN 函数接受用于指定文件写入位置的参数。可以使用 `AS` 子句指定格式。
 
-For more information about the syntax, see [`EXTERN`](./reference.md#extern-function).
+有关语法的更多信息，请参阅 [`EXTERN`](./reference.md#extern-function)。
 
-### Primary timestamp
+### 主时间戳 {#primary-timestamp}
 
-Druid tables always include a primary timestamp named `__time`.
+Druid 表始终包含一个名为 `__time` 的主时间戳。
 
-It is common to set a primary timestamp by using [date and time
-functions](../querying/sql-scalar.md#date-and-time-functions); for example: `TIME_FORMAT("timestamp", 'yyyy-MM-dd
-HH:mm:ss') AS __time`.
+通常使用[日期和时间函数](../querying/sql-scalar.md#date-and-time-functions)来设置主时间戳，例如：`TIME_FORMAT("timestamp", 'yyyy-MM-dd HH:mm:ss') AS __time`。
 
-The `__time` column is used for [partitioning by time](#partitioning-by-time). If you use `PARTITIONED BY ALL` or
-`PARTITIONED BY ALL TIME`, partitioning by time is disabled. In these cases, you do not need to include a `__time`
-column in your `INSERT` statement. However, Druid still creates a `__time` column in your Druid table and sets all
-timestamps to 1970-01-01 00:00:00.
+`__time` 列用于[按时间分区](#partitioning-by-time)。如果使用 `PARTITIONED BY ALL` 或 `PARTITIONED BY ALL TIME`，则会禁用按时间分区。在这些情况下，`INSERT` 语句中不需要包含 `__time` 列。不过，Druid 仍会在 Druid 表中创建 `__time` 列，并将所有时间戳设置为 1970-01-01 00:00:00。
 
-For more information, see [Primary timestamp](../ingestion/schema-model.md#primary-timestamp).
+有关更多信息，请参阅[主时间戳](../ingestion/schema-model.md#primary-timestamp)。
 
 <a name="partitioning"></a>
 
-### Partitioning by time
+### 按时间分区 {#partitioning-by-time}
 
-`INSERT` and `REPLACE` statements require the `PARTITIONED BY` clause, which determines how time-based partitioning is done.
-In Druid, data is split into one or more segments per time chunk, defined by the PARTITIONED BY granularity.
+`INSERT` 和 `REPLACE` 语句都必须带有 `PARTITIONED BY` 子句，它决定了如何按时间进行分区。在 Druid 中，每个时间块的数据会被拆分为一个或多个段，时间块由 PARTITIONED BY 的粒度定义。
 
-Partitioning by time is important for three reasons:
+按时间分区之所以重要，有以下三个原因：
 
-1. Queries that filter by `__time` (SQL) or `intervals` (native) are able to use time partitioning to prune the set of
-   segments to consider.
-2. Certain data management operations, such as overwriting and compacting existing data, acquire exclusive write locks
-   on time partitions. Finer-grained partitioning allows finer-grained exclusive write locks.
-3. Each segment file is wholly contained within a time partition. Too-fine-grained partitioning may cause a large number
-   of small segments, which leads to poor performance.
+1. 按 `__time`（SQL）或 `intervals`（原生查询）过滤的查询可以利用时间分区来裁剪需要考虑的段。
+2. 某些数据管理操作（例如覆盖和压缩已有数据）会获取时间分区上的独占写锁。分区粒度越细，独占写锁的粒度也就越细。
+3. 每个段文件都完整地包含在一个时间分区内。分区粒度过细可能会产生大量小段，从而导致性能下降。
 
-`PARTITIONED BY HOUR` and `PARTITIONED BY DAY` are the most common choices to balance these considerations. `PARTITIONED
-BY ALL` is suitable if your dataset does not have a [primary timestamp](#primary-timestamp).
+`PARTITIONED BY HOUR` 和 `PARTITIONED BY DAY` 是兼顾上述因素时最常见的选择。如果数据集没有[主时间戳](#primary-timestamp)，则适合使用 `PARTITIONED BY ALL`。
 
-For more information about the syntax, see [PARTITIONED BY](./reference.md#partitioned-by).
+有关语法的更多信息，请参阅 [PARTITIONED BY](./reference.md#partitioned-by)。
 
-### Clustering
+### 聚簇 {#clustering}
 
-Within each time chunk defined by [time partitioning](#partitioning-by-time), data can be further split by the optional
-[CLUSTERED BY](reference.md#clustered-by) clause.
+在[时间分区](#partitioning-by-time)定义的每个时间块内，可以通过可选的 [CLUSTERED BY](reference.md#clustered-by) 子句进一步拆分数据。
 
-For example, suppose you ingest 100 million rows per hour using `PARTITIONED BY HOUR` and `CLUSTERED BY hostName`. The
-ingestion task will generate segments of roughly 3 million rows — the default value of
-[`rowsPerSegment`](reference.md#context-parameters) — with lexicographic ranges of `hostName`s grouped into segments.
+例如，假设你使用 `PARTITIONED BY HOUR` 和 `CLUSTERED BY hostName` 每小时摄取 1 亿行数据。摄取任务会生成大约每个 300 万行的段（即 [`rowsPerSegment`](reference.md#context-parameters) 的默认值），并按 `hostName` 的字典序范围将数据分组到各个段中。
 
-Clustering is important for two reasons:
+聚簇之所以重要，有以下两个原因：
 
-1. Lower storage footprint due to improved locality, and therefore improved compressibility.
-2. Better query performance due to dimension-based segment pruning, which removes segments from consideration when they
-   cannot possibly contain data matching a query's filter. This speeds up filters like `x = 'foo'` and
-   `x IN ('foo', 'bar')`.
+1. 数据局部性更好，可压缩性随之提高，从而降低存储占用。
+2. 基于维度的段裁剪可以提升查询性能：当某些段不可能包含与查询过滤条件匹配的数据时，这些段会被排除在外。这可以加快 `x = 'foo'` 和 `x IN ('foo', 'bar')` 这类过滤器的执行。
 
-To activate dimension-based pruning, these requirements must be met:
+要启用基于维度的裁剪，必须满足以下要求：
 
-- Segments were generated by a `REPLACE` statement, not an `INSERT` statement.
-- `CLUSTERED BY` begins with single-valued string columns. These single-valued string columns are used for pruning.
+- 段由 `REPLACE` 语句生成，而不是由 `INSERT` 语句生成。
+- `CLUSTERED BY` 以单值字符串列开头。这些单值字符串列会用于裁剪。
 
-If these requirements are _not_ met, Druid still clusters data during ingestion but will not be able to perform
-dimension-based segment pruning at query time. You can tell if dimension-based segment pruning is possible by using the
-`sys.segments` table to inspect the `shard_spec` for the segments generated by an ingestion query. If they are of type
-`range` or `single`, then dimension-based segment pruning is possible. Otherwise, it is not. The shard spec type is also
-available in the **Segments** view under the **Partitioning** column.
+如果*不*满足这些要求，Druid 在摄取时仍会对数据进行聚簇，但在查询时无法执行基于维度的段裁剪。你可以通过 `sys.segments` 表检查摄取查询所生成段的 `shard_spec`，来判断是否能够进行基于维度的段裁剪。如果其类型为 `range` 或 `single`，则可以进行基于维度的段裁剪；否则不能。分片规范的类型也可以在 **Segments** 视图的 **Partitioning** 列中查看。
 
-For more information about syntax, see [`CLUSTERED BY`](./reference.md#clustered-by).
+有关语法的更多信息，请参阅 [`CLUSTERED BY`](./reference.md#clustered-by)。
 
-For more information about the mechanics of clustering, refer to
-[Secondary partitioning](../ingestion/partitioning.md#secondary-partitioning) and
-[Sorting](../ingestion/partitioning.md#sorting).
+有关聚簇机制的更多信息，请参阅[二级分区](../ingestion/partitioning.md#secondary-partitioning)和[排序](../ingestion/partitioning.md#sorting)。
 
-### Rollup
+### Rollup {#rollup}
 
-[Rollup](../ingestion/rollup.md) is a technique that pre-aggregates data during ingestion to reduce the amount of data
-stored. Intermediate aggregations are stored in the generated segments, and further aggregation is done at query time.
-This reduces storage footprint and improves performance, often dramatically.
+[Rollup](../ingestion/rollup.md) 是一种在摄取期间对数据进行预聚合、以减少存储数据量的技术。中间聚合结果存储在生成的段中，并在查询时进一步聚合。这可以减少存储占用并提升性能，效果往往非常显著。
 
-To perform ingestion with rollup:
+要执行带 rollup 的摄取：
 
-1. Use `GROUP BY`. The columns in the `GROUP BY` clause become dimensions, and aggregation functions become metrics.
-2. Set [`finalizeAggregations: false`](reference.md#context-parameters) in your context. This causes aggregation
-   functions to write their internal state to the generated segments, instead of the finalized end result, and enables
-   further aggregation at query time.
-3. See [ARRAY types](../querying/arrays.md#sql-based-ingestion) for information about ingesting `ARRAY` columns
-4. See [multi-value dimensions](../querying/multi-value-dimensions.md#sql-based-ingestion) for information to ingest multi-value VARCHAR columns
+1. 使用 `GROUP BY`。`GROUP BY` 子句中的列会成为维度，聚合函数会成为指标。
+2. 在上下文中设置 [`finalizeAggregations: false`](reference.md#context-parameters)。这会让聚合函数将其内部状态（而不是最终化的结果）写入生成的段，从而能够在查询时进一步聚合。
+3. 有关摄取 `ARRAY` 列的信息，请参阅 [ARRAY 类型](../querying/arrays.md#sql-based-ingestion)
+4. 有关摄取多值 VARCHAR 列的信息，请参阅[多值维度](../querying/multi-value-dimensions.md#sql-based-ingestion)
 
-When you do all of these things, Druid understands that you intend to do an ingestion with rollup, and it writes
-rollup-related metadata into the generated segments. Other applications can then use [`segmentMetadata`
-queries](../querying/segmentmetadataquery.md) to retrieve rollup-related information.
+完成上述所有操作后，Druid 会识别出你打算执行带 rollup 的摄取，并将 rollup 相关的元数据写入生成的段中。其他应用随后可以使用 [`segmentMetadata` 查询](../querying/segmentmetadataquery.md)来获取 rollup 相关的信息。
 
-The following [aggregation functions](../querying/sql-aggregations.md) are supported for rollup at ingestion time:
-`COUNT` (but switch to `SUM` at query time), `SUM`, `MIN`, `MAX`, `EARLIEST` and `EARLIEST_BY`,
-`LATEST` and `LATEST_BY`, `APPROX_COUNT_DISTINCT`, `APPROX_COUNT_DISTINCT_BUILTIN`,
-`APPROX_COUNT_DISTINCT_DS_HLL`, `APPROX_COUNT_DISTINCT_DS_THETA`, and `DS_QUANTILES_SKETCH` (but switch to
-`APPROX_QUANTILE_DS` at query time). Do not use `AVG`; instead, use `SUM` and `COUNT` at ingest time and compute the
-quotient at query time.
+摄取时的 rollup 支持以下[聚合函数](../querying/sql-aggregations.md)：`COUNT`（但查询时要改用 `SUM`）、`SUM`、`MIN`、`MAX`、`EARLIEST` 和 `EARLIEST_BY`、`LATEST` 和 `LATEST_BY`、`APPROX_COUNT_DISTINCT`、`APPROX_COUNT_DISTINCT_BUILTIN`、`APPROX_COUNT_DISTINCT_DS_HLL`、`APPROX_COUNT_DISTINCT_DS_THETA`，以及 `DS_QUANTILES_SKETCH`（但查询时要改用 `APPROX_QUANTILE_DS`）。不要使用 `AVG`；而应在摄取时使用 `SUM` 和 `COUNT`，并在查询时计算二者的商。
 
-For an example, see [INSERT with rollup example](examples.md#insert-with-rollup).
+示例请参阅[带 rollup 的 INSERT 示例](examples.md#insert-with-rollup)。
 
-## Multi-stage query tasks
+## 多阶段查询任务 {#multi-stage-query-tasks}
 
-### Execution flow
+### 执行流程 {#execution-flow}
 
-When you execute a SQL statement using the task endpoint [`/druid/v2/sql/task`](../api-reference/sql-ingestion-api.md#submit-a-query), the following
-happens:
+当你使用任务端点 [`/druid/v2/sql/task`](../api-reference/sql-ingestion-api.md#submit-a-query) 执行 SQL 语句时，会发生以下过程：
 
-1. The Broker plans your SQL query into a native query, as usual.
+1. Broker 像往常一样将 SQL 查询规划为原生查询。
 
-2. The Broker wraps the native query into a task of type `query_controller`
-   and submits it to the indexing service.
+2. Broker 将原生查询包装为一个类型为 `query_controller` 的任务，并将其提交给索引服务。
 
-3. The Broker returns the task ID to you and exits.
+3. Broker 将任务 ID 返回给你，然后退出。
 
-4. The controller task launches some number of worker tasks determined by
-   the `maxNumTasks` and `taskAssignment` [context parameters](./reference.md#context-parameters). You can set these settings individually for each query.
+4. controller 任务启动若干 worker 任务，其数量由 `maxNumTasks` 和 `taskAssignment` [上下文参数](./reference.md#context-parameters)决定。你可以为每个查询单独设置这些参数。
 
-5. Worker tasks of type `query_worker` execute the query.
+5. 类型为 `query_worker` 的 worker 任务执行查询。
 
-6. If the query is a `SELECT` query, the worker tasks send the results
-   back to the controller task, which writes them into its task report.
-   If the query is an INSERT or REPLACE query, the worker tasks generate and
-   publish new Druid segments to the provided datasource.
+6. 如果是 `SELECT` 查询，worker 任务会将结果发回 controller 任务，由后者将结果写入其任务报告。如果是 INSERT 或 REPLACE 查询，worker 任务会生成新的 Druid 段，并将其发布到指定的数据源。
 
-### Parallelism
+### 并行度 {#parallelism}
 
-The [`maxNumTasks`](./reference.md#context-parameters) query parameter determines the maximum number of tasks your
-query will use, including the one `query_controller` task. Generally, queries perform better with more workers. The
-lowest possible value of `maxNumTasks` is two (one worker and one controller). Do not set this higher than the number of
-free slots available in your cluster; doing so will result in a [TaskStartTimeout](./reference.md#error-codes)
-error.
+[`maxNumTasks`](./reference.md#context-parameters) 查询参数决定了查询最多使用多少个任务，其中包括一个 `query_controller` 任务。一般来说，worker 越多，查询性能越好。`maxNumTasks` 的最小值为 2（一个 worker 和一个 controller）。不要将它设置得高于集群中可用的空闲槽数量，否则会导致 [TaskStartTimeout](./reference.md#error-codes) 错误。
 
-When [reading external data](#read-external-data-with-extern), EXTERN can read multiple files in parallel across
-different worker tasks. However, EXTERN does not split individual files across multiple worker tasks. If you have a
-small number of very large input files, you can increase query parallelism by splitting up your input files.
+在[读取外部数据](#read-external-data-with-extern)时，EXTERN 可以在不同的 worker 任务之间并行读取多个文件。但是，EXTERN 不会把单个文件拆分到多个 worker 任务上处理。如果你的输入文件数量少但单个文件很大，可以通过拆分输入文件来提高查询并行度。
 
-The `druid.worker.capacity` server property on each [Middle Manager](../design/architecture.md#druid-services)
-determines the maximum number of worker tasks that can run on each server at once. Worker tasks run single-threaded,
-which also determines the maximum number of processors on the server that can contribute towards multi-stage queries.
+每个 [Middle Manager](../design/architecture.md#druid-services) 上的 `druid.worker.capacity` 服务器属性决定了每台服务器上可以同时运行的 worker 任务的最大数量。worker 任务以单线程方式运行，因此该属性也决定了服务器上最多有多少个处理器可以参与多阶段查询。
 
-### Memory usage
+### 内存使用 {#memory-usage}
 
-Increasing the amount of available memory can improve performance in certain cases:
+在某些情况下，增加可用内存可以提升性能：
 
-- Segment generation becomes more efficient when data doesn't spill to disk as often.
-- Sorting stage output data becomes more efficient since available memory affects the
-  number of required sorting passes.
+- 当数据不那么频繁地溢写到磁盘时，段生成的效率会更高。
+- 对阶段输出数据排序的效率会更高，因为可用内存会影响所需的排序轮数。
 
-Worker tasks use both JVM heap memory and off-heap ("direct") memory.
+worker 任务同时使用 JVM 堆内存和堆外（“直接”）内存。
 
-On Peons launched by Middle Managers, the bulk of the JVM heap (75%, less any space used by
-[lookups](../querying/lookups.md)) is split up into two bundles of equal size: one processor bundle and one worker
-bundle. Each one comprises 37.5% of the available JVM heap, less any space used by [lookups](../querying/lookups.md).
+在由 Middle Manager 启动的 Peon 上，JVM 堆的大部分（75%，减去 [lookup](../querying/lookups.md) 占用的空间）会被拆分为两个大小相等的内存包：一个处理器内存包和一个 worker 内存包。每个内存包各占可用 JVM 堆的 37.5%，同样要减去 [lookup](../querying/lookups.md) 占用的空间。
 
-Depending on the type of query, controller and worker tasks may use sketches for determining partition boundaries.
-The heap footprint of these sketches is capped at 10% of available memory, or 300 MB, whichever is lower.
+根据查询类型的不同，controller 和 worker 任务可能会使用 sketch 来确定分区边界。这些 sketch 占用的堆内存上限为可用内存的 10% 或 300 MB，以较小者为准。
 
-The processor memory bundle is used for query processing and segment generation. Each processor bundle must also
-provides space to buffer I/O between stages. Specifically, each downstream stage requires 1 MB of buffer space for each
-upstream worker. For example, if you have 100 workers running in stage 0, and stage 1 reads from stage 0, then each
-worker in stage 1 requires 1M * 100 = 100 MB of memory for frame buffers.
+处理器内存包用于查询处理和段生成。每个处理器内存包还必须为阶段之间的 I/O 提供缓冲空间。具体来说，每个下游阶段针对每个上游 worker 都需要 1 MB 的缓冲空间。例如，如果阶段 0 中运行着 100 个 worker，而阶段 1 从阶段 0 读取数据，那么阶段 1 中的每个 worker 都需要 1M * 100 = 100 MB 的内存用作帧缓冲区。
 
-The worker memory bundle is used for sorting stage output data prior to shuffle. Workers can sort more data than fits in
-memory; in this case, they will switch to using disk.
+worker 内存包用于在 shuffle 之前对阶段输出数据进行排序。worker 能够排序的数据量可以超过内存容量；在这种情况下，它们会转而使用磁盘。
 
-Worker tasks also use off-heap ("direct") memory. Set the amount of direct memory available (`-XX:MaxDirectMemorySize`)
-to at least `(druid.processing.numThreads + 1) * druid.processing.buffer.sizeBytes`. Increasing the amount of direct
-memory available beyond the minimum does not speed up processing.
+worker 任务还会使用堆外（“直接”）内存。将可用的直接内存大小（`-XX:MaxDirectMemorySize`）设置为至少 `(druid.processing.numThreads + 1) * druid.processing.buffer.sizeBytes`。将可用的直接内存增加到超过该最小值，并不会加快处理速度。
 
-### Disk usage
+### 磁盘使用 {#disk-usage}
 
-Worker tasks use local disk for four purposes:
+worker 任务将本地磁盘用于以下四个用途：
 
-- Temporary copies of input data. Each temporary file is deleted before the next one is read. You only need
-  enough temporary disk space to store one input file at a time per task.
-- Temporary data related to segment generation. You only need enough temporary disk space to store one segments' worth
-  of data at a time per task. This is generally less than 2 GB per task.
-- External sort of data prior to shuffle. Requires enough space to store a compressed copy of the entire output dataset
-  for a task.
-- Storing stage output data during a shuffle. Requires enough space to store a compressed copy of the entire output
-  dataset for a task.
+- 输入数据的临时副本。每个临时文件都会在读取下一个文件之前被删除。每个任务只需要足以同时存储一个输入文件的临时磁盘空间。
+- 与段生成相关的临时数据。每个任务只需要足以同时存储一个段的数据量的临时磁盘空间。通常每个任务不到 2 GB。
+- 在 shuffle 之前对数据进行外部排序。需要足够的空间来存储任务整个输出数据集的压缩副本。
+- 在 shuffle 期间存储阶段输出数据。需要足够的空间来存储任务整个输出数据集的压缩副本。
 
-Workers use the task working directory, given by
-[`druid.indexer.task.baseDir`](../configuration/index.md#additional-peon-configuration), for these items. It is
-important that this directory has enough space available for these purposes.
+worker 使用由 [`druid.indexer.task.baseDir`](../configuration/index.md#additional-peon-configuration) 指定的任务工作目录来存放这些内容。务必确保该目录有足够的可用空间来满足这些用途。

@@ -1,7 +1,6 @@
 ---
-title: "SQL-based ingestion reference"
-sidebar_label: "Reference"
-untranslated: true
+title: "基于 SQL 的摄取参考"
+sidebar_label: "参考"
 ---
 
 <!--
@@ -23,30 +22,22 @@ untranslated: true
   ~ under the License.
   -->
 
-# SQL-based ingestion reference
+# 基于 SQL 的摄取参考
 
-## SQL reference
+## SQL 参考 {#sql-reference}
 
-This topic is a reference guide for the multi-stage query architecture in Apache&circledR; Druid. For examples of real-world
-usage, refer to the [Examples](examples.md) page.
+本文是 Apache&circledR; Druid 多阶段查询架构的参考指南。实际使用示例请参阅[示例](examples.md)页面。
 
-`INSERT` and `REPLACE` load data into a Druid datasource from either an external input source, or from another
-datasource. When loading from an external datasource, you typically must provide the kind of input source,
-the data format, and the schema (signature) of the input file. Druid provides *table functions* to allow you to
-specify the external file. There are two kinds. `EXTERN` works with the JSON-serialized specs for the three
-items, using the same JSON you would use in native ingest. A set of other, input-source-specific functions
-use SQL syntax to specify the format and the input schema. There is one function for each input source. The
-input-source-specific functions allow you to use SQL query parameters to specify the set of files (or URIs),
-making it easy to reuse the same SQL statement for each ingest: just specify the set of files to use each time.
+`INSERT` 和 `REPLACE` 可以从外部输入源或另一个数据源向 Druid 数据源加载数据。从外部数据源加载时，通常需要提供输入源的类型、数据格式以及输入文件的 schema（签名）。Druid 提供了*表函数*，用于指定外部文件。表函数分为两类：`EXTERN` 使用上述三项的 JSON 序列化规范，与原生摄取中使用的 JSON 相同；另一组针对特定输入源的函数则使用 SQL 语法来指定格式和输入 schema，每种输入源对应一个函数。这些特定于输入源的函数允许你使用 SQL 查询参数来指定文件（或 URI）集合，因此每次摄取都可以复用同一条 SQL 语句，只需每次指定要使用的文件集合即可。
 
-### `EXTERN` Function
+### `EXTERN` 函数 {#extern-function}
 
-Use the `EXTERN` function to read external data or write to an external location.
+使用 `EXTERN` 函数读取外部数据，或将数据写入外部位置。
 
-#### `EXTERN` as an input source
+#### `EXTERN` 作为输入源 {#extern-as-an-input-source}
 
-The function has two variations.
-Function variation 1, with the input schema expressed as JSON:
+该函数有两种形式。
+形式 1，以 JSON 表示输入 schema：
 
 ```sql
 SELECT
@@ -60,16 +51,13 @@ FROM TABLE(
 )
 ```
 
-`EXTERN` consists of the following parts:
+`EXTERN` 由以下部分组成：
 
-1. Any [Druid input source](../ingestion/input-sources.md) as a JSON-encoded string.
-2. Any [Druid input format](../ingestion/data-formats.md) as a JSON-encoded string.
-3. A row signature, as a JSON-encoded array of column descriptors. Each column descriptor must have a
-   `name` and a `type`. The type can be `string`, `long`, `double`, or `float`. This row signature is
-   used to map the external data into the SQL layer.
+1. 任意 [Druid 输入源](../ingestion/input-sources.md)，以 JSON 编码的字符串表示。
+2. 任意 [Druid 输入格式](../ingestion/data-formats.md)，以 JSON 编码的字符串表示。
+3. 行签名，以 JSON 编码的列描述符数组表示。每个列描述符都必须包含 `name` 和 `type`。类型可以是 `string`、`long`、`double` 或 `float`。该行签名用于将外部数据映射到 SQL 层。
 
-Variation 2, with the input schema expressed in SQL using an `EXTEND` clause. See the next
-section for more detail on `EXTEND`. This format also uses named arguments to make the SQL easier to read:
+形式 2，使用 `EXTEND` 子句以 SQL 表示输入 schema。有关 `EXTEND` 的更多详细信息，请参阅下一节。这种形式还使用命名参数，使 SQL 更易读：
 
 ```sql
 SELECT
@@ -82,19 +70,17 @@ FROM TABLE(
 
 ```
 
-The input source and format are as above. The columns are expressed as in a SQL `CREATE TABLE`.
-Example: `(timestamp VARCHAR, metricType VARCHAR, value BIGINT)`. The optional `EXTEND` keyword
-can precede the column list: `EXTEND (timestamp VARCHAR...)`.
+输入源和格式与上文相同。列的写法与 SQL `CREATE TABLE` 中相同，例如：`(timestamp VARCHAR, metricType VARCHAR, value BIGINT)`。列列表前面可以加上可选的 `EXTEND` 关键字：`EXTEND (timestamp VARCHAR...)`。
 
-For more information, see [Read external data with EXTERN](concepts.md#read-external-data-with-extern).
+更多信息请参阅[使用 EXTERN 读取外部数据](concepts.md#read-external-data-with-extern)。
 
-#### `EXTERN` to export to a destination
+#### 使用 `EXTERN` 导出到目标位置 {#extern-to-export-to-a-destination}
 
-You can use `EXTERN` to specify a destination to export data.
-This variation of `EXTERN` accepts the details of the destination as the only argument and requires an `AS` clause to specify the format of the exported rows.
+你可以使用 `EXTERN` 指定导出数据的目标位置。
+这种形式的 `EXTERN` 只接受目标位置的详细信息作为唯一参数，并且需要使用 `AS` 子句指定导出行的格式。
 
-When you export data, Druid creates metadata files in a subdirectory named `_symlink_format_manifest`.
-Within the `_symlink_format_manifest/manifest` directory, the `manifest` file lists absolute paths to exported files using the symlink manifest format. For example:
+导出数据时，Druid 会在名为 `_symlink_format_manifest` 的子目录中创建元数据文件。
+在 `_symlink_format_manifest/manifest` 目录中，`manifest` 文件以 symlink manifest 格式列出导出文件的绝对路径。例如：
 
 ```text
 s3://export-bucket/export/query-6564a32f-2194-423a-912e-eead470a37c4-worker2-partition2.csv
@@ -104,16 +90,16 @@ s3://export-bucket/export/query-6564a32f-2194-423a-912e-eead470a37c4-worker0-par
 s3://export-bucket/export/query-6564a32f-2194-423a-912e-eead470a37c4-worker0-partition24.csv
 ```
 
-Keep the following in mind when using EXTERN to export rows:
-- Only INSERT statements are supported.
-- Only `CSV` format is supported as an export format.
-- Partitioning (PARTITIONED BY) and clustering (CLUSTERED BY) aren't supported with EXTERN statements.
-- You can export to Amazon S3, Google GCS, or local storage.
-- The destination provided should contain no other files or directories.
+使用 EXTERN 导出行时，请注意以下几点：
+- 仅支持 INSERT 语句。
+- 导出格式仅支持 `CSV`。
+- EXTERN 语句不支持分区（PARTITIONED BY）和聚簇（CLUSTERED BY）。
+- 可以导出到 Amazon S3、Google GCS 或本地存储。
+- 提供的目标位置中不应包含其他文件或目录。
 
-When you export data, use the `rowsPerPage` context parameter to restrict the size of exported files.
-When the number of rows in the result set exceeds the value of the parameter, Druid splits the output into multiple files.
-The following statement shows the format of a SQL query using EXTERN to export rows:
+导出数据时，可以使用 `rowsPerPage` 上下文参数限制导出文件的大小。
+当结果集中的行数超过该参数的值时，Druid 会将输出拆分为多个文件。
+以下语句展示了使用 EXTERN 导出行的 SQL 查询格式：
 
 ```sql
 SET rowsPerPage=<number_of_rows>;
@@ -125,17 +111,17 @@ SELECT
 FROM <table>
 ```
 
-For details on applying context parameters using SET, see [SET](../querying/sql.md#set).
+有关使用 SET 应用上下文参数的详细信息，请参阅 [SET](../querying/sql.md#set)。
 
 
-##### S3 - Amazon S3
+##### S3 - Amazon S3 {#s3-amazon-s3}
 
-To export results to S3, pass the `s3()` function as an argument to the `EXTERN` function.
-Export to S3 requires the `druid-s3-extensions` extension.
-For a list of S3 permissions the MSQ task engine requires to perform export, see [Permissions for durable storage](./security.md#s3).
+要将结果导出到 S3，请将 `s3()` 函数作为参数传给 `EXTERN` 函数。
+导出到 S3 需要 `druid-s3-extensions` 扩展。
+有关 MSQ 任务引擎执行导出所需的 S3 权限列表，请参阅[持久存储的权限](./security.md#s3)。
 
-The `s3()` function configures the connection to AWS.
-Pass all arguments for `s3()` as named parameters with their values enclosed in single quotes. For example:
+`s3()` 函数用于配置到 AWS 的连接。
+`s3()` 的所有参数都以命名参数的形式传入，参数值用单引号括起来。例如：
 
 ```sql
 INSERT INTO
@@ -148,30 +134,30 @@ SELECT
 FROM <table>
 ```
 
-Supported arguments for the function:
+该函数支持的参数：
 
-| Parameter | Required | Description | Default |
+| 参数 | 是否必需 | 描述 | 默认值 |
 |---|---|---|---|
-| `bucket` | Yes  | S3 bucket destination for exported files. You must add the bucket and prefix combination to the `druid.export.storage.s3.allowedExportPaths` allow list. | n/a |
-| `prefix` | Yes  | Destination path in the bucket to create exported files. The export query expects the destination path to be empty. If the location includes other files, the query will fail. You must add the bucket and prefix combination to the `druid.export.storage.s3.allowedExportPaths` allow list. | n/a |
-| `assumeRoleArn` | No | ARN of the role to assume before exporting data. If not provided, the default credentials configured for the Druid process are used. | n/a |
-| `assumeRoleExternalId` | No | External ID to use when assuming the role specified in assumeRoleArn. This provides an additional layer of security for role assumption. Only used when assumeRoleArn is set. | n/a |
+| `bucket` | 是  | 导出文件的目标 S3 存储桶。必须将存储桶与前缀的组合添加到 `druid.export.storage.s3.allowedExportPaths` 允许列表中。 | n/a |
+| `prefix` | 是  | 存储桶中用于创建导出文件的目标路径。导出查询要求目标路径为空；如果该位置包含其他文件，查询将失败。必须将存储桶与前缀的组合添加到 `druid.export.storage.s3.allowedExportPaths` 允许列表中。 | n/a |
+| `assumeRoleArn` | 否 | 导出数据前要扮演（assume）的角色的 ARN。如果未提供，则使用为 Druid 进程配置的默认凭证。 | n/a |
+| `assumeRoleExternalId` | 否 | 扮演 assumeRoleArn 中指定的角色时使用的外部 ID，为角色扮演额外提供一层安全保障。仅在设置了 assumeRoleArn 时使用。 | n/a |
 
-Configure the following runtime parameters to export to an S3 destination:
+要导出到 S3 目标位置，请配置以下运行时参数：
 
-| Runtime parameter | Required | Description | Default |
+| 运行时参数 | 是否必需 | 描述 | 默认值 |
 |---|---|---|---|
-| `druid.export.storage.s3.allowedExportPaths` | Yes | Array of S3 prefixes allowed as export destinations. Export queries fail if the export destination does not match any of the configured prefixes. For example: `[\"s3://bucket1/export/\", \"s3://bucket2/export/\"]` | n/a |
-| `druid.export.storage.s3.tempLocalDir` | No | Directory for local storage where the worker stores temporary files before uploading the data to S3. | n/a |
-| `druid.export.storage.s3.maxRetry` | No | Maximum number of  attempts for S3 API calls to avoid failures due to transient errors. | 10 |
-| `druid.export.storage.s3.chunkSize` | No | Individual chunk size to store temporarily in `tempDir`. Large chunk sizes reduce the number of API calls to S3, but require more disk space to store temporary chunks. | 100MiB |
+| `druid.export.storage.s3.allowedExportPaths` | 是 | 允许作为导出目标位置的 S3 前缀数组。如果导出目标位置不匹配任何已配置的前缀，导出查询将失败。例如：`[\"s3://bucket1/export/\", \"s3://bucket2/export/\"]` | n/a |
+| `druid.export.storage.s3.tempLocalDir` | 否 | 本地存储目录，worker 在将数据上传到 S3 之前将临时文件存放在该目录中。 | n/a |
+| `druid.export.storage.s3.maxRetry` | 否 | S3 API 调用的最大尝试次数，用于避免因瞬时错误导致的失败。 | 10 |
+| `druid.export.storage.s3.chunkSize` | 否 | 临时存放在 `tempDir` 中的单个分块大小。分块越大，对 S3 的 API 调用次数越少，但存放临时分块所需的磁盘空间也越多。 | 100MiB |
 
-##### GOOGLE - Google Cloud Storage
+##### GOOGLE - Google Cloud Storage {#google-google-cloud-storage}
 
-To export query results to Google Cloud Storage (GCS), pass the `google()` function as an argument to the `EXTERN` function.
-Export to GCS requires the `druid-google-extensions` extension.
+要将查询结果导出到 Google Cloud Storage（GCS），请将 `google()` 函数作为参数传给 `EXTERN` 函数。
+导出到 GCS 需要 `druid-google-extensions` 扩展。
 
-The `google()` function configures the connection to GCS. Pass the arguments for `google()` as named parameters with their values enclosed in single quotes. For example:
+`google()` 函数用于配置到 GCS 的连接。`google()` 的参数以命名参数的形式传入，参数值用单引号括起来。例如：
 
 ```sql
 INSERT INTO
@@ -184,32 +170,32 @@ SELECT
 FROM <table>
 ```
 
-Supported arguments for the function:
+该函数支持的参数：
 
-| Parameter   | Required | Description | Default |
+| 参数   | 是否必需 | 描述 | 默认值 |
 |---|---|---|---|
-| `bucket`    | Yes | GCS bucket destination for exported files. You must add the bucket and prefix combination to the `druid.export.storage.google.allowedExportPaths` allow list. | n/a |
-| `prefix` | Yes  | Destination path in the bucket to create exported files. The export query expects the destination path to be empty. If the location includes other files, the query will fail. You must add the bucket and prefix combination to the `druid.export.storage.google.allowedExportPaths` allow list. | n/a |
+| `bucket`    | 是 | 导出文件的目标 GCS 存储桶。必须将存储桶与前缀的组合添加到 `druid.export.storage.google.allowedExportPaths` 允许列表中。 | n/a |
+| `prefix` | 是  | 存储桶中用于创建导出文件的目标路径。导出查询要求目标路径为空；如果该位置包含其他文件，查询将失败。必须将存储桶与前缀的组合添加到 `druid.export.storage.google.allowedExportPaths` 允许列表中。 | n/a |
 
-Configure the following runtime parameters to export query results to a GCS destination:
+要将查询结果导出到 GCS 目标位置，请配置以下运行时参数：
 
-| Runtime parameter | Required | Description | Default |
+| 运行时参数 | 是否必需 | 描述 | 默认值 |
 |---|---|---|---|
-| `druid.export.storage.google.allowedExportPaths` | Yes | Array of GCS prefixes allowed as export destinations. Export queries fail if the export destination does not match any of the configured prefixes. For example: `[\"gs://bucket1/export/\", \"gs://bucket2/export/\"]` | n/a     |
-| `druid.export.storage.google.tempLocalDir` | No | Directory for local storage where the worker stores temporary files before uploading the data to GCS. | n/a |
-| `druid.export.storage.google.maxRetry` | No |  Maximum number of attempts for GCS API calls to avoid failures due to transient errors. | 10 |
-| `druid.export.storage.google.chunkSize` | No | Individual chunk size to store temporarily in `tempDir`. Large chunk sizes reduce the number of API calls to GS, but require more disk space to store temporary chunks. | 4 MiB |
+| `druid.export.storage.google.allowedExportPaths` | 是 | 允许作为导出目标位置的 GCS 前缀数组。如果导出目标位置不匹配任何已配置的前缀，导出查询将失败。例如：`[\"gs://bucket1/export/\", \"gs://bucket2/export/\"]` | n/a     |
+| `druid.export.storage.google.tempLocalDir` | 否 | 本地存储目录，worker 在将数据上传到 GCS 之前将临时文件存放在该目录中。 | n/a |
+| `druid.export.storage.google.maxRetry` | 否 |  GCS API 调用的最大尝试次数，用于避免因瞬时错误导致的失败。 | 10 |
+| `druid.export.storage.google.chunkSize` | 否 | 临时存放在 `tempDir` 中的单个分块大小。分块越大，对 GCS 的 API 调用次数越少，但存放临时分块所需的磁盘空间也越多。 | 4 MiB |
 
 
-##### LOCAL - local file storage
+##### LOCAL - 本地文件存储 {#local-local-file-storage}
 
-You can export queries to local storage. This process writes the results to the filesystem on the MSQ worker.
-This is useful in a single node setup or for testing but is not suitable for production use cases.
+你可以将查询导出到本地存储。此过程会将结果写入 MSQ worker 所在的文件系统。
+这适用于单节点部署或测试，但不适合生产环境。
 
-To export results to local storage, pass the `LOCAL()` function as an argument to the EXTERN function.
-You must configure the runtime property `druid.export.storage.baseDir` as an absolute path on the Indexer or Middle Manager to use local storage as an export destination.
-You can export data to paths that match this value as a prefix.
-Pass all arguments to `LOCAL()` as named parameters with values enclosed in single quotes. For example:
+要将结果导出到本地存储，请将 `LOCAL()` 函数作为参数传给 EXTERN 函数。
+要使用本地存储作为导出目标位置，必须在 Indexer 或 Middle Manager 上将运行时属性 `druid.export.storage.baseDir` 配置为绝对路径。
+你可以将数据导出到以该值为前缀的路径。
+`LOCAL()` 的所有参数都以命名参数的形式传入，参数值用单引号括起来。例如：
 
 ```sql
 INSERT INTO
@@ -222,23 +208,21 @@ SELECT
 FROM <table>
 ```
 
-Supported arguments for the function:
+该函数支持的参数：
 
-| Parameter | Required | Description | Default |
+| 参数 | 是否必需 | 描述 | 默认值 |
 |---|---|---|---|
-| `exportPath`  | Yes | Absolute path to a subdirectory of `druid.export.storage.baseDir` where Druid exports the query results. The destination must be empty. If the location includes other files or directories, the query will fail. | n/a |
+| `exportPath`  | 是 | `druid.export.storage.baseDir` 下某个子目录的绝对路径，Druid 会将查询结果导出到该目录。目标位置必须为空；如果该位置包含其他文件或目录，查询将失败。 | n/a |
 
-For more information, see [Export external data with EXTERN](concepts.md#write-to-an-external-destination-with-extern).
+更多信息请参阅[使用 EXTERN 导出外部数据](concepts.md#write-to-an-external-destination-with-extern)。
 
-### `INSERT`
+### `INSERT` {#insert}
 
-Use the `INSERT` statement to insert data.
+使用 `INSERT` 语句插入数据。
 
-Unlike standard SQL, `INSERT` loads data into the target table according to column name, not positionally. If necessary,
-use `AS` in your `SELECT` column list to assign the correct names. Do not rely on their positions within the SELECT
-clause.
+与标准 SQL 不同，`INSERT` 按列名而不是按位置将数据加载到目标表中。如有必要，请在 `SELECT` 列列表中使用 `AS` 指定正确的列名，不要依赖列在 SELECT 子句中的位置。
 
-Statement format:
+语句格式：
 
 ```sql
 INSERT INTO <table name>
@@ -247,28 +231,25 @@ PARTITIONED BY <time frame>
 [ CLUSTERED BY <column list> ]
 ```
 
-INSERT consists of the following parts:
+INSERT 由以下部分组成：
 
-1. Optional [context parameters](./reference.md#context-parameters).
-2. An `INSERT INTO <dataSource>` clause at the start of your query, such as `INSERT INTO your-table`.
-3. A clause for the data you want to insert, such as `SELECT ... FROM ...`. You can use [`EXTERN`](#extern-function)
-   to reference external tables using `FROM TABLE(EXTERN(...))`.
-4. A [PARTITIONED BY](#partitioned-by) clause, such as `PARTITIONED BY DAY`.
-5. An optional [CLUSTERED BY](#clustered-by) clause.
+1. 可选的[上下文参数](./reference.md#context-parameters)。
+2. 位于查询开头的 `INSERT INTO <dataSource>` 子句，例如 `INSERT INTO your-table`。
+3. 指定要插入数据的子句，例如 `SELECT ... FROM ...`。你可以使用 [`EXTERN`](#extern-function)，通过 `FROM TABLE(EXTERN(...))` 引用外部表。
+4. [PARTITIONED BY](#partitioned-by) 子句，例如 `PARTITIONED BY DAY`。
+5. 可选的 [CLUSTERED BY](#clustered-by) 子句。
 
-For more information, see [Load data with INSERT](concepts.md#load-data-with-insert).
+更多信息请参阅[使用 INSERT 加载数据](concepts.md#load-data-with-insert)。
 
-### `REPLACE`
+### `REPLACE` {#replace}
 
-You can use the `REPLACE` function to replace all or some of the data.
+你可以使用 `REPLACE` 函数替换全部或部分数据。
 
-Unlike standard SQL, `REPLACE` loads data into the target table according to column name, not positionally. If necessary,
-use `AS` in your `SELECT` column list to assign the correct names. Do not rely on their positions within the SELECT
-clause.
+与标准 SQL 不同，`REPLACE` 按列名而不是按位置将数据加载到目标表中。如有必要，请在 `SELECT` 列列表中使用 `AS` 指定正确的列名，不要依赖列在 SELECT 子句中的位置。
 
-#### `REPLACE` all data
+#### `REPLACE` 全部数据 {#replace-all-data}
 
-Function format to replace all data:
+替换全部数据的函数格式：
 
 ```sql
 REPLACE INTO <target table>
@@ -278,9 +259,9 @@ PARTITIONED BY <time granularity>
 [ CLUSTERED BY <column list> ]
 ```
 
-#### `REPLACE` specific time ranges
+#### `REPLACE` 特定时间范围 {#replace-specific-time-ranges}
 
-Function format to replace specific time ranges:
+替换特定时间范围的函数格式：
 
 ```sql
 REPLACE INTO <target table>
@@ -290,40 +271,35 @@ PARTITIONED BY <time granularity>
 [ CLUSTERED BY <column list> ]
 ```
 
-`REPLACE` consists of the following parts:
+`REPLACE` 由以下部分组成：
 
-1. Optional [context parameters](./reference.md#context-parameters).
-2. A `REPLACE INTO <dataSource>` clause at the start of your query, such as `REPLACE INTO "your-table".`
-3. An OVERWRITE clause after the datasource, either OVERWRITE ALL or OVERWRITE WHERE:
-    - OVERWRITE ALL replaces the entire existing datasource with the results of the query.
-    - OVERWRITE WHERE drops the time segments that match the condition you set. Conditions are based on the `__time`
-        column and use the format `__time [< > = <= >=] TIMESTAMP`. Use them with AND, OR, and NOT between them, inclusive
-        of the timestamps specified. No other expressions or functions are valid in OVERWRITE.
-4. A clause for the actual data you want to use for the replacement.
-5. A [PARTITIONED BY](#partitioned-by) clause, such as `PARTITIONED BY DAY`.
-6. An optional [CLUSTERED BY](#clustered-by) clause.
+1. 可选的[上下文参数](./reference.md#context-parameters)。
+2. 位于查询开头的 `REPLACE INTO <dataSource>` 子句，例如 `REPLACE INTO "your-table".`
+3. 数据源之后的 OVERWRITE 子句，可以是 OVERWRITE ALL 或 OVERWRITE WHERE：
+    - OVERWRITE ALL 用查询结果替换整个现有数据源。
+    - OVERWRITE WHERE 删除与你所设条件匹配的时间段。条件基于 `__time` 列，格式为 `__time [< > = <= >=] TIMESTAMP`。多个条件之间可以使用 AND、OR 和 NOT 连接，且包含所指定的时间戳。OVERWRITE 中不允许使用其他表达式或函数。
+4. 指定用于替换的实际数据的子句。
+5. [PARTITIONED BY](#partitioned-by) 子句，例如 `PARTITIONED BY DAY`。
+6. 可选的 [CLUSTERED BY](#clustered-by) 子句。
 
-For more information, see [Overwrite data with REPLACE](concepts.md#overwrite-data-with-replace).
+更多信息请参阅[使用 REPLACE 覆盖数据](concepts.md#overwrite-data-with-replace)。
 
-### `PARTITIONED BY`
+### `PARTITIONED BY` {#partitioned-by}
 
-The `PARTITIONED BY <time granularity>` clause is required for [INSERT](#insert) and [REPLACE](#replace). See
-[Partitioning](concepts.md#partitioning-by-time) for details.
+[INSERT](#insert) 和 [REPLACE](#replace) 必须包含 `PARTITIONED BY <time granularity>` 子句。详细信息请参阅[分区](concepts.md#partitioning-by-time)。
 
-The following granularity arguments are accepted:
+支持以下粒度参数：
 
-- Time unit keywords: `HOUR`, `DAY`, `MONTH`, or `YEAR`. Equivalent to `FLOOR(__time TO TimeUnit)`.
-- Time units as ISO 8601 period strings: `'PT1H'`, `'P1D'`, etc. (Druid 26.0 and later.)
-- `TIME_FLOOR(__time, 'granularity_string')`, where granularity_string is one of the ISO 8601 periods listed below. The
-  first argument must be `__time`.
-- `FLOOR(__time TO TimeUnit)`, where `TimeUnit` is any unit supported by the [FLOOR function](../querying/sql-scalar.md#date-and-time-functions). The first argument must be `__time`.
-- `ALL` or `ALL TIME`, which effectively disables time partitioning by placing all data in a single time chunk. To use
-  LIMIT or OFFSET at the outer level of your `INSERT` or `REPLACE` query, you must set `PARTITIONED BY` to `ALL` or `ALL TIME`.
+- 时间单位关键字：`HOUR`、`DAY`、`MONTH` 或 `YEAR`。等价于 `FLOOR(__time TO TimeUnit)`。
+- 以 ISO 8601 周期字符串表示的时间单位：`'PT1H'`、`'P1D'` 等（Druid 26.0 及更高版本）。
+- `TIME_FLOOR(__time, 'granularity_string')`，其中 granularity_string 是下面列出的 ISO 8601 周期之一。第一个参数必须是 `__time`。
+- `FLOOR(__time TO TimeUnit)`，其中 `TimeUnit` 是 [FLOOR 函数](../querying/sql-scalar.md#date-and-time-functions)支持的任意单位。第一个参数必须是 `__time`。
+- `ALL` 或 `ALL TIME`，它会将所有数据放入同一个时间块，从而实际上禁用了时间分区。要在 `INSERT` 或 `REPLACE` 查询的最外层使用 LIMIT 或 OFFSET，必须将 `PARTITIONED BY` 设置为 `ALL` 或 `ALL TIME`。
 
-Earlier versions required the `TIME_FLOOR` notation to specify a granularity other than the keywords.
-In the current version, the string constant provides a simpler equivalent solution.
+早期版本中，要指定关键字以外的粒度，必须使用 `TIME_FLOOR` 写法。
+在当前版本中，字符串常量提供了一种更简单的等效方式。
 
-The following ISO 8601 periods are supported for `TIME_FLOOR` and the string constant:
+`TIME_FLOOR` 和字符串常量支持以下 ISO 8601 周期：
 
 - PT1S
 - PT1M
@@ -339,16 +315,16 @@ The following ISO 8601 periods are supported for `TIME_FLOOR` and the string con
 - P3M
 - P1Y
 
-The string constant can also include any of the keywords mentioned above:
+字符串常量也可以使用上面提到的任意关键字：
 
-- `HOUR` - Same as `'PT1H'`
-- `DAY` - Same as `'P1D'`
-- `MONTH` - Same as `'P1M'`
-- `YEAR` - Same as `'P1Y'`
+- `HOUR` - 与 `'PT1H'` 相同
+- `DAY` - 与 `'P1D'` 相同
+- `MONTH` - 与 `'P1M'` 相同
+- `YEAR` - 与 `'P1Y'` 相同
 - `ALL TIME`
-- `ALL` - Alias for `ALL TIME`
+- `ALL` - `ALL TIME` 的别名
 
-Examples:
+示例：
 
 ```SQL
 -- Keyword
@@ -364,108 +340,88 @@ PARTITIONED BY 'PT1H'
 PARTITIONED BY TIME_FLOOR(__time, 'PT1H')
 ```
 
-For more information about partitioning, see [Partitioning](concepts.md#partitioning-by-time). <br /><br />
-*Avoid  partitioning by week, `P1W`, because weeks don't align neatly with months and years, making it difficult to partition by coarser granularities later.
+有关分区的更多信息，请参阅[分区](concepts.md#partitioning-by-time)。<br /><br />
+*请避免按周（`P1W`）分区，因为周与月、年无法整齐对齐，以后很难再按更粗的粒度进行分区。
 
-### `CLUSTERED BY`
+### `CLUSTERED BY` {#clustered-by}
 
-The `CLUSTERED BY <column list>` clause is optional for [INSERT](#insert) and [REPLACE](#replace). It accepts a list of
-column names or expressions.
+对于 [INSERT](#insert) 和 [REPLACE](#replace)，`CLUSTERED BY <column list>` 子句是可选的。它接受一组列名或表达式。
 
-This column list is used for [secondary partitioning](../ingestion/partitioning.md#secondary-partitioning) of segments
-within a time chunk, and [sorting](../ingestion/partitioning.md#sorting) of rows within a segment. For sorting purposes,
-Druid implicitly prepends `__time` to the `CLUSTERED BY` column list, unless
-[`forceSegmentSortByTime`](#context-parameters) is set to `false`
-(an experimental feature; see [Sorting](../ingestion/partitioning.md#sorting) for details).
+该列列表用于时间块内段的[二级分区](../ingestion/partitioning.md#secondary-partitioning)，以及段内行的[排序](../ingestion/partitioning.md#sorting)。在排序时，Druid 会隐式地将 `__time` 添加到 `CLUSTERED BY` 列列表的最前面，除非将 [`forceSegmentSortByTime`](#context-parameters) 设置为 `false`（这是一项实验性功能，详细信息请参阅[排序](../ingestion/partitioning.md#sorting)）。
 
-For more information about clustering, see [Clustering](concepts.md#clustering).
+有关聚簇的更多信息，请参阅[聚簇](concepts.md#clustering)。
 
 <a name="context"></a>
 
-## Context parameters
+## 上下文参数 {#context-parameters}
 
-The multi-stage query task engine supports the [SQL context parameters](../querying/sql-query-context.md), as well as its own context parameters described in this section. Use these parameters to tailor how Druid executes your query.
+多阶段查询任务引擎支持 [SQL 上下文参数](../querying/sql-query-context.md)，同时也支持本节介绍的专用上下文参数。你可以使用这些参数调整 Druid 执行查询的方式。
 
-You can specify the context parameters in SELECT, INSERT, or REPLACE statements.
+可以在 SELECT、INSERT 或 REPLACE 语句中指定上下文参数。
 
-For detailed instructions on configuring query context parameters, refer to [Set query context](../querying/query-context.md).
+有关配置查询上下文参数的详细说明，请参阅[设置查询上下文](../querying/query-context.md)。
 
-The following table lists the context parameters for the MSQ task engine:
+下表列出了 MSQ 任务引擎的上下文参数：
 
-| Parameter | Description | Default value |
+| 参数 | 描述 | 默认值 |
 |---|---|---|
-| `maxNumTasks` | SELECT, INSERT, REPLACE<br /><br />The maximum total number of tasks to launch, including the controller task. The lowest possible value for this setting is 2: one controller and one worker. All tasks must be able to launch simultaneously. If they cannot, the query returns a `TaskStartTimeout` error code after approximately 10 minutes.<br /><br />May also be provided as `numTasks`. If both are present, `maxNumTasks` takes priority. | 2 |
-| `taskAssignment` | SELECT, INSERT, REPLACE<br /><br />Determines how many tasks to use. Possible values include: <ul><li>`max`: Uses as many tasks as possible, up to `maxNumTasks`.</li><li>`auto`: When file sizes can be determined through directory listing (for example: local files, S3, GCS, HDFS) uses as few tasks as possible without exceeding 512 MiB or 10,000 files per task, unless exceeding these limits is necessary to stay within `maxNumTasks`. When calculating the size of files, the weighted size is used, which considers the file format and compression format used if any. When file sizes cannot be determined through directory listing (for example: http), behaves the same as `max`.</li></ul> | `max` |
-| `finalizeAggregations` | SELECT, INSERT, REPLACE<br /><br />Determines the type of aggregation to return. If true, Druid finalizes the results of complex aggregations that directly appear in query results. If false, Druid returns the aggregation's intermediate type rather than finalized type. This parameter is useful during ingestion, where it enables storing sketches directly in Druid tables. For more information about aggregations, see [SQL aggregation functions](../querying/sql-aggregations.md). | `true` |
-| `arrayIngestMode` | INSERT, REPLACE<br /><br /> Controls how ARRAY type values are stored in Druid segments. When set to `array` (recommended for SQL compliance), Druid will store all ARRAY typed values in [ARRAY typed columns](../querying/arrays.md), and supports storing both VARCHAR and numeric typed arrays. When set to `mvd` (the default, for backwards compatibility), Druid only supports VARCHAR typed arrays, and will store them as [multi-value string columns](../querying/multi-value-dimensions.md). See [`arrayIngestMode`] in the [Arrays](../querying/arrays.md) page for more details. | `mvd` (for backwards compatibility, recommended to use `array` for SQL compliance)|
-| `sqlJoinAlgorithm` | SELECT, INSERT, REPLACE<br /><br />Algorithm to use for JOIN. Use `broadcast` (the default) for broadcast hash join or `sortMerge` for sort-merge join. Affects all JOIN operations in the query. This is a hint to the MSQ engine and the actual joins in the query may proceed in a different way than specified. See [Joins](#joins) for more details. | `broadcast` |
-| `maxRowsInMemory` | INSERT or REPLACE<br /><br />Maximum number of rows to store in memory at once before flushing to disk during the segment generation process. Ignored for non-INSERT queries. In most cases, use the default value. You may need to override the default if you run into one of the [known issues](./known-issues.md) around memory usage. | 100,000 |
-| `rowsInMemory` | INSERT or REPLACE<br /><br />Alternate spelling of `maxRowsInMemory`. Ignored if `maxRowsInMemory` is set. | 100,000 |
-| `segmentSortOrder` | INSERT or REPLACE<br /><br />Normally, Druid sorts rows in individual segments using `__time` first, followed by the [CLUSTERED BY](#clustered-by) clause. When you set `segmentSortOrder`, Druid uses the order from this context parameter instead. Provide the column list as comma-separated values or as a JSON array in string form.<br />< br/>For example, consider an INSERT query that uses `CLUSTERED BY country` and has `segmentSortOrder` set to `__time,city,country`. Within each time chunk, Druid assigns rows to segments based on `country`, and then within each of those segments, Druid sorts those rows by `__time` first, then `city`, then `country`. | empty list |
-| `forceSegmentSortByTime` | INSERT or REPLACE<br /><br />When set to `true` (the default), Druid prepends `__time` to [CLUSTERED BY](#clustered-by) when determining the sort order for individual segments. Druid also requires that `segmentSortOrder`, if provided, starts with `__time`.<br /><br />When set to `false`, Druid uses the [CLUSTERED BY](#clustered-by) alone to determine the sort order for individual segments, and does not require that `segmentSortOrder` begin with `__time`. Setting this parameter to `false` is an experimental feature; see [Sorting](../ingestion/partitioning.md#sorting) for details. | `true` |
-| `maxParseExceptions`| SELECT, INSERT, REPLACE<br /><br />Maximum number of parse exceptions that are ignored while executing the query before it stops with `TooManyWarningsFault`. To ignore all the parse exceptions, set the value to -1. | 0 |
-| `rowsPerSegment` | INSERT or REPLACE<br /><br />The number of rows per segment to target. The actual number of rows per segment may be somewhat higher or lower than this number. In most cases, use the default. For general information about sizing rows per segment, see [Segment Size Optimization](../operations/segment-optimization.md). | 3,000,000 |
-| `indexSpec` | INSERT or REPLACE<br /><br />An [`indexSpec`](../ingestion/ingestion-spec.md#indexspec) to use when generating segments. May be a JSON string or object. See [Front coding](../ingestion/ingestion-spec.md#front-coding) for details on configuring an `indexSpec` with front coding. | See [`indexSpec`](../ingestion/ingestion-spec.md#indexspec). |
-| `durableShuffleStorage` | SELECT, INSERT, REPLACE <br /><br />Whether to use durable storage for shuffle mesh. To use this feature, configure the durable storage at the server level using `druid.msq.intermediate.storage.enable=true`). If these properties are not configured, any query with the context variable `durableShuffleStorage=true` fails with a configuration error. <br /><br /> | `false` |
-| `faultTolerance` | SELECT, INSERT, REPLACE<br /><br /> Whether to turn on fault tolerance mode or not. Failed workers are retried based on [Limits](#limits). Cannot be used when `durableShuffleStorage` is explicitly set to false. | `false` |
-| `selectDestination` | SELECT<br /><br /> Controls where the final result of the select query is written. <br />Use `taskReport`(the default) to write select results to the task report. <b> This is not scalable since task reports size explodes for large results </b> <br/>Use `durableStorage` to write results to durable storage location. <b>For large results sets, its recommended to use `durableStorage` </b>. To configure durable storage see [`this`](#durable-storage) section. | `taskReport` |
-| `waitUntilSegmentsLoad` | INSERT, REPLACE<br /><br /> If set, the ingest query waits for the generated segments to be loaded before exiting, else the ingest query exits without waiting. The task and live reports contain the information about the status of loading segments if this flag is set. This will ensure that any future queries made after the ingestion exits will include results from the ingestion. The drawback is that the controller task will stall till the segments are loaded. | `false` |
-| `includeSegmentSource` | SELECT, INSERT, REPLACE<br /><br /> Controls the sources, which will be queried for results in addition to the segments present on deep storage. Can be `NONE` or `REALTIME`. If this value is `NONE`, only non-realtime (published and used) segments will be downloaded from deep storage. If this value is `REALTIME`, results will also be included from realtime tasks. `REALTIME` cannot be used while writing data into the same datasource it is read from.| `NONE` |
-| `rowsPerPage` | SELECT<br /><br />The number of rows per page to target. The actual number of rows per page may be somewhat higher or lower than this number. In most cases, use the default.<br /> This property comes into effect only when `selectDestination` is set to `durableStorage` | 100000 |
-| `skipTypeVerification` | INSERT or REPLACE<br /><br />During query validation, Druid validates that [string arrays](../querying/arrays.md) and [multi-value dimensions](../querying/multi-value-dimensions.md) are not mixed in the same column. If you are intentionally migrating from one to the other, use this context parameter to disable type validation.<br /><br />Provide the column list as comma-separated values or as a JSON array in string form.| empty list |
-| `failOnEmptyInsert` | INSERT or REPLACE<br /><br /> When set to false (the default), an INSERT query generating no output rows will be no-op, and a REPLACE query generating no output rows will delete all data that matches the OVERWRITE clause.  When set to true, an ingest query generating no output rows will throw an `InsertCannotBeEmpty` fault. | `false` |
-| `storeCompactionState` | REPLACE<br /><br /> When set to true, a REPLACE query stores as part of each segment's metadata a `lastCompactionState` field that captures the various specs used to create the segment. Future compaction jobs skip segments whose `lastCompactionState` matches the desired compaction state. Works the same as [`storeCompactionState`](../ingestion/tasks.md#context-parameters) task context flag. | `false` |
-| `removeNullBytes` | SELECT, INSERT or REPLACE<br /><br /> The MSQ engine cannot process null bytes in strings and throws `InvalidNullByteFault` if it encounters them in the source data. If the parameter is set to true, The MSQ engine will remove the null bytes in string fields when reading the data. | `false` |
-| `includeAllCounters` | SELECT, INSERT or REPLACE<br /><br />Whether to include counters that were added in Druid 31 or later. This is a backwards compatibility option that must be set to `false` during a rolling update from versions prior to Druid 31. | `true` |
-| `maxFrameSize` | SELECT, INSERT or REPLACE<br /><br />Size of frames used for data transfer within the MSQ engine. You generally do not need to change this unless you have very large rows. | `1000000` (1 MB) |
-| `maxInputFilesPerWorker` | SELECT, INSERT, REPLACE<br /><br />Maximum number of input files or segments per worker. If a single worker would need to read more than this number of files, the query fails with a `TooManyInputFiles` error. In this case, you should either increase this limit if your tasks have enough memory to handle more files, add more workers by increasing `maxNumTasks`, or split your query into smaller queries that process fewer files. | 10,000 |
-| `backgroundFetchExternalFiles` | SELECT, INSERT, REPLACE<br /><br />Controls how workers read cloud storage files (e.g. `s3`, `gs`, `azure`) referenced by [`EXTERN`](#extern-function). When `true` (the default), each worker fetches its input files asynchronously when possible before reading them. This overlaps downloading with processing, which generally improves throughput when reading larger numbers of files. Otherwise, workers stream each file directly from cloud storage while processing it.<br /><br />This setting has no effect for input sources that use `prefix`, or input sources that request [system fields](../ingestion/input-sources.md). | `true` |
-| `maxPartitions` | SELECT, INSERT, REPLACE<br /><br />Maximum number of output partitions for any single stage. For INSERT or REPLACE queries, this controls the maximum number of segments that can be generated. If the query would exceed this limit, it fails with a `TooManyPartitions` error. You can increase this limit if needed, break your query into smaller queries, or use a larger target segment size (via `rowsPerSegment`). | 25,000 |
-| `maxThreads` | SELECT, INSERT or REPLACE<br /><br />Maximum number of threads to use for processing. This only has an effect if it is greater than zero and less than the default thread count based on system configuration. Otherwise, it is ignored, and workers use the default thread count. | Not set (use default thread count) |
+| `maxNumTasks` | SELECT、INSERT、REPLACE<br /><br />要启动的任务总数上限，包括 controller 任务。该设置的最小值为 2：一个 controller 和一个 worker。所有任务都必须能够同时启动；否则，查询会在大约 10 分钟后返回 `TaskStartTimeout` 错误码。<br /><br />也可以写作 `numTasks`。如果两者同时存在，以 `maxNumTasks` 为准。 | 2 |
+| `taskAssignment` | SELECT、INSERT、REPLACE<br /><br />决定使用多少个任务。可选值包括：<ul><li>`max`：在不超过 `maxNumTasks` 的前提下，使用尽可能多的任务。</li><li>`auto`：当可以通过目录列举确定文件大小时（例如本地文件、S3、GCS、HDFS），在每个任务不超过 512 MiB 或 10,000 个文件的前提下使用尽可能少的任务，除非为了不超过 `maxNumTasks` 而必须突破这些限制。计算文件大小时使用加权大小，即会考虑文件格式以及所用的压缩格式（如果有）。当无法通过目录列举确定文件大小时（例如 http），其行为与 `max` 相同。</li></ul> | `max` |
+| `finalizeAggregations` | SELECT、INSERT、REPLACE<br /><br />决定返回的聚合类型。如果为 true，Druid 会对直接出现在查询结果中的复杂聚合结果进行最终化。如果为 false，Druid 返回聚合的中间类型而不是最终化类型。该参数在摄取时很有用，可以将 sketch 直接存储到 Druid 表中。有关聚合的更多信息，请参阅 [SQL 聚合函数](../querying/sql-aggregations.md)。 | `true` |
+| `arrayIngestMode` | INSERT、REPLACE<br /><br /> 控制 ARRAY 类型的值在 Druid 段中的存储方式。设置为 `array`（为符合 SQL 标准，推荐使用）时，Druid 会将所有 ARRAY 类型的值存储在 [ARRAY 类型的列](../querying/arrays.md)中，并且同时支持存储 VARCHAR 数组和数值类型数组。设置为 `mvd`（默认值，用于向后兼容）时，Druid 只支持 VARCHAR 类型的数组，并将其存储为[多值字符串列](../querying/multi-value-dimensions.md)。更多详细信息请参阅[数组](../querying/arrays.md)页面中的 [`arrayIngestMode`]。 | `mvd`（用于向后兼容；为符合 SQL 标准，推荐使用 `array`）|
+| `sqlJoinAlgorithm` | SELECT、INSERT、REPLACE<br /><br />JOIN 使用的算法。使用 `broadcast`（默认值）表示广播哈希连接，使用 `sortMerge` 表示排序合并连接。该参数会影响查询中的所有 JOIN 操作。它只是对 MSQ 引擎的提示，查询中的实际连接方式可能与指定的不同。更多详细信息请参阅[连接](#joins)。 | `broadcast` |
+| `maxRowsInMemory` | INSERT 或 REPLACE<br /><br />生成段的过程中，刷写到磁盘之前一次在内存中存放的最大行数。非 INSERT 查询会忽略该参数。大多数情况下请使用默认值。如果遇到与内存使用相关的[已知问题](./known-issues.md)，可能需要覆盖默认值。 | 100,000 |
+| `rowsInMemory` | INSERT 或 REPLACE<br /><br />`maxRowsInMemory` 的另一种写法。如果设置了 `maxRowsInMemory`，则忽略该参数。 | 100,000 |
+| `segmentSortOrder` | INSERT 或 REPLACE<br /><br />通常，Druid 在单个段内先按 `__time` 对行排序，再按 [CLUSTERED BY](#clustered-by) 子句排序。设置 `segmentSortOrder` 后，Druid 改用该上下文参数指定的顺序。列列表可以用逗号分隔的值提供，也可以用字符串形式的 JSON 数组提供。<br />< br/>例如，某个 INSERT 查询使用 `CLUSTERED BY country`，并将 `segmentSortOrder` 设置为 `__time,city,country`。在每个时间块内，Druid 根据 `country` 将行分配到各个段，然后在每个段内先按 `__time`、再按 `city`、最后按 `country` 对行排序。 | 空列表 |
+| `forceSegmentSortByTime` | INSERT 或 REPLACE<br /><br />设置为 `true`（默认值）时，Druid 在确定单个段的排序顺序时，会将 `__time` 添加到 [CLUSTERED BY](#clustered-by) 的最前面。如果提供了 `segmentSortOrder`，Druid 还要求它以 `__time` 开头。<br /><br />设置为 `false` 时，Druid 仅使用 [CLUSTERED BY](#clustered-by) 确定单个段的排序顺序，也不要求 `segmentSortOrder` 以 `__time` 开头。将该参数设置为 `false` 是一项实验性功能，详细信息请参阅[排序](../ingestion/partitioning.md#sorting)。 | `true` |
+| `maxParseExceptions`| SELECT、INSERT、REPLACE<br /><br />执行查询时允许忽略的解析异常的最大数量，超过后查询会以 `TooManyWarningsFault` 终止。要忽略所有解析异常，请将该值设置为 -1。 | 0 |
+| `rowsPerSegment` | INSERT 或 REPLACE<br /><br />每个段的目标行数。每个段的实际行数可能略高于或低于该值。大多数情况下请使用默认值。有关每个段行数大小的一般信息，请参阅[段大小优化](../operations/segment-optimization.md)。 | 3,000,000 |
+| `indexSpec` | INSERT 或 REPLACE<br /><br />生成段时使用的 [`indexSpec`](../ingestion/ingestion-spec.md#indexspec)，可以是 JSON 字符串或对象。有关为 `indexSpec` 配置前缀编码的详细信息，请参阅[前缀编码](../ingestion/ingestion-spec.md#front-coding)。 | 请参阅 [`indexSpec`](../ingestion/ingestion-spec.md#indexspec)。 |
+| `durableShuffleStorage` | SELECT、INSERT、REPLACE <br /><br />是否为 shuffle 网格使用持久存储。要使用该功能，请在服务器级别通过 `druid.msq.intermediate.storage.enable=true` 配置持久存储。如果未配置这些属性，任何上下文变量 `durableShuffleStorage=true` 的查询都会因配置错误而失败。 <br /><br /> | `false` |
+| `faultTolerance` | SELECT、INSERT、REPLACE<br /><br /> 是否开启容错模式。失败的 worker 会根据[限制](#limits)进行重试。当 `durableShuffleStorage` 显式设置为 false 时不能使用。 | `false` |
+| `selectDestination` | SELECT<br /><br /> 控制 SELECT 查询最终结果的写入位置。<br />使用 `taskReport`（默认值）将 SELECT 结果写入任务报告。<b> 这种方式不具备可扩展性，因为结果很大时任务报告的体积会急剧膨胀。</b> <br/>使用 `durableStorage` 将结果写入持久存储位置。<b>对于较大的结果集，建议使用 `durableStorage`。</b>要配置持久存储，请参阅[持久存储](#durable-storage)一节。 | `taskReport` |
+| `waitUntilSegmentsLoad` | INSERT、REPLACE<br /><br /> 如果设置该参数，摄取查询会等待生成的段加载完成后再退出；否则摄取查询不等待直接退出。设置该标志后，任务报告和实时报告中会包含段加载状态的信息。这可以确保摄取退出后发起的任何查询都包含本次摄取的结果。缺点是 controller 任务会一直等待，直到段加载完成。 | `false` |
+| `includeSegmentSource` | SELECT、INSERT、REPLACE<br /><br /> 控制除深度存储中的段以外，还要从哪些来源查询结果。可以是 `NONE` 或 `REALTIME`。如果该值为 `NONE`，则只从深度存储下载非实时（已发布且已使用）的段。如果该值为 `REALTIME`，结果中还会包含来自实时任务的数据。如果写入的数据源与读取的数据源相同，则不能使用 `REALTIME`。| `NONE` |
+| `rowsPerPage` | SELECT<br /><br />每页的目标行数。每页的实际行数可能略高于或低于该值。大多数情况下请使用默认值。<br /> 仅当 `selectDestination` 设置为 `durableStorage` 时，该属性才会生效。 | 100000 |
+| `skipTypeVerification` | INSERT 或 REPLACE<br /><br />在查询校验期间，Druid 会校验同一列中没有混用[字符串数组](../querying/arrays.md)和[多值维度](../querying/multi-value-dimensions.md)。如果你有意从其中一种迁移到另一种，可以使用该上下文参数禁用类型校验。<br /><br />列列表可以用逗号分隔的值提供，也可以用字符串形式的 JSON 数组提供。| 空列表 |
+| `failOnEmptyInsert` | INSERT 或 REPLACE<br /><br /> 设置为 false（默认值）时，没有生成任何输出行的 INSERT 查询不执行任何操作，而没有生成任何输出行的 REPLACE 查询会删除与 OVERWRITE 子句匹配的所有数据。设置为 true 时，没有生成任何输出行的摄取查询会抛出 `InsertCannotBeEmpty` 错误。 | `false` |
+| `storeCompactionState` | REPLACE<br /><br /> 设置为 true 时，REPLACE 查询会在每个段的元数据中存储一个 `lastCompactionState` 字段，记录创建该段时使用的各种规范。之后的压缩作业会跳过 `lastCompactionState` 与期望压缩状态相匹配的段。其作用与任务上下文标志 [`storeCompactionState`](../ingestion/tasks.md#context-parameters) 相同。 | `false` |
+| `removeNullBytes` | SELECT、INSERT 或 REPLACE<br /><br /> MSQ 引擎无法处理字符串中的空字节，如果在源数据中遇到空字节，会抛出 `InvalidNullByteFault`。如果将该参数设置为 true，MSQ 引擎在读取数据时会移除字符串字段中的空字节。 | `false` |
+| `includeAllCounters` | SELECT、INSERT 或 REPLACE<br /><br />是否包含 Druid 31 及更高版本中新增的计数器。这是一个向后兼容选项，在从 Druid 31 之前的版本进行滚动升级期间必须设置为 `false`。 | `true` |
+| `maxFrameSize` | SELECT、INSERT 或 REPLACE<br /><br />MSQ 引擎内部用于数据传输的帧（frame）大小。除非行非常大，否则通常无需修改。 | `1000000` (1 MB) |
+| `maxInputFilesPerWorker` | SELECT、INSERT、REPLACE<br /><br />每个 worker 的输入文件或段的最大数量。如果单个 worker 需要读取的文件数超过该值，查询会以 `TooManyInputFiles` 错误失败。此时，如果任务有足够的内存处理更多文件，可以提高该限制；也可以通过增大 `maxNumTasks` 增加 worker，或将查询拆分为处理较少文件的多个小查询。 | 10,000 |
+| `backgroundFetchExternalFiles` | SELECT、INSERT、REPLACE<br /><br />控制 worker 如何读取 [`EXTERN`](#extern-function) 引用的云存储文件（例如 `s3`、`gs`、`azure`）。为 `true`（默认值）时，每个 worker 会在可能的情况下先异步获取输入文件再读取。这样下载与处理可以重叠进行，在读取大量文件时通常能提高吞吐量。否则，worker 会在处理每个文件时直接从云存储流式读取该文件。<br /><br />对于使用 `prefix` 的输入源，或请求了[系统字段](../ingestion/input-sources.md)的输入源，该设置不起作用。 | `true` |
+| `maxPartitions` | SELECT、INSERT、REPLACE<br /><br />任意单个阶段的最大输出分区数。对于 INSERT 或 REPLACE 查询，该参数控制可生成的最大段数。如果查询会超过该限制，则以 `TooManyPartitions` 错误失败。如有需要，可以提高该限制、将查询拆分为多个小查询，或者（通过 `rowsPerSegment`）使用更大的目标段大小。 | 25,000 |
+| `maxThreads` | SELECT、INSERT 或 REPLACE<br /><br />用于处理的最大线程数。仅当该值大于零且小于根据系统配置得出的默认线程数时才生效；否则会被忽略，worker 使用默认线程数。 | 未设置（使用默认线程数） |
 
-## Joins
+## 连接 {#joins}
 
-Joins in multi-stage queries use one of two algorithms based on what you set the [context parameter](#context-parameters) `sqlJoinAlgorithm` to: 
+多阶段查询中的连接根据[上下文参数](#context-parameters) `sqlJoinAlgorithm` 的设置，使用以下两种算法之一：
 
-- [`broadcast`](#broadcast) (default) 
-- [`sortMerge`](#sort-merge).
+- [`broadcast`](#broadcast)（默认）
+- [`sortMerge`](#sort-merge)。
 
-If you omit this context parameter, the MSQ task engine uses broadcast since it's the default join algorithm. The context parameter applies to the entire SQL statement, so you can't mix different
-join algorithms in the same query.
+如果省略该上下文参数，MSQ 任务引擎将使用广播连接，因为它是默认的连接算法。该上下文参数作用于整条 SQL 语句，因此不能在同一个查询中混用不同的连接算法。
 
-`sqlJoinAlgorithm` is a hint to the planner to execute the join in the specified manner. The planner can decide to ignore
-the hint if it deduces that the specified algorithm can be detrimental to the performance of the join beforehand. This intelligence
-is very limited as of now, and the `sqlJoinAlgorithm` set would be respected in most cases, therefore the user should set it
-appropriately. See the advantages and the drawbacks for the [broadcast](#broadcast) and the [sort-merge](#sort-merge) join to 
-determine which join to use beforehand.
+`sqlJoinAlgorithm` 是给规划器的提示，要求以指定方式执行连接。如果规划器事先推断出指定的算法会损害连接性能，可以决定忽略该提示。不过目前这种智能判断非常有限，大多数情况下都会遵循所设置的 `sqlJoinAlgorithm`，因此用户应当合理设置该参数。请事先参考[广播](#broadcast)连接和[排序合并](#sort-merge)连接各自的优缺点，确定使用哪种连接。
 
-### Broadcast
+### 广播 {#broadcast}
 
-The default join algorithm for multi-stage queries is a broadcast hash join, which is similar to how
-[joins are executed with native queries](../querying/query-execution.md#join). 
+多阶段查询的默认连接算法是广播哈希连接，它与[原生查询执行连接](../querying/query-execution.md#join)的方式类似。
 
-To use broadcast joins, either omit the  `sqlJoinAlgorithm` or set it to `broadcast`.
+要使用广播连接，可以省略 `sqlJoinAlgorithm`，或将其设置为 `broadcast`。
 
-For a broadcast join, any adjacent joins are flattened
-into a structure with a "base" input (the bottom-leftmost one) and other leaf inputs (the rest). Next, any subqueries
-that are inputs the join (either base or other leafs) are planned into independent stages. Then, the non-base leaf
-inputs are all connected as broadcast inputs to the "base" stage.
+在广播连接中，所有相邻的连接都会被扁平化为一种结构：其中有一个“基础”输入（最左下方的那个）和其他叶子输入（其余的输入）。接着，作为连接输入的所有子查询（无论是基础输入还是其他叶子输入）都会被规划为独立的阶段。然后，所有非基础叶子输入都作为广播输入连接到“基础”阶段。
 
-Together, all of these non-base leaf inputs must not exceed the [limit on broadcast table footprint](#limits). There
-is no limit on the size of the base (leftmost) input.
+所有这些非基础叶子输入加在一起，不得超过[广播表占用的限制](#limits)。基础（最左侧）输入的大小则没有限制。
 
-Only LEFT JOIN, INNER JOIN, and CROSS JOIN are supported with `broadcast`.
+`broadcast` 仅支持 LEFT JOIN、INNER JOIN 和 CROSS JOIN。
 
-Join conditions, if present, must be equalities. It is not necessary to include a join condition; for example,
-`CROSS JOIN` and comma join do not require join conditions.
+如果存在连接条件，则必须是等值条件。连接条件不是必需的，例如 `CROSS JOIN` 和逗号连接就不需要连接条件。
 
-The following example has a single join chain where `orders` is the base input while `products` and
-`customers` are non-base leaf inputs. The broadcast inputs (`products` and `customers`) must fall under the limit on broadcast table footprint, but the base `orders` input
-can be unlimited in size.
+下面的示例包含一条连接链，其中 `orders` 是基础输入，而 `products` 和 `customers` 是非基础叶子输入。广播输入（`products` 和 `customers`）必须在广播表占用的限制之内，而基础输入 `orders` 的大小可以不受限制。
 
-The query reads `products` and `customers` and then broadcasts both to
-the stage that reads `orders`. That stage loads the broadcast inputs (`products` and `customers`) in memory and walks
-through `orders` row by row. The results are aggregated and written to the table `orders_enriched`. 
+该查询读取 `products` 和 `customers`，然后将两者都广播到读取 `orders` 的阶段。该阶段将广播输入（`products` 和 `customers`）加载到内存中，并逐行遍历 `orders`。结果经过聚合后写入表 `orders_enriched`。
 
 ```sql
 REPLACE INTO orders_enriched
@@ -483,30 +439,30 @@ PARTITIONED BY HOUR
 CLUSTERED BY product_name
 ```
 
-### Sort-merge
+### 排序合并 {#sort-merge}
 
-You can use the sort-merge join algorithm to make queries more scalable at the cost of performance. If your goal is performance, consider [broadcast joins](#broadcast).  There are various scenarios where broadcast join would return a [`BroadcastTablesTooLarge`](#error-codes) error, but a sort-merge join would succeed.
+你可以使用排序合并连接算法，以牺牲性能为代价提高查询的可扩展性。如果你的目标是性能，请考虑使用[广播连接](#broadcast)。在很多场景下，广播连接会返回 [`BroadcastTablesTooLarge`](#error-codes) 错误，而排序合并连接却能成功执行。
 
-To use the sort-merge join algorithm, set the context parameter `sqlJoinAlgorithm` to `sortMerge`.
+要使用排序合并连接算法，请将上下文参数 `sqlJoinAlgorithm` 设置为 `sortMerge`。
 
-In a sort-merge join, each pairwise join is planned into its own stage with two inputs. The two inputs are partitioned and sorted using a hash partitioning on the same key. 
+在排序合并连接中，每个两两连接都会被规划为一个独立的阶段，该阶段有两个输入。这两个输入会基于相同的键使用哈希分区进行分区和排序。
 
-When using the sort-merge algorithm, keep the following in mind:
+使用排序合并算法时，请注意以下几点：
 
-- There is no limit on the overall size of either input, so sort-merge is a good choice for performing a join of two large inputs or for performing a self-join of a large input with itself.
+- 两个输入的总大小都没有限制，因此排序合并非常适合连接两个大型输入，或对一个大型输入进行自连接。
 
-- There is a limit on the amount of data associated with each individual key. If _both_ sides of the join exceed this limit, the query returns a [`TooManyRowsWithSameKey`](#error-codes) error. If only one side exceeds the limit, the query does not return this error.
+- 每个键关联的数据量有限制。如果连接的*两侧*都超过了该限制，查询会返回 [`TooManyRowsWithSameKey`](#error-codes) 错误。如果只有一侧超过限制，则不会返回该错误。
 
-- Join conditions are optional but must be equalities if they are present. For example, `CROSS JOIN` and comma join do not require join conditions.
+- 连接条件是可选的，但如果存在，则必须是等值条件。例如，`CROSS JOIN` 和逗号连接不需要连接条件。
 
-- All join types are supported with `sortMerge`: LEFT, RIGHT, INNER, FULL, and CROSS.
+- `sortMerge` 支持所有连接类型：LEFT、RIGHT、INNER、FULL 和 CROSS。
 
-The following query runs a single sort-merge join stage that takes the following inputs:
-* `eventstream` partitioned on `user_id`
-* `users` partitioned on `id`
+下面的查询运行一个排序合并连接阶段，该阶段接受以下输入：
+* 按 `user_id` 分区的 `eventstream`
+* 按 `id` 分区的 `users`
 
-There is no limit on the size of either input.
-The SET command assigns the `sqlJoinAlgorithm` context parameter so that Druid uses the sort-merge join algorithm for the query.
+两个输入的大小都没有限制。
+SET 命令为 `sqlJoinAlgorithm` 上下文参数赋值，使 Druid 对该查询使用排序合并连接算法。
 
 ```sql
 SET sqlJoinAlgorithm='sortMerge';
@@ -524,111 +480,111 @@ PARTITIONED BY HOUR
 CLUSTERED BY user
 ```
 
-## Durable storage
+## 持久存储 {#durable-storage}
 
-SQL-based ingestion supports using durable storage to store intermediate files temporarily. Enabling it can improve reliability. For more information, see [Durable storage](../operations/durable-storage.md).
+基于 SQL 的摄取支持使用持久存储临时存放中间文件。启用持久存储可以提高可靠性。更多信息请参阅[持久存储](../operations/durable-storage.md)。
 
-### Durable storage configurations
+### 持久存储配置 {#durable-storage-configurations}
 
-Durable storage is supported on Amazon S3 storage, Microsoft&circledR; Azure Blob Storage and Google Cloud Storage. 
-There are common configurations that control the behavior regardless of which storage service you use. Apart from these common configurations, there are a few properties specific to S3 and to Azure.
+Amazon S3 存储、Microsoft&circledR; Azure Blob Storage 和 Google Cloud Storage 都支持持久存储。
+有一些通用配置，无论使用哪种存储服务都会控制持久存储的行为。除这些通用配置外，还有一些 S3 和 Azure 专用的属性。
 
-Common properties to configure the behavior of durable storage
+用于配置持久存储行为的通用属性
 
-|Parameter          | Required | Description          | Default | 
+|参数          | 是否必需 | 描述          | 默认值 | 
 |--|--|--|--|
-|`druid.msq.intermediate.storage.enable`  | Yes |  Whether to enable durable storage for the cluster. Set it to true to enable durable storage. For more information about enabling durable storage, see [Durable storage](../operations/durable-storage.md). | false | 
-|`druid.msq.intermediate.storage.type` |  Yes | The type of storage to use. Set it to `s3` for S3, `azure` for Azure and `google` for Google | n/a |
-|`druid.msq.intermediate.storage.tempDir`| Yes |  Directory path on the local disk to store temporary files required while uploading and downloading the data. If the property is not configured on the indexer or middle manager, it defaults to using the task temporary directory. | n/a |
-|`druid.msq.intermediate.storage.maxRetry` |  No | Defines the max number times to attempt S3 API calls to avoid failures due to transient errors. | 10 |
-|`druid.msq.intermediate.storage.chunkSize` | No | Defines the size of each chunk to temporarily store in `druid.msq.intermediate.storage.tempDir`. The chunk size must be between 5 MiB and 5 GiB. A large chunk size reduces the API calls made to the durable storage, however it requires more disk space to store the temporary chunks. Druid uses a default of 100MiB if the value is not provided.| 100MiB | 
+|`druid.msq.intermediate.storage.enable`  | 是 |  是否为集群启用持久存储。设置为 true 即可启用持久存储。有关启用持久存储的更多信息，请参阅[持久存储](../operations/durable-storage.md)。 | false | 
+|`druid.msq.intermediate.storage.type` |  是 | 要使用的存储类型。S3 设置为 `s3`，Azure 设置为 `azure`，Google 设置为 `google` | n/a |
+|`druid.msq.intermediate.storage.tempDir`| 是 |  本地磁盘上的目录路径，用于存放上传和下载数据时所需的临时文件。如果 Indexer 或 MiddleManager 上未配置该属性，则默认使用任务临时目录。 | n/a |
+|`druid.msq.intermediate.storage.maxRetry` |  否 | S3 API 调用的最大尝试次数，用于避免因瞬时错误导致的失败。 | 10 |
+|`druid.msq.intermediate.storage.chunkSize` | 否 | 临时存放在 `druid.msq.intermediate.storage.tempDir` 中的每个分块的大小。分块大小必须介于 5 MiB 和 5 GiB 之间。分块越大，对持久存储的 API 调用次数越少，但存放临时分块所需的磁盘空间也越多。如果未提供该值，Druid 默认使用 100MiB。| 100MiB | 
 
-To use S3 or Google for durable storage, you also need to configure the following properties:
+要使用 S3 或 Google 作为持久存储，还需要配置以下属性：
 
-|Parameter          | Required | Description  | Default |
+|参数          | 是否必需 | 描述  | 默认值 |
 |-------------------|----------------------------------------|----------------------| --|
-|`druid.msq.intermediate.storage.bucket` | Yes | The S3 or Google bucket where the files are uploaded to and download from | n/a |
-|`druid.msq.intermediate.storage.prefix` | Yes | Path prepended to all the paths uploaded to the bucket to namespace the connector's files. Provide a unique value for the prefix and do not share the same prefix between different clusters. If the location includes other files or directories, then they might get cleaned up as well.  | n/a | 
+|`druid.msq.intermediate.storage.bucket` | 是 | 上传和下载文件所用的 S3 或 Google 存储桶 | n/a |
+|`druid.msq.intermediate.storage.prefix` | 是 | 添加在所有上传到存储桶的路径之前的路径，用于为连接器的文件划分命名空间。请为前缀提供唯一值，不要在不同集群之间共用同一个前缀。如果该位置包含其他文件或目录，它们也可能会被清理掉。  | n/a | 
 
-To use Azure for durable storage, you also need to configure the following properties:
+要使用 Azure 作为持久存储，还需要配置以下属性：
 
-|Parameter          | Required  | Description          | Default |
+|参数          | 是否必需  | 描述          | 默认值 |
 |-------------------|----------------------------------------|----------------------| - |
-|`druid.msq.intermediate.storage.container` | Yes | The Azure container where the files are uploaded to and downloaded from.  | n/a |
-|`druid.msq.intermediate.storage.prefix` | Yes | Path prepended to all the paths uploaded to the container to namespace the connector's files. Provide a unique value for the prefix and do not share the same prefix between different clusters. If the location includes other files or directories, then they might get cleaned up as well. | n/a |
+|`druid.msq.intermediate.storage.container` | 是 | 上传和下载文件所用的 Azure 容器。  | n/a |
+|`druid.msq.intermediate.storage.prefix` | 是 | 添加在所有上传到容器的路径之前的路径，用于为连接器的文件划分命名空间。请为前缀提供唯一值，不要在不同集群之间共用同一个前缀。如果该位置包含其他文件或目录，它们也可能会被清理掉。 | n/a |
 
-### Durable storage cleaner configurations
+### 持久存储清理器配置 {#durable-storage-cleaner-configurations}
 
-Durable storage creates files on the remote storage, and these files get cleaned up once a job no longer requires those files. However, due to failures causing abrupt exits of tasks, these files might not get cleaned up.
-You can configure the Overlord to periodically clean up these intermediate files after a task completes and the files are no longer need. The files that get cleaned up are determined by the storage prefix you configure. Any files that match the path for the storage prefix may get cleaned up, not just intermediate files that are no longer needed.
+持久存储会在远程存储上创建文件，当作业不再需要这些文件时，它们会被清理。但是，如果因故障导致任务意外退出，这些文件可能不会被清理。
+你可以配置 Overlord，使其在任务完成且不再需要这些中间文件后定期清理它们。要清理哪些文件由你配置的存储前缀决定。任何与存储前缀路径匹配的文件都可能被清理，而不仅仅是不再需要的中间文件。
 
-Use the following configurations to control the cleaner:
+使用以下配置控制清理器：
 
-|Parameter  | Required  | Description | Default | 
+|参数  | 是否必需  | 描述 | 默认值 | 
 |--|--|--|--|
-|`druid.msq.intermediate.storage.cleaner.enabled`|  No | Whether durable storage cleaner should be enabled for the cluster.  | false |
-|`druid.msq.intermediate.storage.cleaner.delaySeconds`| No | The delay (in seconds) after the latest run post which the durable storage cleaner cleans the up files.  | 86400 | 
+|`druid.msq.intermediate.storage.cleaner.enabled`|  否 | 是否为集群启用持久存储清理器。  | false |
+|`druid.msq.intermediate.storage.cleaner.delaySeconds`| 否 | 持久存储清理器在上一次运行之后，间隔多久（以秒为单位）再清理文件。  | 86400 | 
 
 
-## Limits
+## 限制 {#limits}
 
-Knowing the limits for the MSQ task engine can help you troubleshoot any [errors](#error-codes) that you encounter. Many of the errors occur as a result of reaching a limit.
+了解 MSQ 任务引擎的各项限制，有助于排查遇到的[错误](#error-codes)。许多错误都是因为达到了某项限制而产生的。
 
-The following table lists query limits:
+下表列出了查询限制：
 
-| Limit | Value | Error if exceeded |
+| 限制 | 值 | 超出时的错误 |
 |---|---|---|
-| Size of an individual row written to a frame. Row size when written to a frame may differ from the original row size. Configurable with [`maxFrameSize`](#context). | 1 MB | `RowTooLarge` |
-| Number of segment-granular time chunks encountered during ingestion. | 5,000 | `TooManyBuckets`|
-| Number of input files/segments per worker. Configurable with [`maxInputFilesPerWorker`](#context). | 10,000 | `TooManyInputFiles`|
-| Number of output partitions for any one stage. Number of segments generated during ingestion. Configurable with [`maxPartitions`](#context). | 25,000 | `TooManyPartitions`|
-| Number of output columns for any one stage. | 2,000 | `TooManyColumns`|
-| Number of cluster by columns that can appear in a stage | 1,500 | `TooManyClusteredByColumns` |
-| Number of workers for any one stage. | Hard limit is 1,000. Memory-dependent soft limit may be lower. | `TooManyWorkers`|
-| Maximum memory occupied by broadcasted tables. | 30% of each [processor memory bundle](concepts.md#memory-usage). | `BroadcastTablesTooLarge` |
-| Maximum memory occupied by buffered data during sort-merge join. Only relevant when `sqlJoinAlgorithm` is `sortMerge`. | 10 MB | `TooManyRowsWithSameKey` |
-| Number of rows materialized in a single window partition. Configurable with `maxRowsMaterializedInWindow`. | 100,000 | `TooManyRowsInAWindow` |
-| Maximum relaunch attempts per worker. Initial run is not a relaunch. The worker will be spawned 1 + `workerRelaunchLimit` times before the job fails. | 2 | `TooManyAttemptsForWorker` |
-| Maximum relaunch attempts for a job across all workers. | 100 | `TooManyAttemptsForJob` |
+| 写入帧的单行大小。行写入帧后的大小可能与原始行大小不同。可通过 [`maxFrameSize`](#context) 配置。 | 1 MB | `RowTooLarge` |
+| 摄取期间遇到的段粒度时间块数量。 | 5,000 | `TooManyBuckets`|
+| 每个 worker 的输入文件/段数量。可通过 [`maxInputFilesPerWorker`](#context) 配置。 | 10,000 | `TooManyInputFiles`|
+| 任意单个阶段的输出分区数量，即摄取期间生成的段数量。可通过 [`maxPartitions`](#context) 配置。 | 25,000 | `TooManyPartitions`|
+| 任意单个阶段的输出列数量。 | 2,000 | `TooManyColumns`|
+| 一个阶段中可以出现的聚簇列（cluster by 列）数量 | 1,500 | `TooManyClusteredByColumns` |
+| 任意单个阶段的 worker 数量。 | 硬限制为 1,000。取决于内存的软限制可能更低。 | `TooManyWorkers`|
+| 广播表占用的最大内存。 | 每个[处理器内存包](concepts.md#memory-usage)的 30%。 | `BroadcastTablesTooLarge` |
+| 排序合并连接期间缓冲数据占用的最大内存。仅当 `sqlJoinAlgorithm` 为 `sortMerge` 时适用。 | 10 MB | `TooManyRowsWithSameKey` |
+| 单个窗口分区中物化的行数。可通过 `maxRowsMaterializedInWindow` 配置。 | 100,000 | `TooManyRowsInAWindow` |
+| 每个 worker 的最大重新启动尝试次数。初次运行不算重新启动。在作业失败之前，worker 最多会被启动 1 + `workerRelaunchLimit` 次。 | 2 | `TooManyAttemptsForWorker` |
+| 一个作业在所有 worker 上的最大重新启动尝试次数。 | 100 | `TooManyAttemptsForJob` |
 <a name="errors"></a>
 
-## Error codes
+## 错误码 {#error-codes}
 
-The following table describes error codes you may encounter in the `multiStageQuery.payload.status.errorReport.error.errorCode` field:
+下表介绍了你可能在 `multiStageQuery.payload.status.errorReport.error.errorCode` 字段中遇到的错误码：
 
-| Code | Meaning | Additional fields |
+| 代码 | 含义 | 附加字段 |
 |---|---|---|
-| `BroadcastTablesTooLarge` | The size of the broadcast tables used in the right hand side of the join exceeded the memory reserved for them in a worker task.<br /><br />Try increasing the peon memory or reducing the size of the broadcast tables. | `maxBroadcastTablesSize`: Memory reserved for the broadcast tables, measured in bytes. |
-| `Canceled`| The query was canceled. Common reasons for cancellation:<br /><br /><ul><li>User-initiated shutdown of the controller task via the `/druid/indexer/v1/task/{taskId}/shutdown` API.</li><li>Restart or failure of the server process that was running the controller task.</li></ul>| |
-| `CannotParseExternalData`| A worker task could not parse data from an external datasource. | `errorMessage`: More details on why parsing failed. |
-| `ColumnNameRestricted`| The query uses a restricted column name. | `columnName`: The restricted column name. |
-| `ColumnTypeNotSupported` | The column type is not supported. This can be because:<br /> <br /><ul><li>Support for writing or reading from a particular column type is not supported.</li><li>The query attempted to use a column type that is not supported by the frame format. This occurs with ARRAY types, which are not yet implemented for frames.</li></ul> | `columnName`: The column name with an unsupported type.<br /> <br />`columnType`: The unknown column type. |
-| `DruidException` | An error occurred with structured information such as code, persona, and category. It does not fall into one of the other categories. | `druidErrorCode`: More specific error code.<br /><br />`persona`: Target persona.<br /><br />`category`: Error category.<br /><br />`context`: Additional context. |
-| `DurableStorageConfiguration` | Durable storage mode was enabled but is not configured correctly. Check the documentation on how to enable durable storage mode. | `message`: Details on the configuration error. |
-|`InsertCannotAllocateSegment`| The controller task could not allocate a new segment ID due to conflict with existing segments or pending segments. Common reasons for such conflicts:<br /> <br /><ul><li>Attempting to mix different granularities in the same intervals of the same datasource.</li><li>Prior ingestions that used non-extendable shard specs.</li></ul> <br /> <br /> Use REPLACE to overwrite the existing data or if the error contains the `allocatedInterval` then alternatively rerun the INSERT job with the mentioned granularity to append to existing data. Note that it might not always be possible to append to the existing data using INSERT and can only be done if `allocatedInterval` is present. | `dataSource`<br /> <br />`interval`: The interval for the attempted new segment allocation. <br /> <br /> `allocatedInterval`: The incorrect interval allocated by the overlord. It can be null |
-|`InsertCannotBeEmpty`| An INSERT or REPLACE query did not generate any output rows when `failOnEmptyInsert` query context is set to true. `failOnEmptyInsert` defaults to false, so an INSERT query generating no output rows will be no-op, and a REPLACE query generating no output rows will delete all data that matches the OVERWRITE clause. | `dataSource` |
-| `InsertLockPreempted` | An INSERT or REPLACE query was canceled by a higher-priority ingestion job, such as a real-time ingestion task. | |
-| `InsertTimeNull` | An INSERT or REPLACE query encountered a null timestamp in the `__time` field.<br /><br />This can happen due to using an expression like `TIME_PARSE(timestamp) AS __time` with a timestamp that cannot be parsed. ([`TIME_PARSE`](../querying/sql-scalar.md#date-and-time-functions) returns null when it cannot parse a timestamp.) In this case, try parsing your timestamps using a different function or pattern. Or, if your timestamps may genuinely be null, consider using [`COALESCE`](../querying/sql-scalar.md#other-scalar-functions) to provide a default value. One option is [`CURRENT_TIMESTAMP`](../querying/sql-scalar.md#date-and-time-functions), which represents the start time of the job.|
-| `InsertTimeOutOfBounds`| A REPLACE query generated a timestamp outside the bounds of the TIMESTAMP parameter for your OVERWRITE WHERE clause.<br /> <br />To avoid this error, verify that the you specified is valid. | `interval`: time chunk interval corresponding to the out-of-bounds timestamp |
-| `InvalidField`| An error was encountered while writing a field. | `error`: Encountered error. <br /><br /> `source`: Source for the error. <br /><br /> `rowNumber`: Row number (1-indexed) for the error. <br /><br /> `column`: Column for the error. |
-| `InvalidNullByte`| A string column included a null byte. Null bytes in strings are not permitted. |`source`: The source that included the null byte <br /><br /> `rowNumber`: The row number (1-indexed) that included the null byte <br /><br /> `column`: The column that included the null byte <br /><br /> `value`: Actual string containing the null byte <br /><br /> `position`: Position (1-indexed) of occurrence of null byte|
-| `QueryNotSupported`| QueryKit could not translate the provided native query to a multi-stage query.<br /> <br />This can happen if the query uses features that aren't supported, like GROUPING SETS. | |
-| `RowTooLarge`| The query tried to process a row that was too large to write to a single frame. See the [Limits](#limits) table for specific limits on frame size. Note that the effective maximum row size is smaller than the maximum frame size due to alignment considerations during frame writing. | `maxFrameSize`: The limit on the frame size. |
-| `TaskStartTimeout` | Unable to launch `pendingTasks` worker out of total `totalTasks` workers tasks within `timeout` seconds of the last successful worker launch.<br /><br />There may be insufficient available slots to start all the worker tasks simultaneously. Try splitting up your query into smaller chunks using a smaller value of [`maxNumTasks`](#context-parameters). Another option is to increase capacity. | `pendingTasks`: Number of tasks not yet started.<br /><br />`totalTasks`: The number of tasks attempted to launch.<br /><br />`timeout`: Timeout, in milliseconds, that was exceeded. |
-| `TooManyAttemptsForJob` | Total relaunch attempt count across all workers exceeded max relaunch attempt limit. See the [Limits](#limits) table for the specific limit. | `maxRelaunchCount`: Max number of relaunches across all the workers defined in the [Limits](#limits) section. <br /><br /> `currentRelaunchCount`: current relaunch counter for the job across all workers. <br /><br /> `taskId`: Latest task id which failed <br /> <br /> `rootErrorMessage`: Error message of the latest failed task.|
-| `TooManyAttemptsForWorker`| Worker exceeded maximum relaunch attempt count as defined in the [Limits](#limits) section. |`maxPerWorkerRelaunchCount`: Max number of relaunches allowed per worker as defined in the [Limits](#limits) section. <br /><br /> `workerNumber`: the worker number for which the task failed <br /><br /> `taskId`: Latest task id which failed <br /> <br /> `rootErrorMessage`: Error message of the latest failed task.|
-| `TooManyBuckets` | Exceeded the maximum number of partition buckets for a stage (5,000 partition buckets).<br />< br />Partition buckets are created for each [`PARTITIONED BY`](#partitioned-by) time chunk for INSERT and REPLACE queries. The most common reason for this error is that your `PARTITIONED BY` is too narrow relative to your data. | `maxBuckets`: The limit on partition buckets. |
-| `TooManyInputFiles` | Exceeded the maximum number of input files or segments per worker (10,000 files or segments).<br /><br />If you encounter this limit, consider adding more workers, or breaking up your query into smaller queries that process fewer files or segments per query. | `numInputFiles`: The total number of input files/segments for the stage.<br /><br />`maxInputFiles`: The maximum number of input files/segments per worker per stage.<br /><br />`minNumWorker`: The minimum number of workers required for a successful run. |
-| `TooManyPartitions`| Exceeded the maximum number of partitions for a stage (25,000 partitions).<br /><br />This can occur with INSERT or REPLACE statements that generate large numbers of segments, since each segment is associated with a partition. If you encounter this limit, consider breaking up your INSERT or REPLACE statement into smaller statements that process less data per statement. | `maxPartitions`: The limit on partitions which was exceeded |
-| `TooManyClusteredByColumns` | Exceeded the maximum number of clustering columns for a stage (1,500 columns).<br /><br />This can occur with `CLUSTERED BY`, `ORDER BY`, or `GROUP BY` with a large number of columns. | `numColumns`: The number of columns requested.<br /><br />`maxColumns`: The limit on columns which was exceeded.`stage`: The stage number exceeding the limit<br /><br /> |
-| `TooManyRowsWithSameKey` | The number of rows for a given key exceeded the maximum number of buffered bytes on both sides of a join. See the [Limits](#limits) table for the specific limit. Only occurs when join is executed via the sort-merge join algorithm. | `key`: The key that had a large number of rows.<br /><br />`numBytes`: Number of bytes buffered, which may include other keys.<br /><br />`maxBytes`: Maximum number of bytes buffered. |
-| `TooManyRowsInAWindow` | Too many rows materialized in a single window partition. Try using a window with a higher cardinality `PARTITION BY` column, changing the query shape, or increasing the limit with the `maxRowsMaterializedInWindow` query context parameter. | `numRows`: Number of rows encountered.<br /><br />`maxRows`: Maximum number of rows allowed. |
-| `TooManySegmentsInTimeChunk` | Too many segments requested to be generated in a single time chunk. Try breaking up the query or increase the limit using the `maxNumSegments` query context parameter. | `timeChunk`: The time chunk that exceeded the limit.<br /><br />`numSegments`: Number of segments requested.<br /><br />`maxNumSegments`: Maximum number of segments allowed.<br /><br />`segmentGranularity`: The segment granularity. |
-| `TooManyColumns` | Exceeded the maximum number of columns for a stage (2,000 columns). | `numColumns`: The number of columns requested.<br /><br />`maxColumns`: The limit on columns which was exceeded. |
-| `TooManyWarnings` | Exceeded the maximum allowed number of warnings of a particular type. | `rootErrorCode`: The error code corresponding to the exception that exceeded the required limit. <br /><br />`maxWarnings`: Maximum number of warnings that are allowed for the corresponding `rootErrorCode`. |
-| `TooManyWorkers`| Exceeded the maximum number of simultaneously-running workers. See the [Limits](#limits) table for more details. | `workers`: The number of simultaneously running workers that exceeded a hard or soft limit. This may be larger than the number of workers in any one stage if multiple stages are running simultaneously. <br /><br />`maxWorkers`: The hard or soft limit on workers that was exceeded. If this is lower than the hard limit (1,000 workers), then you can increase the limit by adding more memory to each task. |
-| `NotEnoughMemory` | Insufficient memory to launch a stage. | `suggestedServerMemory`: Suggested number of bytes of memory to allocate to a given process. <br /><br />`serverMemory`: The number of bytes of memory available to a single process.<br /><br />`usableMemory`: The number of usable bytes of memory for a single process.<br /><br />`serverWorkers`: The number of workers running in a single process.<br /><br />`serverThreads`: The number of threads in a single process. |
-| `NotEnoughTemporaryStorage` | Insufficient temporary storage configured to launch a stage. This limit is set by the property `druid.indexer.task.tmpStorageBytesPerTask`. This property should be increased to the minimum suggested limit to resolve this.| `suggestedMinimumStorage`: Suggested number of bytes of temporary storage space to allocate to a given process. <br /><br />`configuredTemporaryStorage`: The number of bytes of storage currently configured. |
-| `WorkerFailed` | A worker task failed unexpectedly. | `errorMsg`<br /><br />`workerTaskId`: The ID of the worker task. |
-| `WorkerRpcFailed` | A remote procedure call to a worker task failed and could not recover. | `workerTaskId`: the id of the worker task |
-| `UnknownError` | All other errors. | `message` |
+| `BroadcastTablesTooLarge` | 连接右侧使用的广播表大小超过了 worker 任务中为其预留的内存。<br /><br />请尝试增加 Peon 内存，或减小广播表的大小。 | `maxBroadcastTablesSize`：为广播表预留的内存，以字节为单位。 |
+| `Canceled`| 查询已被取消。常见的取消原因：<br /><br /><ul><li>用户通过 `/druid/indexer/v1/task/{taskId}/shutdown` API 主动关闭了 controller 任务。</li><li>运行 controller 任务的服务器进程重启或发生故障。</li></ul>| |
+| `CannotParseExternalData`| worker 任务无法解析来自外部数据源的数据。 | `errorMessage`：解析失败原因的更多详细信息。 |
+| `ColumnNameRestricted`| 查询使用了受限的列名。 | `columnName`：受限的列名。 |
+| `ColumnTypeNotSupported` | 不支持该列类型。可能的原因：<br /> <br /><ul><li>不支持写入或读取某种特定的列类型。</li><li>查询尝试使用帧格式不支持的列类型。ARRAY 类型会出现这种情况，因为帧尚未实现对 ARRAY 类型的支持。</li></ul> | `columnName`：类型不受支持的列名。<br /> <br />`columnType`：未知的列类型。 |
+| `DruidException` | 发生了带有结构化信息（例如代码、角色和类别）的错误，且不属于其他任何类别。 | `druidErrorCode`：更具体的错误码。<br /><br />`persona`：目标角色。<br /><br />`category`：错误类别。<br /><br />`context`：附加上下文。 |
+| `DurableStorageConfiguration` | 启用了持久存储模式，但配置不正确。请查阅有关如何启用持久存储模式的文档。 | `message`：配置错误的详细信息。 |
+|`InsertCannotAllocateSegment`| 由于与现有段或待处理段冲突，controller 任务无法分配新的段 ID。此类冲突的常见原因：<br /> <br /><ul><li>尝试在同一数据源的相同时间间隔内混用不同的粒度。</li><li>之前的摄取使用了不可扩展的分片规范。</li></ul> <br /> <br /> 请使用 REPLACE 覆盖现有数据；或者，如果错误中包含 `allocatedInterval`，也可以使用其中提到的粒度重新运行 INSERT 作业，以追加到现有数据。请注意，使用 INSERT 追加到现有数据并非总是可行，只有在存在 `allocatedInterval` 时才能这样做。 | `dataSource`<br /> <br />`interval`：尝试分配新段的时间间隔。<br /> <br /> `allocatedInterval`：Overlord 分配的错误时间间隔，可能为 null |
+|`InsertCannotBeEmpty`| 当 `failOnEmptyInsert` 查询上下文设置为 true 时，INSERT 或 REPLACE 查询没有生成任何输出行。`failOnEmptyInsert` 默认为 false，此时没有生成任何输出行的 INSERT 查询不执行任何操作，而没有生成任何输出行的 REPLACE 查询会删除与 OVERWRITE 子句匹配的所有数据。 | `dataSource` |
+| `InsertLockPreempted` | INSERT 或 REPLACE 查询被优先级更高的摄取作业（例如实时摄取任务）取消。 | |
+| `InsertTimeNull` | INSERT 或 REPLACE 查询在 `__time` 字段中遇到了 null 时间戳。<br /><br />如果对无法解析的时间戳使用 `TIME_PARSE(timestamp) AS __time` 之类的表达式，就可能出现这种情况（[`TIME_PARSE`](../querying/sql-scalar.md#date-and-time-functions) 在无法解析时间戳时返回 null）。此时，请尝试使用其他函数或模式解析时间戳。或者，如果时间戳确实可能为 null，可以考虑使用 [`COALESCE`](../querying/sql-scalar.md#other-scalar-functions) 提供默认值。一种选择是 [`CURRENT_TIMESTAMP`](../querying/sql-scalar.md#date-and-time-functions)，它表示作业的开始时间。|
+| `InsertTimeOutOfBounds`| REPLACE 查询生成的时间戳超出了 OVERWRITE WHERE 子句中 TIMESTAMP 参数的范围。<br /> <br />为避免该错误，请确认你指定的范围有效。 | `interval`：越界时间戳所对应的时间块间隔 |
+| `InvalidField`| 写入字段时遇到错误。 | `error`：遇到的错误。<br /><br /> `source`：错误的来源。<br /><br /> `rowNumber`：发生错误的行号（从 1 开始）。<br /><br /> `column`：发生错误的列。 |
+| `InvalidNullByte`| 字符串列中包含空字节。字符串中不允许出现空字节。 |`source`：包含空字节的来源 <br /><br /> `rowNumber`：包含空字节的行号（从 1 开始） <br /><br /> `column`：包含空字节的列 <br /><br /> `value`：包含空字节的实际字符串 <br /><br /> `position`：空字节出现的位置（从 1 开始）|
+| `QueryNotSupported`| QueryKit 无法将提供的原生查询转换为多阶段查询。<br /> <br />如果查询使用了不受支持的功能（例如 GROUPING SETS），就可能出现这种情况。 | |
+| `RowTooLarge`| 查询尝试处理的行过大，无法写入单个帧。有关帧大小的具体限制，请参阅[限制](#limits)表。请注意，由于写入帧时需要考虑对齐，实际有效的最大行大小比最大帧大小要小。 | `maxFrameSize`：帧大小的限制。 |
+| `TaskStartTimeout` | 在最后一次成功启动 worker 之后的 `timeout` 秒内，`totalTasks` 个 worker 任务中有 `pendingTasks` 个无法启动。<br /><br />可能是可用的槽不足，无法同时启动所有 worker 任务。请尝试使用较小的 [`maxNumTasks`](#context-parameters) 值将查询拆分为较小的部分。另一种方法是增加容量。 | `pendingTasks`：尚未启动的任务数。<br /><br />`totalTasks`：尝试启动的任务数。<br /><br />`timeout`：被超出的超时时间，以毫秒为单位。 |
+| `TooManyAttemptsForJob` | 所有 worker 的重新启动尝试总次数超过了最大重新启动尝试次数限制。具体限制请参阅[限制](#limits)表。 | `maxRelaunchCount`：[限制](#limits)一节中定义的所有 worker 的最大重新启动次数。<br /><br /> `currentRelaunchCount`：该作业在所有 worker 上的当前重新启动计数。<br /><br /> `taskId`：最近一个失败任务的 ID <br /> <br /> `rootErrorMessage`：最近一个失败任务的错误消息。|
+| `TooManyAttemptsForWorker`| worker 超过了[限制](#limits)一节中定义的最大重新启动尝试次数。 |`maxPerWorkerRelaunchCount`：[限制](#limits)一节中定义的每个 worker 允许的最大重新启动次数。<br /><br /> `workerNumber`：任务失败的 worker 编号 <br /><br /> `taskId`：最近一个失败任务的 ID <br /> <br /> `rootErrorMessage`：最近一个失败任务的错误消息。|
+| `TooManyBuckets` | 超过了一个阶段的最大分区桶数量（5,000 个分区桶）。<br />< br />对于 INSERT 和 REPLACE 查询，每个 [`PARTITIONED BY`](#partitioned-by) 时间块都会创建分区桶。出现该错误最常见的原因是 `PARTITIONED BY` 相对于你的数据而言过于细碎。 | `maxBuckets`：分区桶数量的限制。 |
+| `TooManyInputFiles` | 超过了每个 worker 的最大输入文件或段数量（10,000 个文件或段）。<br /><br />如果达到该限制，请考虑增加 worker，或将查询拆分为多个小查询，使每个查询处理较少的文件或段。 | `numInputFiles`：该阶段的输入文件/段总数。<br /><br />`maxInputFiles`：每个阶段中每个 worker 的最大输入文件/段数量。<br /><br />`minNumWorker`：成功运行所需的最少 worker 数量。 |
+| `TooManyPartitions`| 超过了一个阶段的最大分区数量（25,000 个分区）。<br /><br />生成大量段的 INSERT 或 REPLACE 语句可能会出现这种情况，因为每个段都与一个分区相关联。如果达到该限制，请考虑将 INSERT 或 REPLACE 语句拆分为多个较小的语句，使每条语句处理的数据更少。 | `maxPartitions`：被超出的分区数量限制 |
+| `TooManyClusteredByColumns` | 超过了一个阶段的最大聚簇列数量（1,500 列）。<br /><br />在 `CLUSTERED BY`、`ORDER BY` 或 `GROUP BY` 中使用大量列时可能会出现这种情况。 | `numColumns`：请求的列数。<br /><br />`maxColumns`：被超出的列数限制。`stage`：超出限制的阶段编号<br /><br /> |
+| `TooManyRowsWithSameKey` | 某个键对应的行数在连接两侧都超过了最大缓冲字节数。具体限制请参阅[限制](#limits)表。仅在使用排序合并连接算法执行连接时出现。 | `key`：行数很多的键。<br /><br />`numBytes`：已缓冲的字节数，可能包含其他键。<br /><br />`maxBytes`：最大缓冲字节数。 |
+| `TooManyRowsInAWindow` | 单个窗口分区中物化的行数过多。请尝试使用基数更高的 `PARTITION BY` 列作为窗口、改变查询结构，或通过 `maxRowsMaterializedInWindow` 查询上下文参数提高限制。 | `numRows`：遇到的行数。<br /><br />`maxRows`：允许的最大行数。 |
+| `TooManySegmentsInTimeChunk` | 在单个时间块中请求生成的段过多。请尝试拆分查询，或通过 `maxNumSegments` 查询上下文参数提高限制。 | `timeChunk`：超出限制的时间块。<br /><br />`numSegments`：请求的段数。<br /><br />`maxNumSegments`：允许的最大段数。<br /><br />`segmentGranularity`：段粒度。 |
+| `TooManyColumns` | 超过了一个阶段的最大列数（2,000 列）。 | `numColumns`：请求的列数。<br /><br />`maxColumns`：被超出的列数限制。 |
+| `TooManyWarnings` | 超过了某一类型警告的最大允许数量。 | `rootErrorCode`：超出限制的异常所对应的错误码。<br /><br />`maxWarnings`：对应 `rootErrorCode` 允许的最大警告数量。 |
+| `TooManyWorkers`| 超过了同时运行的 worker 的最大数量。更多详细信息请参阅[限制](#limits)表。 | `workers`：超出硬限制或软限制的同时运行的 worker 数量。如果有多个阶段同时运行，该值可能大于任意单个阶段的 worker 数量。<br /><br />`maxWorkers`：被超出的 worker 硬限制或软限制。如果该值低于硬限制（1,000 个 worker），可以通过为每个任务增加内存来提高该限制。 |
+| `NotEnoughMemory` | 内存不足，无法启动阶段。 | `suggestedServerMemory`：建议为指定进程分配的内存字节数。<br /><br />`serverMemory`：单个进程可用的内存字节数。<br /><br />`usableMemory`：单个进程实际可使用的内存字节数。<br /><br />`serverWorkers`：单个进程中运行的 worker 数量。<br /><br />`serverThreads`：单个进程中的线程数。 |
+| `NotEnoughTemporaryStorage` | 配置的临时存储不足，无法启动阶段。该限制由属性 `druid.indexer.task.tmpStorageBytesPerTask` 设置。要解决该问题，请将该属性提高到建议的最小值。| `suggestedMinimumStorage`：建议为指定进程分配的临时存储空间字节数。<br /><br />`configuredTemporaryStorage`：当前配置的存储字节数。 |
+| `WorkerFailed` | worker 任务意外失败。 | `errorMsg`<br /><br />`workerTaskId`：worker 任务的 ID。 |
+| `WorkerRpcFailed` | 对 worker 任务的远程过程调用失败，且无法恢复。 | `workerTaskId`：worker 任务的 ID |
+| `UnknownError` | 所有其他错误。 | `message` |

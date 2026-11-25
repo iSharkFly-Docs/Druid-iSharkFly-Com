@@ -109,6 +109,16 @@
 | finalize | 最终化 | |
 | JDBC driver | JDBC 驱动 | |
 | Function type / Syntax / Example（SQL 函数参考） | 函数类型 / 语法 / 示例 | |
+| automatic / manual compaction | 自动压缩 / 手动压缩 | major / minor compaction 译为 major 压缩 / minor 压缩 |
+| cascading reindexing | 级联重新索引 | |
+| Coordinator duty | Coordinator 职责 | duty group 译为职责组 |
+| kill task / unused segments | Kill 任务 / 未使用的段 | |
+| soft delete / hard delete | 软删除 / 硬删除 | |
+| controller / worker（MSQ） | controller / worker | 保留英文 |
+| stage（MSQ） | 阶段 | |
+| frame（MSQ） | 帧 | |
+| durable storage | 持久存储 | |
+| error code | 错误码 | 错误码名称保留英文 |
 
 ## 其他约定
 

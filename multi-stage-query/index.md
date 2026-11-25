@@ -1,7 +1,6 @@
 ---
-title: "SQL-based ingestion"
-sidebar_label: "SQL-based ingestion"
-untranslated: true
+title: "基于 SQL 的摄取"
+sidebar_label: "基于 SQL 的摄取"
 ---
 
 <!--
@@ -23,47 +22,46 @@ untranslated: true
   ~ under the License.
   -->
 
-# SQL-based ingestion
+# 基于 SQL 的摄取
 
-This page describes SQL-based batch ingestion using the [multi-stage query (MSQ) task engine](../multi-stage-query/index.md). Refer to the [ingestion methods](../ingestion/index.md#batch) table to determine which ingestion method is right for you.
+本页介绍使用[多阶段查询（MSQ）任务引擎](../multi-stage-query/index.md)进行的基于 SQL 的批量摄取。请参阅[摄取方法](../ingestion/index.md#batch)表格，确定哪种摄取方法适合你。
 
-Apache&circledR; Druid supports SQL-based ingestion using MSQ task engine that allows running SQL
-[INSERT](concepts.md#load-data-with-insert) and [REPLACE](concepts.md#overwrite-data-with-replace) statements as batch tasks. The task engine also supports running `SELECT` queries as batch tasks.
+Apache&circledR; Druid 通过 MSQ 任务引擎支持基于 SQL 的摄取，该引擎可以将 SQL
+[INSERT](concepts.md#load-data-with-insert) 和 [REPLACE](concepts.md#overwrite-data-with-replace) 语句作为批量任务运行。该任务引擎还支持将 `SELECT` 查询作为批量任务运行。
 
-Nearly all `SELECT` capabilities are available in the multi-stage query (MSQ) task engine, with certain exceptions listed on the [Known
-issues](./known-issues.md#select-statement) page. This allows great flexibility to apply transformations, filters, JOINs,
-aggregations, and so on as part of `INSERT ... SELECT` and `REPLACE ... SELECT` statements. This also allows in-database
-transformation: creating new tables based on queries of other tables.
+多阶段查询（MSQ）任务引擎几乎支持所有 `SELECT` 功能，少数例外列在[已知
+问题](./known-issues.md#select-statement)页面中。这为在 `INSERT ... SELECT` 和 `REPLACE ... SELECT` 语句中应用转换、过滤、JOIN、
+聚合等操作提供了极大的灵活性，也让库内转换成为可能：基于对其他表的查询来创建新表。
 
-## Vocabulary
+## 术语 {#vocabulary}
 
-- **Controller**: An indexing service task of type `query_controller` that manages
-  the execution of a query. There is one controller task per query.
+- **Controller**：类型为 `query_controller` 的索引服务任务，负责管理
+  查询的执行。每个查询有一个 controller 任务。
 
-- **Worker**: Indexing service tasks of type `query_worker` that execute a
-  query. There can be multiple worker tasks per query. Internally,
-  the tasks process items in parallel using their processing pools (up to `druid.processing.numThreads` of execution parallelism
-  within a worker task).
+- **Worker**：类型为 `query_worker` 的索引服务任务，负责执行
+  查询。每个查询可以有多个 worker 任务。在内部，
+  这些任务使用各自的处理线程池并行处理数据（在一个 worker 任务内，执行并行度最多为
+  `druid.processing.numThreads`）。
 
-- **Stage**: A stage of query execution that is parallelized across
-  worker tasks. Workers exchange data with each other between stages.
+- **阶段（Stage）**：查询执行中的一个阶段，会在多个
+  worker 任务之间并行执行。worker 之间在阶段与阶段之间交换数据。
 
-- **Partition**: A slice of data output by worker tasks. In INSERT or REPLACE
-  queries, the partitions of the final stage become Druid segments.
+- **分区（Partition）**：worker 任务输出的一个数据切片。在 INSERT 或 REPLACE
+  查询中，最后一个阶段的分区会成为 Druid 段。
 
-- **Shuffle**: Workers exchange data between themselves on a per-partition basis in a process called
-  shuffling. During a shuffle, each output partition is sorted by a clustering key.
+- **Shuffle**：worker 之间按分区交换数据，这一过程称为
+  shuffle。在 shuffle 期间，每个输出分区都会按聚簇键（clustering key）排序。
 
-## External resource types
+## 外部资源类型 {#external-resource-types}
 
-The MSQ task engine supports reading and writing data from external sources through the EXTERN function.
+MSQ 任务引擎支持通过 EXTERN 函数从外部数据源读取数据或向外部写入数据。
 
-To use [EXTERN](reference.md#extern-function), you need READ permission on the resource named "EXTERNAL" of the resource type
-"EXTERNAL". If you encounter a 403 error when trying to use `EXTERN`, verify that you have the correct permissions.
-The same is true of any of the input-source specific table function such as `S3` or `LOCALFILES`.
+要使用 [EXTERN](reference.md#extern-function)，你需要对资源类型为 "EXTERNAL"、名为 "EXTERNAL" 的资源
+拥有 READ 权限。如果在尝试使用 `EXTERN` 时遇到 403 错误，请检查你是否拥有正确的权限。
+任何特定于输入源的表函数（例如 `S3` 或 `LOCALFILES`）也同样如此。
 
-## Next steps
+## 后续步骤 {#next-steps}
 
-- [Read about key concepts](./concepts.md) to learn more about how SQL-based ingestion and multi-stage queries work.
-- [Check out the examples](./examples.md) to see SQL-based ingestion in action.
-- [Explore the Query view](../operations/web-console.md) to get started in the web console.
+- [阅读关键概念](./concepts.md)，进一步了解基于 SQL 的摄取和多阶段查询的工作原理。
+- [查看示例](./examples.md)，了解基于 SQL 的摄取的实际应用。
+- [探索 Query 视图](../operations/web-console.md)，开始在 Web 控制台中使用。

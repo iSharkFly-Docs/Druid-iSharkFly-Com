@@ -1,7 +1,6 @@
 ---
-title: "SQL-based ingestion security"
-sidebar_label: "Security"
-untranslated: true
+title: "基于 SQL 的摄取的安全性"
+sidebar_label: "安全性"
 ---
 
 <!--
@@ -23,61 +22,59 @@ untranslated: true
   ~ under the License.
   -->
 
-# SQL-based ingestion security
+# 基于 SQL 的摄取的安全性
 
-All authenticated users can use the multi-stage query task engine (MSQ task engine) through the UI and API. However,
-without additional permissions, users are not able to issue queries that read or write Druid datasources or external
-data. The permission needed depends on what the user is trying to do.
+所有通过身份认证的用户都可以通过 UI 和 API 使用多阶段查询任务引擎（MSQ 任务引擎）。但是，
+如果没有额外的权限，用户无法发起读取或写入 Druid 数据源或外部数据的查询。所需的权限取决于用户要执行的操作。
 
-To submit a query:
+提交查询时：
 
-- SELECT from a Druid datasource requires the READ DATASOURCE permission on that datasource.
-- [INSERT](reference.md#insert) or [REPLACE](reference.md#replace) into a Druid datasource require the WRITE DATASOURCE
-  and READ DATASOURCE permissions on the target datasource. (Special case: if
-  [`druid.sql.planner.authorizeTableVisibility = false`](../configuration/index.md#sql) is set, only WRITE DATASOURCE
-  is required.)
-- [EXTERN](reference.md#extern-function) and the input-source-specific table functions require READ permission on a
-  resource named "EXTERNAL" with type "EXTERNAL". Users without the correct
-  permission encounter a 403 error when trying to run queries that include `EXTERN`.
+- 从 Druid 数据源执行 SELECT 需要该数据源的 READ DATASOURCE 权限。
+- 向 Druid 数据源执行 [INSERT](reference.md#insert) 或 [REPLACE](reference.md#replace) 需要目标数据源的 WRITE DATASOURCE
+  和 READ DATASOURCE 权限。（特殊情况：如果设置了
+  [`druid.sql.planner.authorizeTableVisibility = false`](../configuration/index.md#sql)，则只需要 WRITE DATASOURCE
+  权限。）
+- [EXTERN](reference.md#extern-function) 以及特定于输入源的表函数需要对名为 "EXTERNAL"、类型为 "EXTERNAL" 的资源
+  拥有 READ 权限。没有正确权限的用户
+  在运行包含 `EXTERN` 的查询时会遇到 403 错误。
 
-Once a query is submitted, it executes as a [`query_controller`](concepts.md#execution-flow) task. Query tasks that
-users submit to the MSQ task engine are Overlord tasks, so they follow the Overlord's security model. This means that
-users with access to the Overlord API can perform some actions even if they didn't submit the query, including
-retrieving status or canceling a query. For more information about the Overlord API and the task API, see [APIs for
-SQL-based ingestion](../api-reference/sql-ingestion-api.md). 
+查询提交后，会作为 [`query_controller`](concepts.md#execution-flow) 任务执行。用户提交给 MSQ 任务引擎的查询任务
+属于 Overlord 任务，因此遵循 Overlord 的安全模型。这意味着，有权访问 Overlord API 的用户即使没有提交该查询，
+也可以执行某些操作，包括获取查询状态或取消查询。有关 Overlord API 和任务 API 的更多信息，请参阅[基于
+SQL 的摄取 API](../api-reference/sql-ingestion-api.md)。
 
 :::info
- Keep in mind that any user with access to Overlord APIs can submit `query_controller` tasks with only the WRITE DATASOURCE permission.
+ 请记住，任何有权访问 Overlord API 的用户，只需具备 WRITE DATASOURCE 权限即可提交 `query_controller` 任务。
 :::
 
-Depending on what a user is trying to do, they might also need the following permissions:
+根据用户要执行的操作，他们可能还需要以下权限：
 
-- `INSERT` or `REPLACE` queries: Users must have DATASOURCE READ permission on the output datasource.
-- `SELECT` queries: Users must have READ permission on the `__query_select` datasource, which is a stub datasource that gets created.
+- `INSERT` 或 `REPLACE` 查询：用户必须拥有输出数据源的 DATASOURCE READ 权限。
+- `SELECT` 查询：用户必须拥有 `__query_select` 数据源的 READ 权限，这是一个会被自动创建的占位（stub）数据源。
   
 
 
 
-## Permissions for durable storage
+## 持久存储的权限 {#permissions-for-durable-storage}
 
-The MSQ task engine can use Amazon S3 or Azure Blob Storage to store intermediate files when running queries. To upload, read, move and delete these intermediate files, the MSQ task engine requires certain permissions specific to the storage provider. 
+MSQ 任务引擎在运行查询时可以使用 Amazon S3 或 Azure Blob Storage 来存储中间文件。为了上传、读取、移动和删除这些中间文件，MSQ 任务引擎需要特定于存储提供商的某些权限。
 
-### S3
+### S3 {#s3}
 
-The MSQ task engine needs the following permissions for pushing,  fetching, and removing intermediate stage results to and from S3:
+MSQ 任务引擎需要以下权限，以便向 S3 推送、从 S3 获取以及删除中间阶段结果：
 
-- `s3:GetObject` to retrieve files. Note that `GetObject` also requires read permission on the object that gets retrieved. 
-- `s3:PutObject` to upload files.
-- `s3:AbortMultipartUpload` to cancel the upload of files
-- `s3:DeleteObject` to delete files when they're no longer needed. 
+- `s3:GetObject`：用于获取文件。注意，`GetObject` 还需要对所获取的对象具有读取权限。
+- `s3:PutObject`：用于上传文件。
+- `s3:AbortMultipartUpload`：用于取消文件上传。
+- `s3:DeleteObject`：用于删除不再需要的文件。
 
-### Azure
+### Azure {#azure}
 
-The MSQ task engine needs the following permissions for pushing, fetching, and removing intermediate stage results to and from Azure:
+MSQ 任务引擎需要以下权限，以便向 Azure 推送、从 Azure 获取以及删除中间阶段结果：
 
-- `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read` to read and list files in durable storage 
-- `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/write` to write files in durable storage.
-- `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/add/action` to create files in durable storage.
-- `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/delete` to delete files when they're no longer needed.
+- `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read`：用于读取和列出持久存储中的文件。
+- `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/write`：用于向持久存储写入文件。
+- `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/add/action`：用于在持久存储中创建文件。
+- `Microsoft.Storage/storageAccounts/blobServices/containers/blobs/delete`：用于删除不再需要的文件。
 
 <!--TBD GCS-->

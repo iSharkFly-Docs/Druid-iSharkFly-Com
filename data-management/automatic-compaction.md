@@ -1,6 +1,5 @@
 ---
-title: "Automatic compaction"
-untranslated: true
+title: "自动压缩"
 ---
 
 <!--
@@ -22,27 +21,27 @@ untranslated: true
   ~ under the License.
   -->
 
-# Automatic compaction
+# 自动压缩
 
-In Apache&circledR; Druid, compaction is a special type of ingestion task that reads data from a Druid datasource and writes it back into the same datasource. A common use case for this is to [optimally size segments](../operations/segment-optimization.md) after ingestion to improve query performance. Automatic compaction, or auto-compaction, refers to the system for automatic execution of compaction tasks issued by Druid itself. In addition to auto-compaction, you can perform [manual compaction](./manual-compaction.md) using the Overlord APIs.
+在 Apache&circledR; Druid 中，压缩（compaction）是一种特殊的摄取任务，它从某个 Druid 数据源读取数据，再写回同一个数据源。一个常见的用例是在摄取之后[优化段的大小](../operations/segment-optimization.md)，以提升查询性能。自动压缩（automatic compaction，也称 auto-compaction）是指由 Druid 自身发起并自动执行压缩任务的机制。除了自动压缩之外，你还可以使用 Overlord API 执行[手动压缩](./manual-compaction.md)。
 
 :::info
- Auto-compaction skips datasources that have a segment granularity of `ALL`.
+ 自动压缩会跳过段粒度为 `ALL` 的数据源。
 :::
 
-There are two ways to run automatic compaction in Druid:
+在 Druid 中运行自动压缩有两种方式：
 
-* **Compaction supervisors on the Overlord** (recommended): Provides better reactivity, support for the MSQ task engine, and easier management through the supervisor framework. See [Auto-compaction using compaction supervisors](#auto-compaction-using-compaction-supervisors).
-* **Coordinator duties**: An alternative approach that runs compaction as a Coordinator duty. See [Auto-compaction using Coordinator duties](#auto-compaction-using-coordinator-duties).
+* **Overlord 上的压缩 supervisor**（推荐）：响应更及时，支持 MSQ 任务引擎，并且可以通过 supervisor 框架更方便地进行管理。请参阅[使用压缩 supervisor 进行自动压缩](#auto-compaction-using-compaction-supervisors)。
+* **Coordinator 职责**：另一种方式，以 Coordinator 职责（duty）的形式运行压缩。请参阅[使用 Coordinator 职责进行自动压缩](#auto-compaction-using-coordinator-duties)。
 
-As a best practice, you should set up auto-compaction for all Druid datasources. You can run compaction tasks manually for cases where you want to allocate more system resources. For example, you may choose to run multiple compaction tasks in parallel to compact an existing datasource for the first time. See [Compaction](compaction.md) for additional details and use cases.
+作为最佳实践，你应该为所有 Druid 数据源设置自动压缩。在需要分配更多系统资源的情况下，你可以手动运行压缩任务。例如，你可以选择并行运行多个压缩任务，对一个已有数据源进行首次压缩。更多细节和用例请参阅[压缩](compaction.md)。
 
-This topic guides you through setting up automatic compaction for your Druid cluster. See the [examples](#examples) for common use cases for automatic compaction.
+本文介绍如何为 Druid 集群设置自动压缩。自动压缩的常见用例请参阅[示例](#examples)。
 
-## Auto-compaction syntax
+## 自动压缩语法 {#auto-compaction-syntax}
 
-You can configure automatic compaction dynamically without restarting Druid.
-The automatic compaction system uses the following syntax:
+你可以动态配置自动压缩，无需重启 Druid。
+自动压缩系统使用以下语法：
 
 ```json
 {
@@ -60,60 +59,60 @@ The automatic compaction system uses the following syntax:
 }
 ```
 
-Most fields in the auto-compaction configuration correlate to a typical [Druid ingestion spec](../ingestion/ingestion-spec.md).
-The following properties only apply to auto-compaction:
+自动压缩配置中的大多数字段都与典型的 [Druid 摄取规范](../ingestion/ingestion-spec.md)相对应。
+以下属性仅适用于自动压缩：
 * `skipOffsetFromLatest`
 * `skipIntervals`
 * `taskPriority`
 * `taskContext`
 
-Since the automatic compaction system provides a management layer on top of manual compaction tasks,
-the auto-compaction configuration does not include task-specific properties found in a typical Druid ingestion spec.
-The following properties are automatically set by the auto-compaction system:
-* `type`: Set to `compact`.
-* `id`: Generated using the task type, datasource name, interval, and timestamp. The task ID is prefixed with `auto`.
-* `context`: Set according to the user-provided `taskContext`.
+由于自动压缩系统是在手动压缩任务之上提供的一个管理层，
+因此自动压缩配置中不包含典型 Druid 摄取规范里那些特定于任务的属性。
+以下属性由自动压缩系统自动设置：
+* `type`：设为 `compact`。
+* `id`：根据任务类型、数据源名称、时间间隔和时间戳生成。任务 ID 以 `auto` 为前缀。
+* `context`：根据用户提供的 `taskContext` 设置。
 
-Compaction tasks typically fetch all [relevant segments](manual-compaction.md#compaction-io-configuration) prior to launching any subtasks,
-_unless_ the following properties are all set to non-null values. It is strongly recommended to set them to non-null values to
-maximize performance and minimize disk usage of the `compact` tasks launched by auto-compaction:
+压缩任务通常会在启动任何子任务之前获取所有[相关的段](manual-compaction.md#compaction-io-configuration)，
+*除非*以下属性全部设置为非 null 值。强烈建议将它们设置为非 null 值，
+以便最大限度地提升自动压缩所启动的 `compact` 任务的性能，并尽量减少其磁盘占用：
 
-- [`granularitySpec`](manual-compaction.md#compaction-granularity-spec), with non-null values for each of `segmentGranularity`, `queryGranularity`, and `rollup`
+- [`granularitySpec`](manual-compaction.md#compaction-granularity-spec)，其中 `segmentGranularity`、`queryGranularity` 和 `rollup` 均为非 null 值
 - [`dimensionsSpec`](manual-compaction.md#compaction-dimensions-spec)
 - `metricsSpec`
 
-For more details on each of the specs in an auto-compaction configuration, see [Automatic compaction dynamic configuration](../configuration/index.md#automatic-compaction-dynamic-configuration).
+有关自动压缩配置中各个规范的更多细节，请参阅[自动压缩动态配置](../configuration/index.md#automatic-compaction-dynamic-configuration)。
 
-## Auto-compaction using compaction supervisors
+## 使用压缩 supervisor 进行自动压缩 {#auto-compaction-using-compaction-supervisors}
 
 :::info
-For advanced time-based data lifecycle management — such as coarsening segment granularity, deleting old rows, or changing compression as data ages — see [Cascading reindexing](cascading-reindexing.md).
+如需进行更高级的基于时间的数据生命周期管理，例如随着数据变旧而粗化段粒度、删除旧行或更改压缩格式，请参阅[级联重新索引](cascading-reindexing.md)。
 :::
 
-The recommended way to run automatic compaction is using compaction supervisors on the Overlord. Compaction supervisors provide the following benefits:
+运行自动压缩的推荐方式是使用 Overlord 上的压缩 supervisor。压缩 supervisor 具有以下优势：
 
-* Can use the supervisor framework to get information about the auto-compaction, such as status or state
-* More easily suspend or resume compaction for a datasource
-* Can use either the native compaction engine or the [MSQ task engine](#use-msq-for-auto-compaction)
-* More reactive and submits tasks as soon as a compaction slot is available
-* Tracked compaction task status to avoid re-compacting an interval repeatedly
-* Can be configured to store compact fingerprints instead of full compaction state in metadata storage
-* Supports minor compaction through the [Most fragmented first policy](../api-reference/automatic-compaction-api.md#compaction-policy-mostfragmentedfirst)
+* 可以借助 supervisor 框架获取自动压缩的相关信息，例如状态
+* 更容易暂停或恢复某个数据源的压缩
+* 既可以使用原生压缩引擎，也可以使用 [MSQ 任务引擎](#use-msq-for-auto-compaction)
+* 响应更及时，一旦有可用的压缩槽就会提交任务
+* 跟踪压缩任务状态，避免反复压缩同一个时间间隔
+* 可以配置为在元数据存储中存储压缩指纹（fingerprint），而不是完整的压缩状态
+* 通过[碎片最多优先策略](../api-reference/automatic-compaction-api.md#compaction-policy-mostfragmentedfirst)支持minor 压缩
 
-To use a compaction supervisor, submit the auto-compaction configuration as a supervisor spec. Set `type` to `autocompact` and include the auto-compaction config in the `spec`.
+要使用压缩 supervisor，请将自动压缩配置作为 supervisor 规范提交。将 `type` 设为 `autocompact`，并把自动压缩配置放在 `spec` 中。
 
-To submit an automatic compaction task, you can submit a supervisor spec through the [web console](#manage-compaction-supervisors-with-the-web-console) or the [supervisor API](#manage-compaction-supervisors-with-supervisor-apis).
+要提交自动压缩任务，你可以通过 [Web 控制台](#manage-compaction-supervisors-with-the-web-console)或 [supervisor API](#manage-compaction-supervisors-with-supervisor-apis) 提交 supervisor 规范。
 
 
-### Manage compaction supervisors with the web console
+### 使用 Web 控制台管理压缩 supervisor {#manage-compaction-supervisors-with-the-web-console}
 
-To submit a supervisor spec for MSQ task engine automatic compaction, perform the following steps:
+要为使用 MSQ 任务引擎的自动压缩提交 supervisor 规范，请执行以下步骤：
 
-1. In the web console, go to the **Supervisors** tab.
-1. Click **...** > **Submit JSON supervisor**.
-1. In the dialog, include the following:
-     - The type of supervisor spec by setting `"type": "autocompact"`
-     - The compaction configuration by adding it to the `spec` field
+1. 在 Web 控制台中，进入 **Supervisors** 选项卡。
+1. 点击 **...** > **Submit JSON supervisor**。
+1. 在对话框中填写以下内容：
+     - supervisor 规范的类型，即设置 `"type": "autocompact"`
+     - 压缩配置，将其添加到 `spec` 字段中
     ```json
     {
      "type": "autocompact",
@@ -125,15 +124,15 @@ To submit a supervisor spec for MSQ task engine automatic compaction, perform th
        ...
     }
     ```
-1. Submit the supervisor.
+1. 提交该 supervisor。
 
-To stop the automatic compaction task, suspend or terminate the supervisor through the UI or API.
+要停止自动压缩任务，请通过 UI 或 API 暂停或终止该 supervisor。
 
-### Manage compaction supervisors with supervisor APIs
+### 使用 supervisor API 管理压缩 supervisor {#manage-compaction-supervisors-with-supervisor-apis}
 
-Submitting an automatic compaction as a supervisor task uses the same endpoint as supervisor tasks for streaming ingestion.
+以 supervisor 任务的形式提交自动压缩，所用的端点与流式摄取的 supervisor 任务相同。
 
-The following example configures auto-compaction for the `wikipedia` datasource:
+以下示例为 `wikipedia` 数据源配置自动压缩：
 
 ```sh
 curl --location --request POST 'http://localhost:8081/druid/indexer/v1/supervisor' \
@@ -151,108 +150,108 @@ curl --location --request POST 'http://localhost:8081/druid/indexer/v1/superviso
 }'
 ```
 
-Note that if you omit `spec.engine`, Druid uses the default compaction engine. You can control the default compaction engine by setting `engine` in the [compaction dynamic config](../api-reference/automatic-compaction-api.md#update-cluster-level-compaction-config). If `spec.engine` and `engine` in compaction dynamic config are omitted, Druid defaults to the `native` engine.
+注意，如果省略 `spec.engine`，Druid 会使用默认的压缩引擎。你可以通过在[压缩动态配置](../api-reference/automatic-compaction-api.md#update-cluster-level-compaction-config)中设置 `engine` 来控制默认压缩引擎。如果 `spec.engine` 和压缩动态配置中的 `engine` 都被省略，Druid 默认使用 `native` 引擎。
 
-To stop the automatic compaction task, suspend or terminate the supervisor through the UI or API.
+要停止自动压缩任务，请通过 UI 或 API 暂停或终止该 supervisor。
 
-### Use MSQ for auto-compaction
+### 使用 MSQ 进行自动压缩 {#use-msq-for-auto-compaction}
 
-The MSQ task engine is available as a compaction engine if you configure auto-compaction to use compaction supervisors. To use the MSQ task engine for automatic compaction, make sure the following requirements are met:
+如果将自动压缩配置为使用压缩 supervisor，就可以使用 MSQ 任务引擎作为压缩引擎。要使用 MSQ 任务引擎进行自动压缩，请确保满足以下要求：
 
-* Enable [incremental segment metadata caching](../configuration/index.md#metadata-retrieval) on the Overlord.
-* Enable [Auto-compaction using compaction supervisors](#auto-compaction-using-compaction-supervisors).
-* Update the [compaction dynamic config](../api-reference/automatic-compaction-api.md#update-cluster-level-compaction-config) and set `engine` to `msq` to use the MSQ task engine as the default compaction engine for all compaction supervisors.
-  * Alternatively, you may override the default engine by setting `spec.engine` to `msq` in the compaction supervisor for the relevant datasource.
-* Have at least two compaction task slots available or set `spec.taskContext.maxNumTasks` to two or more. The MSQ task engine requires at least two tasks to run, one controller task and one worker task.
+* 在 Overlord 上启用[增量段元数据缓存](../configuration/index.md#metadata-retrieval)。
+* 启用[使用压缩 supervisor 进行自动压缩](#auto-compaction-using-compaction-supervisors)。
+* 更新[压缩动态配置](../api-reference/automatic-compaction-api.md#update-cluster-level-compaction-config)，将 `engine` 设为 `msq`，使 MSQ 任务引擎成为所有压缩 supervisor 的默认压缩引擎。
+  * 或者，你也可以在相应数据源的压缩 supervisor 中将 `spec.engine` 设为 `msq`，以覆盖默认引擎。
+* 至少有两个可用的压缩任务槽，或者将 `spec.taskContext.maxNumTasks` 设为 2 或更大。MSQ 任务引擎至少需要两个任务才能运行：一个 controller 任务和一个 worker 任务。
 
-You can use [MSQ task engine context parameters](../multi-stage-query/reference.md#context-parameters) in `spec.taskContext` when configuring your datasource for automatic compaction, such as setting the maximum number of tasks using the `spec.taskContext.maxNumTasks` parameter. Some of the MSQ task engine context parameters overlap with automatic compaction parameters. When these settings overlap, set one or the other.
+为数据源配置自动压缩时，你可以在 `spec.taskContext` 中使用 [MSQ 任务引擎上下文参数](../multi-stage-query/reference.md#context-parameters)，例如使用 `spec.taskContext.maxNumTasks` 参数设置最大任务数。部分 MSQ 任务引擎上下文参数与自动压缩参数重叠。出现重叠时，只设置其中之一即可。
 
 
-#### MSQ task engine limitations
+#### MSQ 任务引擎的限制 {#msq-task-engine-limitations}
 
 <!--This list also exists in multi-stage-query/known-issues-->
 
-When using the MSQ task engine for auto-compaction, keep the following limitations in mind:
+使用 MSQ 任务引擎进行自动压缩时，请注意以下限制：
 
-- The `metricSpec` field is only supported for certain aggregators. For more information, see [Supported aggregators](#supported-aggregators).
-- Only dynamic and range-based partitioning are supported.
-- Set `rollup`  to `true` if and only if `metricSpec` is not empty or null.
-- You can only partition on string dimensions. However, multi-valued string dimensions are not supported.
-- The `maxTotalRows` config is not supported in `DynamicPartitionsSpec`. Use `maxRowsPerSegment` instead.
-- Segments can only be sorted on `__time` as the first column.
+- `metricSpec` 字段仅支持部分聚合器。更多信息请参阅[支持的聚合器](#supported-aggregators)。
+- 仅支持动态分区和基于范围的分区。
+- 当且仅当 `metricSpec` 不为空或 null 时，才将 `rollup` 设为 `true`。
+- 只能按字符串维度进行分区，但不支持多值字符串维度。
+- `DynamicPartitionsSpec` 不支持 `maxTotalRows` 配置，请改用 `maxRowsPerSegment`。
+- 段只能以 `__time` 作为第一列进行排序。
 
-#### Supported aggregators
+#### 支持的聚合器 {#supported-aggregators}
 
-Auto-compaction using the MSQ task engine supports only aggregators that satisfy the following properties: 
-* __Mergeability__: can combine partial aggregates
-* __Idempotency__: produces the same results on repeated runs of the aggregator on previously aggregated values in a column
+使用 MSQ 任务引擎的自动压缩只支持满足以下特性的聚合器：
+* **可合并性**：能够合并部分聚合结果
+* **幂等性**：对列中已经聚合过的值重复运行该聚合器，得到的结果相同
 
-This is exemplified by the following `longSum` aggregator:
+以下 `longSum` 聚合器就是一个例子：
 
 ```
 {"name": "added", "type": "longSum", "fieldName": "added"}
 ```
 
-where `longSum` being capable of combining partial results satisfies mergeability, while input and output column being the same (`added`) ensures idempotency.
+其中，`longSum` 能够合并部分结果，满足可合并性；而输入列和输出列相同（都是 `added`），保证了幂等性。
 
-The following are some examples of aggregators that aren't supported since at least one of the required conditions aren't satisfied:
+以下是一些不受支持的聚合器示例，它们至少不满足上述条件之一：
 
-*  `longSum` aggregator where the `added` column rolls up into `sum_added` column discarding the input `added` column, violating idempotency, as subsequent runs would no longer find the `added` column:
+*  `longSum` 聚合器将 `added` 列 rollup 到 `sum_added` 列，并丢弃了输入的 `added` 列。由于后续运行将再也找不到 `added` 列，这违反了幂等性：
     ```
     {"name": "sum_added", "type": "longSum", "fieldName": "added"}
     ```
-* Partial sketches which cannot themselves be used to combine partial aggregates and need merging aggregators -- such as `HLLSketchMerge` required for `HLLSketchBuild` aggregator below -- violating mergeability:
+* 部分 sketch 本身不能用来合并部分聚合结果，需要借助合并聚合器（例如下面的 `HLLSketchBuild` 聚合器就需要 `HLLSketchMerge`），这违反了可合并性：
     ```
     {"name": "added", "type": "HLLSketchBuild", "fieldName": "added"}
     ```
-* Count aggregator since it cannot be used to combine partial aggregates and it rolls up into a different `count` column discarding the input column(s), violating both mergeability and idempotency.
+* Count 聚合器，因为它不能用来合并部分聚合结果，而且会 rollup 到另一个 `count` 列并丢弃输入列，同时违反了可合并性和幂等性。
     ```
     {"type": "count", "name": "count"}
     ```
 
 
-## Auto-compaction using Coordinator duties
+## 使用 Coordinator 职责进行自动压缩 {#auto-compaction-using-coordinator-duties}
 
-As an alternative to compaction supervisors, you can run automatic compaction using Coordinator duties. The Coordinator [indexing period](../configuration/index.md#data-management), `druid.coordinator.period.indexingPeriod`, controls the frequency of compaction tasks.
-The default indexing period is 30 minutes, meaning that the Coordinator first checks for segments to compact at most 30 minutes from when auto-compaction is enabled.
-This time period also affects other Coordinator duties such as cleanup of unused segments and stale pending segments.
-To configure the auto-compaction time period without interfering with `indexingPeriod`, see [Set frequency of compaction runs](#change-compaction-frequency).
+除了压缩 supervisor，你还可以使用 Coordinator 职责来运行自动压缩。Coordinator 的[索引周期](../configuration/index.md#data-management) `druid.coordinator.period.indexingPeriod` 控制压缩任务的执行频率。
+默认索引周期为 30 分钟，这意味着从启用自动压缩开始，Coordinator 最多在 30 分钟后首次检查需要压缩的段。
+这个时间周期还会影响其他 Coordinator 职责，例如清理未使用的段和过期的待处理段。
+如需在不影响 `indexingPeriod` 的情况下配置自动压缩的时间周期，请参阅[设置压缩运行频率](#change-compaction-frequency)。
 
-At every invocation of auto-compaction, the Coordinator initiates a [segment search](../design/coordinator.md#segment-search-policy-in-automatic-compaction) to determine eligible segments to compact.
-When there are eligible segments to compact, the Coordinator issues compaction tasks based on available worker capacity.
-If a compaction task takes longer than the indexing period, the Coordinator waits for it to finish before resuming the period for segment search.
+每次调用自动压缩时，Coordinator 都会发起一次[段搜索](../design/coordinator.md#segment-search-policy-in-automatic-compaction)，以确定符合压缩条件的段。
+当存在符合条件的段时，Coordinator 会根据可用的 worker 容量发出压缩任务。
+如果某个压缩任务的耗时超过索引周期，Coordinator 会等待它完成后，再恢复周期性的段搜索。
 
-You can configure Coordinator-based auto-compaction for a datasource through the web console or programmatically via an API.
-This process differs for manual compaction tasks, which can be submitted from the [Tasks view of the web console](../operations/web-console.md) or the [Tasks API](../api-reference/tasks-api.md).
+你可以通过 Web 控制台或以编程方式通过 API，为数据源配置基于 Coordinator 的自动压缩。
+这与手动压缩任务的流程不同，手动压缩任务可以通过 [Web 控制台的 Tasks 视图](../operations/web-console.md)或[任务 API](../api-reference/tasks-api.md) 提交。
 
-To use Coordinator-based auto-compaction, the following configuration requirements must be met:
+要使用基于 Coordinator 的自动压缩，必须满足以下配置要求：
 
-* update the [compaction dynamic config](../api-reference/automatic-compaction-api.md#update-cluster-level-compaction-config) and set:
-  *  `useSupervisors` to `false`
-  *  `engine` to `native` to use the native engine, since MSQ task engine is not supported as the compaction engine in Coordinator.
+* 更新[压缩动态配置](../api-reference/automatic-compaction-api.md#update-cluster-level-compaction-config)，并设置：
+  *  `useSupervisors` 为 `false`
+  *  `engine` 为 `native` 以使用原生引擎，因为 Coordinator 不支持将 MSQ 任务引擎用作压缩引擎。
 
-### Manage auto-compaction using the web console
+### 使用 Web 控制台管理自动压缩 {#manage-auto-compaction-using-the-web-console}
 
-Use the web console to enable automatic compaction for a datasource as follows:
+按以下步骤使用 Web 控制台为数据源启用自动压缩：
 
-1. Click **Datasources** in the top-level navigation.
-2. In the **Compaction** column, click the edit icon for the datasource to compact.
-3. In the **Compaction config** dialog, configure the auto-compaction settings. The dialog offers a form view as well as a JSON view. Editing the form updates the JSON specification, and editing the JSON updates the form field, if present. Form fields not present in the JSON indicate default values. You may add additional properties to the JSON for auto-compaction settings not displayed in the form. See [Configure automatic compaction](#auto-compaction-syntax) for supported settings for auto-compaction.
-4. Click **Submit**.
-5. Refresh the **Datasources** view. The **Compaction** column for the datasource changes from "Not enabled" to "Awaiting first run."
+1. 在顶部导航栏中点击 **Datasources**。
+2. 在 **Compaction** 列中，点击要压缩的数据源对应的编辑图标。
+3. 在 **Compaction config** 对话框中配置自动压缩设置。该对话框同时提供表单视图和 JSON 视图。编辑表单会更新 JSON 规范，编辑 JSON 也会更新对应的表单字段（如果存在）。JSON 中没有出现的表单字段表示使用默认值。对于表单中未显示的自动压缩设置，你可以在 JSON 中添加额外属性。自动压缩支持的设置请参阅[配置自动压缩](#auto-compaction-syntax)。
+4. 点击 **Submit**。
+5. 刷新 **Datasources** 视图。该数据源的 **Compaction** 列会从 "Not enabled" 变为 "Awaiting first run."。
 
-The following screenshot shows the compaction config dialog for a datasource with auto-compaction enabled.
-![Compaction config in web console](../en/assets/compaction-config.png)
+以下截图展示了一个已启用自动压缩的数据源的压缩配置对话框。
+![Web 控制台中的压缩配置](../en/assets/compaction-config.png)
 
-To disable auto-compaction for a datasource, click **Delete** from the **Compaction config** dialog. Druid does not retain your auto-compaction configuration.
+要为数据源禁用自动压缩，请在 **Compaction config** 对话框中点击 **Delete**。Druid 不会保留你的自动压缩配置。
 
-### Manage auto-compaction using Coordinator APIs
+### 使用 Coordinator API 管理自动压缩 {#manage-auto-compaction-using-coordinator-apis}
 
-Use the [Automatic compaction API](../api-reference/automatic-compaction-api.md#manage-automatic-compaction) to configure automatic compaction.
-To enable auto-compaction for a datasource, create a JSON object with the desired auto-compaction settings.
-See [Configure automatic compaction](#auto-compaction-syntax) for the syntax of an auto-compaction spec.
-Send the JSON object as a payload in a [`POST` request](../api-reference/automatic-compaction-api.md#create-or-update-automatic-compaction-configuration) to `/druid/coordinator/v1/config/compaction`.
-The following example configures auto-compaction for the `wikipedia` datasource:
+使用[自动压缩 API](../api-reference/automatic-compaction-api.md#manage-automatic-compaction) 配置自动压缩。
+要为数据源启用自动压缩，请创建一个包含所需自动压缩设置的 JSON 对象。
+自动压缩规范的语法请参阅[配置自动压缩](#auto-compaction-syntax)。
+将该 JSON 对象作为 [`POST` 请求](../api-reference/automatic-compaction-api.md#create-or-update-automatic-compaction-configuration)的请求体发送到 `/druid/coordinator/v1/config/compaction`。
+以下示例为 `wikipedia` 数据源配置自动压缩：
 
 ```sh
 curl --location --request POST 'http://localhost:8081/druid/coordinator/v1/config/compaction' \
@@ -265,79 +264,79 @@ curl --location --request POST 'http://localhost:8081/druid/coordinator/v1/confi
 }'
 ```
 
-To disable auto-compaction for a datasource, send a [`DELETE` request](../api-reference/automatic-compaction-api.md#remove-automatic-compaction-configuration) to `/druid/coordinator/v1/config/compaction/{dataSource}`. Replace `{dataSource}` with the name of the datasource for which to disable auto-compaction. For example:
+要为数据源禁用自动压缩，请向 `/druid/coordinator/v1/config/compaction/{dataSource}` 发送 [`DELETE` 请求](../api-reference/automatic-compaction-api.md#remove-automatic-compaction-configuration)。将 `{dataSource}` 替换为要禁用自动压缩的数据源名称。例如：
 
 ```sh
 curl --location --request DELETE 'http://localhost:8081/druid/coordinator/v1/config/compaction/wikipedia'
 ```
 
-### Change compaction frequency
+### 更改压缩频率 {#change-compaction-frequency}
 
-If you want the Coordinator to check for compaction more frequently than its indexing period, create a separate group to handle compaction duties.
-Set the time period of the duty group in the `coordinator/runtime.properties` file.
-The following example shows how to create a duty group named `compaction` and set the auto-compaction period to 1 minute:
+如果希望 Coordinator 以比索引周期更高的频率检查压缩，可以创建一个单独的职责组来处理压缩职责。
+在 `coordinator/runtime.properties` 文件中设置该职责组的时间周期。
+以下示例展示了如何创建一个名为 `compaction` 的职责组，并将自动压缩周期设为 1 分钟：
 ```
 druid.coordinator.dutyGroups=["compaction"]
 druid.coordinator.compaction.duties=["compactSegments"]
 druid.coordinator.compaction.period=PT60S
 ```
 
-### View Coordinator duty auto-compaction stats
+### 查看 Coordinator 职责的自动压缩统计信息 {#view-coordinator-duty-auto-compaction-stats}
 
-After the Coordinator has initiated auto-compaction, you can view compaction statistics for the datasource, including the number of bytes, segments, and intervals already compacted and those awaiting compaction. The Coordinator also reports the total bytes, segments, and intervals not eligible for compaction in accordance with its [segment search policy](../design/coordinator.md#segment-search-policy-in-automatic-compaction).
+Coordinator 发起自动压缩后，你可以查看数据源的压缩统计信息，包括已压缩和等待压缩的字节数、段数以及时间间隔数。Coordinator 还会根据其[段搜索策略](../design/coordinator.md#segment-search-policy-in-automatic-compaction)，报告不符合压缩条件的总字节数、段数和时间间隔数。
 
-In the web console, the Datasources view displays auto-compaction statistics. The Tasks view shows the task information for compaction tasks that were triggered by the automatic compaction system.
+在 Web 控制台中，Datasources 视图会显示自动压缩统计信息。Tasks 视图会显示由自动压缩系统触发的压缩任务的任务信息。
 
-To get statistics by API, send a [`GET` request](../api-reference/automatic-compaction-api.md#view-automatic-compaction-status) to `/druid/coordinator/v1/compaction/status`. To filter the results to a particular datasource, pass the datasource name as a query parameter to the request—for example, `/druid/coordinator/v1/compaction/status?dataSource=wikipedia`.
+要通过 API 获取统计信息，请向 `/druid/coordinator/v1/compaction/status` 发送 [`GET` 请求](../api-reference/automatic-compaction-api.md#view-automatic-compaction-status)。如需将结果过滤为某个特定数据源，可以将数据源名称作为查询参数传入请求，例如 `/druid/coordinator/v1/compaction/status?dataSource=wikipedia`。
 
 
-## Avoid conflicts with ingestion
+## 避免与摄取冲突 {#avoid-conflicts-with-ingestion}
 
-Compaction tasks may be interrupted when they interfere with ingestion. For example, this occurs when an ingestion task needs to write data to a segment for a time interval locked for compaction. If there are continuous failures that prevent compaction from making progress, consider one of the following strategies:
+当压缩任务与摄取相互干扰时，压缩任务可能会被中断。例如，当某个摄取任务需要向一个已被压缩锁定的时间间隔中的段写入数据时，就会发生这种情况。如果持续失败导致压缩无法推进，可以考虑以下策略之一：
 
-* Enable [concurrent append and replace tasks](#enable-concurrent-append-and-replace) on your datasource and on the ingestion tasks.
-* Set `skipOffsetFromLatest` to reduce the chance of conflicts between ingestion and compaction. See more details in [Skip compaction for latest segments](#skip-compaction-for-latest-segments).
-* Set `skipIntervals` to exclude a specific interval from compaction, for example, while a backfill job is actively writing to that interval or if the interval keeps failing compaction. See more details in [Skip compaction for specific intervals](#skip-compaction-for-specific-intervals).
-* Increase the priority value of compaction tasks relative to ingestion tasks. Only recommended for advanced users. This approach can cause ingestion jobs to fail or lag. To change the priority of compaction tasks, set `taskPriority` to the desired priority value in the auto-compaction configuration. For details on the priority values of different task types, see [Lock priority](../ingestion/tasks.md#lock-priority).
+* 在数据源和摄取任务上启用[并发追加与替换任务](#enable-concurrent-append-and-replace)。
+* 设置 `skipOffsetFromLatest`，降低摄取与压缩发生冲突的可能性。更多细节请参阅[跳过最新段的压缩](#skip-compaction-for-latest-segments)。
+* 设置 `skipIntervals`，将特定时间间隔排除在压缩之外，例如当某个回填作业正在向该间隔写入数据，或者该间隔的压缩一直失败时。更多细节请参阅[跳过特定时间间隔的压缩](#skip-compaction-for-specific-intervals)。
+* 提高压缩任务相对于摄取任务的优先级值。仅建议高级用户使用。这种方式可能导致摄取作业失败或产生延迟。要更改压缩任务的优先级，请在自动压缩配置中将 `taskPriority` 设为所需的优先级值。有关不同任务类型的优先级值，请参阅[锁优先级](../ingestion/tasks.md#lock-priority)。
 
-### Enable concurrent append and replace
+### 启用并发追加与替换 {#enable-concurrent-append-and-replace}
 
-You can use concurrent append and replace to safely replace the existing data in an interval of a datasource while new data is being appended to that interval even during compaction.
+借助并发追加与替换，即使在压缩期间，你也可以在向数据源的某个时间间隔追加新数据的同时，安全地替换该间隔中的已有数据。
 
-To do this, you need to update your datasource to allow concurrent append and replace tasks:
+为此，你需要更新数据源，使其允许并发追加与替换任务：
 
-* If you're using the API, include the following `taskContext` property in your API call: `"useConcurrentLocks": true`
-* If you're using the UI, enable **Use concurrent locks** in the **Compaction config** for your datasource.
+* 如果使用 API，请在 API 调用中包含以下 `taskContext` 属性：`"useConcurrentLocks": true`
+* 如果使用 UI，请在数据源的 **Compaction config** 中启用 **Use concurrent locks**。
 
-You'll also need to update your ingestion jobs for the datasource to include the task context `"useConcurrentLocks": true`.
+你还需要更新该数据源的摄取作业，使其包含任务上下文 `"useConcurrentLocks": true`。
 
-For information on how to do this, see [Concurrent append and replace](../ingestion/concurrent-append-replace.md).
+具体做法请参阅[并发追加与替换](../ingestion/concurrent-append-replace.md)。
 
-### Skip compaction for latest segments
+### 跳过最新段的压缩 {#skip-compaction-for-latest-segments}
 
-The Coordinator compacts segments from newest to oldest. In the auto-compaction configuration, you can set a time period, relative to the end time of the most recent segment, for segments that should not be compacted. Assign this value to `skipOffsetFromLatest`. Note that this offset is not relative to the current time but to the latest segment time. For example, if you want to skip over segments from five days prior to the end time of the most recent segment, assign `"skipOffsetFromLatest": "P5D"`.
+Coordinator 按从新到旧的顺序压缩段。在自动压缩配置中，你可以设置一个相对于最新段结束时间的时间段，落在该时间段内的段不会被压缩。将这个值赋给 `skipOffsetFromLatest`。注意，这个偏移量并不是相对于当前时间，而是相对于最新段的时间。例如，如果你想跳过最新段结束时间之前五天内的段，可以设置 `"skipOffsetFromLatest": "P5D"`。
 
-To set `skipOffsetFromLatest`, consider how frequently you expect the stream to receive late arriving data. If your stream only occasionally receives late arriving data, the auto-compaction system robustly compacts your data even though data is ingested outside the `skipOffsetFromLatest` window. For most realtime streaming ingestion use cases, it is reasonable to set `skipOffsetFromLatest` to a few hours or a day.
+设置 `skipOffsetFromLatest` 时，需要考虑数据流接收迟到数据的频率。如果数据流只是偶尔收到迟到数据，即使有数据在 `skipOffsetFromLatest` 窗口之外被摄取，自动压缩系统也能稳健地压缩你的数据。对于大多数实时流式摄取用例，将 `skipOffsetFromLatest` 设为几个小时或一天是合理的。
 
-### Skip compaction for specific intervals
+### 跳过特定时间间隔的压缩 {#skip-compaction-for-specific-intervals}
 
-In addition to `skipOffsetFromLatest`, you can set `skipIntervals` to a list of time intervals to exclude from compaction. Any candidate compaction interval that overlaps one of these intervals is skipped.
+除了 `skipOffsetFromLatest`，你还可以将 `skipIntervals` 设置为一组需要排除在压缩之外的时间间隔。任何与这些间隔重叠的候选压缩间隔都会被跳过。
 
-This is useful, for example, when a backfill job is actively writing to a specific interval and you don't want to compact it until the backfill finishes, or when a specific interval consistently fails compaction and you want to exclude it while you investigate:
+这在某些情况下很有用，例如：某个回填作业正在向特定时间间隔写入数据，而你希望等回填完成后再压缩它；或者某个特定时间间隔的压缩总是失败，你希望在排查期间将其排除：
 
 ```json
 "skipIntervals": ["2015-04-01/2015-04-02"]
 ```
 
-## Examples
+## 示例 {#examples}
 
-The following examples demonstrate potential use cases in which auto-compaction may improve your Druid performance. See more details in [Compaction strategies](../data-management/compaction.md#compaction-guidelines). The examples in this section do not change the underlying data.
+以下示例展示了一些自动压缩可能提升 Druid 性能的潜在用例。更多细节请参阅[压缩策略](../data-management/compaction.md#compaction-guidelines)。本节中的示例不会改变底层数据。
 
-### Change segment granularity
+### 更改段粒度 {#change-segment-granularity}
 
-You have a stream set up to ingest data with `HOUR` segment granularity into the `wikistream` datasource. You notice that your Druid segments are smaller than the [recommended segment size](../operations/segment-optimization.md) of 5 million rows per segment. You wish to automatically compact segments to `DAY` granularity while leaving the latest week of data _not_ compacted because your stream consistently receives data within that time period.
+你设置了一个数据流，以 `HOUR` 段粒度将数据摄取到 `wikistream` 数据源中。你注意到 Druid 段小于[推荐的段大小](../operations/segment-optimization.md)，即每个段 500 万行。你希望自动将段压缩为 `DAY` 粒度，同时让最近一周的数据保持*不*压缩，因为你的数据流会持续收到这一时间段内的数据。
 
-The following auto-compaction configuration compacts existing `HOUR` segments into `DAY` segments while leaving the latest week of data not compacted:
+以下自动压缩配置会将已有的 `HOUR` 段压缩为 `DAY` 段，同时保持最近一周的数据不压缩：
 
 ```json
 {
@@ -349,11 +348,11 @@ The following auto-compaction configuration compacts existing `HOUR` segments in
 }
 ```
 
-### Update partitioning scheme
+### 更新分区方案 {#update-partitioning-scheme}
 
-For your `wikipedia` datasource, you want to optimize segment access when regularly ingesting data without compromising compute time when querying the data. Your ingestion spec for batch append uses [dynamic partitioning](../ingestion/native-batch.md#dynamic-partitioning) to optimize for write-time operations, while your stream ingestion partitioning is configured by the stream service. You want to implement auto-compaction to reorganize the data with a suitable read-time partitioning using [multi-dimension range partitioning](../ingestion/native-batch.md#multi-dimension-range-partitioning). Based on the dimensions frequently accessed in queries, you wish to partition on the following dimensions: `channel`, `countryName`, `namespace`.
+对于 `wikipedia` 数据源，你希望在定期摄取数据时优化段的访问，同时又不影响查询数据时的计算时间。你的批量追加摄取规范使用[动态分区](../ingestion/native-batch.md#dynamic-partitioning)来优化写入时的操作，而流式摄取的分区则由流服务配置。你希望通过自动压缩，使用[多维度范围分区](../ingestion/native-batch.md#multi-dimension-range-partitioning)以适合读取的分区方式重新组织数据。根据查询中经常访问的维度，你希望按以下维度进行分区：`channel`、`countryName`、`namespace`。
 
-The following auto-compaction configuration compacts updates the `wikipedia` segments to use multi-dimension range partitioning:
+以下自动压缩配置会更新 `wikipedia` 的段，使其使用多维度范围分区：
 
 ```json
 {
@@ -372,11 +371,10 @@ The following auto-compaction configuration compacts updates the `wikipedia` seg
 }
 ```
 
-## Learn more
+## 了解更多 {#learn-more}
 
-See the following topics for more information:
-* [Compaction](compaction.md) for an overview of compaction in Druid.
-* [Manual compaction](manual-compaction.md) for how to manually perform compaction tasks.
-* [Segment optimization](../operations/segment-optimization.md) for guidance on evaluating and optimizing Druid segment size.
-* [Coordinator process](../design/coordinator.md#automatic-compaction) for details on how the Coordinator plans compaction tasks.
-
+更多信息请参阅以下主题：
+* [压缩](compaction.md)：Druid 中压缩的概述。
+* [手动压缩](manual-compaction.md)：如何手动执行压缩任务。
+* [段优化](../operations/segment-optimization.md)：评估和优化 Druid 段大小的指南。
+* [Coordinator 进程](../design/coordinator.md#automatic-compaction)：Coordinator 如何规划压缩任务的详细信息。

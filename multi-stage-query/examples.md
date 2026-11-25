@@ -1,7 +1,6 @@
 ---
-title: "SQL-based ingestion query examples"
-sidebar_label: "Examples"
-untranslated: true
+title: "基于 SQL 的摄取查询示例"
+sidebar_label: "示例"
 ---
 
 <!--
@@ -23,22 +22,22 @@ untranslated: true
   ~ under the License.
   -->
 
-# SQL-based ingestion query examples
+# 基于 SQL 的摄取查询示例
 
-This page describes SQL-based batch ingestion using the [multi-stage query task engine](../multi-stage-query/index.md) (MSQ task engine). Refer to the [ingestion methods](../ingestion/index.md#batch) table to determine which ingestion method is right for you.
+本页介绍使用[多阶段查询任务引擎](../multi-stage-query/index.md)（MSQ 任务引擎）进行基于 SQL 的批量摄取。请参考[摄取方法](../ingestion/index.md#batch)表格，确定哪种摄取方法适合你。
 
-These example queries show you some of the things you can do when modifying queries for your use case. Copy the example queries into the **Query** view of the web console and run them to see what they do.
+这些示例查询展示了在根据自己的使用场景修改查询时可以做的一些事情。将示例查询复制到 Web 控制台的 **Query** 视图中运行，即可查看它们的效果。
 
 :::tip
-When you insert or replace data with SQL-based ingestion, set the context parameter `finalizeAggregations` to `false`. This context parameter is automatically set for you if you use the Druid console. If you use the API, you must explicitly set it. For an example, see [SQL-based ingestion API](../api-reference/sql-ingestion-api.md#sample-request). For details on aggregations, see [Rollup](./concepts.md#rollup).
+使用基于 SQL 的摄取插入或替换数据时，请将上下文参数 `finalizeAggregations` 设置为 `false`。如果使用 Druid 控制台，该上下文参数会自动为你设置；如果使用 API，则必须显式设置。示例请参阅[基于 SQL 的摄取 API](../api-reference/sql-ingestion-api.md#sample-request)。有关聚合的详细信息，请参阅 [Rollup](./concepts.md#rollup)。
 :::
 
-## INSERT with no rollup
+## 不带 rollup 的 INSERT {#insert-with-no-rollup}
 
-This example inserts data into a table named `w000` without performing any data rollup:
+此示例将数据插入名为 `w000` 的表中，不执行任何数据 rollup：
 
 <details>
-<summary>Show the query</summary>
+<summary>显示查询</summary>
 
 ```sql
 INSERT INTO w000
@@ -80,12 +79,12 @@ CLUSTERED BY channel
 
 </details>
 
-## INSERT with rollup
+## 带 rollup 的 INSERT {#insert-with-rollup}
 
-This example inserts data into a table named `kttm_rollup` and performs data rollup. This example implements the recommendations described in [Rollup](./concepts.md#rollup).
+此示例将数据插入名为 `kttm_rollup` 的表中，并执行数据 rollup。该示例遵循了 [Rollup](./concepts.md#rollup) 中介绍的建议。
 
 <details>
-<summary>Show the query</summary>
+<summary>显示查询</summary>
 
 ```sql
 INSERT INTO "kttm_rollup"
@@ -122,12 +121,12 @@ CLUSTERED BY browser, session
 ```
 </details>
 
-## INSERT for reindexing an existing datasource
+## 使用 INSERT 重新索引已有数据源 {#insert-for-reindexing-an-existing-datasource}
 
-This example aggregates data from a table named `w000` and inserts the result into `w002`.
+此示例对名为 `w000` 的表中的数据进行聚合，并将结果插入 `w002`。
 
 <details>
-<summary>Show the query</summary>
+<summary>显示查询</summary>
 
 ```sql
 INSERT INTO w002
@@ -150,12 +149,12 @@ CLUSTERED BY page
 
 </details>
 
-## INSERT with JOIN
+## 带 JOIN 的 INSERT {#insert-with-join}
 
-This example inserts data into a table named `w003` and joins data from two sources:
+此示例将数据插入名为 `w003` 的表中，并连接来自两个源的数据：
 
 <details>
-<summary>Show the query</summary>
+<summary>显示查询</summary>
 
 ```sql
 INSERT INTO w003
@@ -207,12 +206,12 @@ PARTITIONED BY HOUR
 
 </details>
 
-## REPLACE an entire datasource
+## 使用 REPLACE 替换整个数据源 {#replace-an-entire-datasource}
 
-This example replaces the entire datasource used in the table `w007` with the new query data while dropping the old data:
+此示例用新的查询数据替换表 `w007` 所对应的整个数据源，同时丢弃旧数据：
 
 <details>
-<summary>Show the query</summary>
+<summary>显示查询</summary>
 
 ```sql
 REPLACE INTO w007
@@ -255,12 +254,12 @@ CLUSTERED BY channel
 
 </details>
 
-## REPLACE for replacing a specific time segment
+## 使用 REPLACE 替换特定时间段 {#replace-for-replacing-a-specific-time-segment}
 
-This example replaces certain segments in a datasource with the new query data while dropping old segments:
+此示例用新的查询数据替换数据源中的部分段，同时丢弃旧段：
 
 <details>
-<summary>Show the query</summary>
+<summary>显示查询</summary>
 
 ```sql
 REPLACE INTO w007
@@ -281,10 +280,10 @@ CLUSTERED BY page
 
 </details>
 
-## REPLACE for reindexing an existing datasource into itself
+## 使用 REPLACE 将已有数据源重新索引到自身 {#replace-for-reindexing-an-existing-datasource-into-itself}
 
 <details>
-<summary>Show the query</summary>
+<summary>显示查询</summary>
 
 ```sql
 REPLACE INTO w000
@@ -308,10 +307,10 @@ CLUSTERED BY page
 
 </details>
 
-## SELECT with EXTERN and JOIN
+## 带 EXTERN 和 JOIN 的 SELECT {#select-with-extern-and-join}
 
 <details>
-<summary>Show the query</summary>
+<summary>显示查询</summary>
 
 ```sql
 WITH flights AS (
