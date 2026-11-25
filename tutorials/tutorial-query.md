@@ -1,65 +1,78 @@
+---
+title: "查询数据"
+sidebar_label: "查询数据"
+---
+
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one
+  ~ or more contributor license agreements.  See the NOTICE file
+  ~ distributed with this work for additional information
+  ~ regarding copyright ownership.  The ASF licenses this file
+  ~ to you under the Apache License, Version 2.0 (the
+  ~ "License"); you may not use this file except in compliance
+  ~ with the License.  You may obtain a copy of the License at
+  ~
+  ~   http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing,
+  ~ software distributed under the License is distributed on an
+  ~ "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  ~ KIND, either express or implied.  See the License for the
+  ~ specific language governing permissions and limitations
+  ~ under the License.
+  -->
+
 # 查询数据
 
-本教程文档主要为了对如何在 Apache Druid 使用 SQL 进行查询进行说明。  
+本教程演示如何在 Apache&circledR; Druid 中使用 SQL 查询数据。
 
-假设你已经完成了 [快速开始](../tutorials/index.md) 页面中的内容或者下面页面中有关的内容。因为在 Apache Druid 中进行查询之前，
-你需要将数据导入到 Druid 后才能够让进行下一步的操作：
+本教程假定你已经完成了[快速入门](../tutorials/index.md)或以下某个教程，因为我们要查询的数据源正是按照这些教程创建的：
 
-* [教程：载入一个文件](../tutorials/tutorial-batch.md)
-* [教程：从 Kafka 中载入流数据](../tutorials/tutorial-kafka.md)
-* [教程：使用 Hadoop 载入一个文件](../tutorials/tutorial-batch-hadoop.md)
+* [加载文件](../tutorials/tutorial-batch.md)
+* [从 Kafka 加载流数据](../tutorials/tutorial-kafka.md)
 
-有多种方法能在 Druid 中运行 SQL 查询：从 Druid 控制台中进行查询；使用命令行工具（command line utility）进行查询查询；使用 HTTP 方式进行查询。
-
-下面我们将会针对各种查询方式进行说明。
+运行 Druid SQL 查询的方式有多种：通过 Web 控制台、使用命令行工具，以及通过 HTTP 提交查询。下面逐一介绍。
 
 
-## 从 Druid 控制台（Druid console）中进行查询
+## 在 Web 控制台中执行 SQL 查询 {#query-sql-from-the-web-console}
 
-Druid 控制台提供了视图能够让用户更加容易的在 Druid 进行查询测试，并且查看查询返回的结果。
+Web 控制台提供了一个视图，可以更方便地构建和测试查询，并查看查询结果。
 
-1. 如果你的 Druid 没有启动的话，你需要先行启动 Druid 集群，然后通过你的浏览器访问 Druid 控制台。
+1. 如果 Druid 集群尚未运行，请先启动集群，然后在 Web 浏览器中打开 Web 控制台。
 
-2. 单击顶部的 **查询（Query）** 导航进入查询界面：  
+2. 在页面顶部点击 **Query**（查询），打开 Query 视图：
 
-   ![Query view](../assets/tutorial-query-01.png "Query view")
+   ![Query 视图](../en/assets/tutorial-query-01.png "Query view")
 
-   你可以在编辑器中直接写查询语句和脚本，同时 Query 查询输入对话框也提供了代码自动完成功能帮助你完成需要使用的查询语句。
+   你随时可以直接在编辑窗格中编写查询，不过 Query 视图也提供了一些辅助构建 SQL 查询的功能，我们将用它来生成一个初始查询。
 
-3. 从左侧的面板中打开 wikipedia 数据源，我们将会从这里对数据源中的 page 进行查询。  
+3. 在左侧窗格中展开 wikipedia 数据源树。我们将为 page 维度创建一个查询。
 
-4. 单击 `page` 然后从菜单中选项 **Show:page** ： 
+4. 点击 `page`，然后在菜单中选择 **Show:page**：
 
-   ![Query select page](../assets/tutorial-query-02.png "Query select page")
+   ![在 Query 中选择 page](../en/assets/tutorial-query-02.png "Query select page")
 
-   SELECT 查询语句将会在查询编辑器中显示。但是，现在如果你进行查询的话是没有任何返回数据的，这是因为默认的查询时间为最近的一天，
-   但是我们的数据已经远比这个数据老。因此我们需要删除这个过滤器（filter）。  
+   查询编辑窗格中会出现一条 SELECT 查询，并立即运行。不过此时查询不会返回任何数据，因为默认情况下查询只过滤出最近一天的数据，而我们的数据要比这早得多。下面移除这个过滤条件。
 
-5. 在 datasource 的树中，单击 `__time` 然后选择 **Remove Filter** 
+5. 点击 **Run**（运行）执行查询。
 
-   ![Clear WHERE filter](../assets/tutorial-query-03.png "Clear WHERE filter")
+   现在你应该能看到两列数据：页面名称和计数：
 
-6. 单击 **Run** 来运行这个查询。
+   ![查询结果](../en/assets/tutorial-query-03.png "Query results")
 
-   你应该在返回的对话框中看到 2 列的数据，这个包括有 page name 和 count:
+   注意，由于 **Smart query limit**（智能查询限制）功能，控制台默认只显示大约一百条结果。这可以帮助用户避免无意中运行返回过多数据的查询，以免拖垮系统。
 
-   ![Query results](../assets/tutorial-query-04.png "Query results")
+6. 接下来直接编辑查询，看看编辑器中的更多查询构建功能。
+   点击查询编辑窗格并做以下修改：
 
-   需要注意的是，通过控制台进行查询的返回结果集被限制为默认 100 条记录，这是在 **Smart query limit** 特性中进行配置的。
-   这个能够帮助用户避免在运行查询的时候返回大量的数据，有可能会让其系统过载。
+   1.  在第一列 `"page"` 之后添加一行，开始输入新列的名称 `"countryName"`。注意自动补全菜单会提示列名、函数、关键字等内容。选择 "countryName"，
+并把这个新列也添加到 GROUP BY 子句中，可以用列名，也可以用它的位置序号 `2` 来引用。
 
-7. 让我们对上面的查询语句进行一些编辑来看看在查询构建器中能够提供那些特性，请在查询构建起器中进行下面的一些修改：
+   2. 为了便于阅读，把列名 `Count` 替换为 `Edits`，因为 `COUNT()` 函数实际返回的是该页面的编辑次数。在 ORDER BY 子句中也做同样的列名修改。
 
-   1. 第一列的 `"page"` 后面开始输入一个新列的名字 `"countryName"`。请注意自动完成菜单将会针对你输入的字符提示 列名，函数，关键字以及其他的内容
-   选择 "countryName" 和添加新的列到 GROUP BY 语句中，可以通过名字或者位置 `2` 来完成操作。
+      `COUNT()` 函数是 Druid SQL 查询中可用的众多函数之一。把鼠标悬停在自动补全菜单中的函数名上，可以看到该函数的简要说明。你也可以在 Druid 文档中找到更多信息，例如 `COUNT()` 函数的说明位于[聚合函数](../querying/sql-aggregations.md)。
 
-   2. 为了让我们的 SQL 更加具有可读性，将 `Count` 列的名字替换为 `Edits`，这是因为这一列是使用 `COUNT()` 函数来进行计算的，实际上的目的是返回编辑的次数。
-   在 ORDER BY 语句中使用同样的名字来进行排序。 
-
-      `COUNT()` 函数是 Druid 提供的多个可用函数的一个。你可以将你的鼠标移动到函数的名字上面，在随后弹出的自动完成对话框中将会对函数的功能进行一个简要的描述
-      同时，你可以可以通过 Druid 的文档来了解更多的内容，例如, `COUNT()` 函数的文档位于 [Aggregation functions](../querying/sql.md#aggregation-functions) 页面中。 
-
-   当完成上面的所有操作后，你的 SQL 脚本应该看起来和下面的是一样的了：
+   现在的查询应为：
 
    ```sql
    SELECT
@@ -71,173 +84,140 @@ Druid 控制台提供了视图能够让用户更加容易的在 Druid 进行查�
    ORDER BY "Edits" DESC
    ``` 
 
-   当你对上面的 SQL 脚本再次运行以后，你会注意到我们会返回一个新的列（dimension）为 `countryName`，但是这一列的大部分行的值都是空的。 
-   让我们通过修改 SQL 来只显示 `countryName` 不为空的行。
+   再次运行查询，你会发现结果中多了新维度 `countryName`，但大多数行中它的值为 null。下面只显示有 `countryName` 值的行。
 
-8. 单击 countryName 这一列，在左侧的面部中选择第一个过滤器（first filtering）的选项。这个过滤器的内容可能并不是我们想要的，我们会在后面对其进行编辑
-WHERE 语句将会显示在你的查询中。 
+7. 在左侧窗格中点击 `countryName` 维度，选择第一个过滤选项。它并不完全符合我们的需要，不过我们会手动修改。查询中应该会出现新的 WHERE 子句。
 
-9. 修改 WHERE 语句来将 countryName 不为空的列去除掉。 
+8. 修改 WHERE 子句，排除 countryName 没有值的结果：
 
    ```sql
    WHERE "countryName" IS NOT NULL
    ``` 
-   然后再次运行修改后的 SQL 脚本，你应该可以只看到编辑次数最多的国家：  
+   再次运行查询。现在你应该能看到按国家统计的编辑次数排行：
 
-   ![Finished query](../assets/tutorial-query-035.png "Finished query")
+   ![完成后的查询](../en/assets/tutorial-query-04.png "Finished query")
 
-10. 在 Druid 使用 SQL 进行查询的后面，所有的 Druid SQL 查询都可以被转换为基于 JSON 格式的 _Druid native query_ 来在 Druid 的数据节点中进行查询。
-你可以通过单击查询运行按钮的后面`...` 然后选择 **Explain SQL Query** 来进行查看。 
+9. 在底层，每条 Druid SQL 查询在数据节点上运行之前，都会被转换为基于 JSON 的 _Druid 原生查询_ 格式。点击 `...` 并选择 **Explain SQL Query**，即可查看这条查询对应的原生查询。
 
-    尽管你可以在大部分的情况下使用 Druid SQL，但是如果你能够了解 Druid 原生查询的意义，那么对你在问题解决和有关性能问题的调试上面会更加有效，请参考 [Native queries](../querying/querying.md) 页面来获得更多信息。
+   虽然大多数场景下都可以使用 Druid SQL，但熟悉原生查询有助于编写复杂查询以及排查性能问题。更多信息请参阅[原生查询](../querying/querying.md)。
 
-    ![Explain query](../assets/tutorial-query-06.png "Explain query")
+   ![解释查询](../en/assets/tutorial-query-05.png "Explain query")
 
-     > 另外一种通过纯文本 JSON 格式查看 SQL 脚本的办法就是在查询脚本前面添加 EXPLAIN PLAN FOR, 如下所示：
-     >
-     >```sql
-     >EXPLAIN PLAN FOR
-     >SELECT
-     >  "page",
-     >  "countryName",
-     >  COUNT(*) AS "Edits"
-     >FROM "wikipedia"
-     >WHERE "countryName" IS NOT NULL
-     >GROUP BY 1, 2
-     >ORDER BY "Edits" DESC
-     >```
-     >这种方式针对在控制台工具上运行查询脚本的时候非常有用。
+:::info
+ 查看执行计划的另一种方式是在查询前面加上 EXPLAIN PLAN FOR，如下所示：
+
+```sql
+EXPLAIN PLAN FOR
+SELECT
+  "page",
+  "countryName",
+  COUNT(*) AS "Edits"
+FROM "wikipedia"
+WHERE "countryName" IS NOT NULL
+GROUP BY 1, 2
+ORDER BY "Edits" DESC
+```
+这种方式在通过命令行或 HTTP 运行查询时特别有用。
+:::
 
 
-11. 最后，单击 `...`  然后选择 **Edit context** 来查看你可以添加的其他参数来控制查询的执行。
-在这个字段中，可以通过输入基于 JSON 格式的 key-value 对，请参考 [Context flags](../querying/query-context.md) 页面描述的更多内容。
+9. 最后，点击 `...` 并选择 **Edit context**（编辑上下文），了解如何添加额外参数来控制查询的执行。在输入框中以 JSON 键值对的形式输入查询上下文选项，具体请参阅[设置查询上下文](../querying/query-context.md#web-console)。
 
-上面就是我们如何通过使用 Druid 控制的查询构建特性来构建的一个简单的数据查询。
-在本页面的后续部分提供了更多的一些你可以尝试使用的查询实例。同时请查看 [进行查询的其他方法](#进行查询的其他方法) 部分中的内容来了解如何
-在命令行工具或者 HTTP 上运行 Druid SQL 查询。 
+就这样！我们使用 Web 控制台内置的部分查询构建功能完成了一个简单的查询。下面几节提供了更多可以尝试的查询示例。
 
-## 更多的查询实例
+有关如何使用 Druid SQL HTTP API 的示例，请参阅[通过 HTTP 执行 SQL 查询](#query-sql-over-http)。
 
-下面是你可以在 Druid 上尝试进行查询的一些实例供你测试：
+## 更多 Druid SQL 示例 {#more-druid-sql-examples}
 
-### 对时间进行查询
+尝试以下查询，学习更多 Druid SQL 技巧：
+
+### 按时间查询 {#query-over-time}
 
 ```sql
 SELECT FLOOR(__time to HOUR) AS HourTime, SUM(deleted) AS LinesDeleted
-FROM wikipedia WHERE "__time" BETWEEN TIMESTAMP '2015-09-12 00:00:00' AND TIMESTAMP '2015-09-13 00:00:00'
+FROM wikipedia WHERE TIME_IN_INTERVAL("__time", '2016-06-27/2016-06-28')
 GROUP BY 1
 ```
 
-![Query example](../assets/tutorial-query-07.png "Query example")
+![查询示例](../en/assets/tutorial-query-06.png "Query example")
 
-### 基本的 group by
+### 常规 group by {#general-group-by}
 
 ```sql
 SELECT channel, page, SUM(added)
-FROM wikipedia WHERE "__time" BETWEEN TIMESTAMP '2015-09-12 00:00:00' AND TIMESTAMP '2015-09-13 00:00:00'
+FROM wikipedia WHERE TIME_IN_INTERVAL("__time", '2016-06-27/2016-06-28')
 GROUP BY channel, page
 ORDER BY SUM(added) DESC
 ```
 
-![Query example](../assets/tutorial-query-08.png "Query example")
+![查询示例](../en/assets/tutorial-query-07.png "Query example")
+
+## 通过 HTTP 执行 SQL 查询 {#query-sql-over-http}
 
 
-## 进行查询的其他方法
+你可以[通过 HTTP 直接向 Druid Broker 提交](../api-reference/sql-api.md#submit-a-query)原生查询。请求体应为一个 JSON 对象，其中键 `query` 的值为查询文本：
 
-### 通过 dsql 进行查询
-
-为了便于使用，Druid 包中还提供了一个 SQL 命令行客户端工具，这个工具位于 `bin/dsql` 目录中。
-
-如果你直接运行 `bin/dsql` 的话，你将会看到下面的提示输出：
-
-```bash
-Welcome to dsql, the command-line client for Druid SQL.
-Type "\h" for help.
-dsql>
+```json
+{
+  "query": "SELECT page, COUNT(*) AS Edits FROM wikipedia WHERE TIME_IN_INTERVAL(\"__time\", '2016-06-27/2016-06-28') GROUP BY page ORDER BY Edits DESC LIMIT 10"
+}
 ```
 
-如果希望进行查询的话，将你的 SQL 张贴到 `dsql` 提示光标后面，然后单击回车：
-
-```bash
-dsql> SELECT page, COUNT(*) AS Edits FROM wikipedia WHERE "__time" BETWEEN TIMESTAMP '2015-09-12 00:00:00' AND TIMESTAMP '2015-09-13 00:00:00' GROUP BY page ORDER BY Edits DESC LIMIT 10;
-┌──────────────────────────────────────────────────────────┬───────┐
-│ page                                                     │ Edits │
-├──────────────────────────────────────────────────────────┼───────┤
-│ Wikipedia:Vandalismusmeldung                             │    33 │
-│ User:Cyde/List of candidates for speedy deletion/Subpage │    28 │
-│ Jeremy Corbyn                                            │    27 │
-│ Wikipedia:Administrators' noticeboard/Incidents          │    21 │
-│ Flavia Pennetta                                          │    20 │
-│ Total Drama Presents: The Ridonculous Race               │    18 │
-│ User talk:Dudeperson176123                               │    18 │
-│ Wikipédia:Le Bistro/12 septembre 2015                    │    18 │
-│ Wikipedia:In the news/Candidates                         │    17 │
-│ Wikipedia:Requests for page protection                   │    17 │
-└──────────────────────────────────────────────────────────┴───────┘
-Retrieved 10 rows in 0.06s.
-```
-
-
-### 通过 HTTP 进行查询
-
-你可以通过 HTTP 协议将你的查询直接提交给 Druid Broker 进行处理。
-
-本教程中有关将 SQL 转换为 JSON 的脚本保存在 `quickstart/tutorial/wikipedia-top-pages-sql.json` 文件中，让我们将上面的查询提交给 Druid Broker 进行处理：
+教程包中提供了一个包含上述 SQL 查询的示例文件，位于 `quickstart/tutorial/wikipedia-top-pages-sql.json`。下面将该查询提交给 Druid Broker：
 
 ```bash
 curl -X 'POST' -H 'Content-Type:application/json' -d @quickstart/tutorial/wikipedia-top-pages-sql.json http://localhost:8888/druid/v2/sql
 ```
 
-下面的结构将会显示查询执行后的返回结果：
+应该返回如下结果：
 
 ```json
 [
-  {
-    "page": "Wikipedia:Vandalismusmeldung",
-    "Edits": 33
-  },
-  {
-    "page": "User:Cyde/List of candidates for speedy deletion/Subpage",
-    "Edits": 28
-  },
-  {
-    "page": "Jeremy Corbyn",
-    "Edits": 27
-  },
-  {
-    "page": "Wikipedia:Administrators' noticeboard/Incidents",
-    "Edits": 21
-  },
-  {
-    "page": "Flavia Pennetta",
-    "Edits": 20
-  },
-  {
-    "page": "Total Drama Presents: The Ridonculous Race",
-    "Edits": 18
-  },
-  {
-    "page": "User talk:Dudeperson176123",
-    "Edits": 18
-  },
-  {
-    "page": "Wikipédia:Le Bistro/12 septembre 2015",
-    "Edits": 18
-  },
-  {
-    "page": "Wikipedia:In the news/Candidates",
-    "Edits": 17
-  },
-  {
-    "page": "Wikipedia:Requests for page protection",
-    "Edits": 17
-  }
+    {
+        "page": "Copa América Centenario",
+        "Edits": 29
+    },
+    {
+        "page": "User:Cyde/List of candidates for speedy deletion/Subpage",
+        "Edits": 16
+    },
+    {
+        "page": "Wikipedia:Administrators' noticeboard/Incidents",
+        "Edits": 16
+    },
+    {
+        "page": "2016 Wimbledon Championships – Men's Singles",
+        "Edits": 15
+    },
+    {
+        "page": "Wikipedia:Administrator intervention against vandalism",
+        "Edits": 15
+    },
+    {
+        "page": "Wikipedia:Vandalismusmeldung",
+        "Edits": 15
+    },
+    {
+        "page": "The Winds of Winter (Game of Thrones)",
+        "Edits": 12
+    },
+    {
+        "page": "ولاية الجزائر",
+        "Edits": 12
+    },
+    {
+        "page": "Copa América",
+        "Edits": 10
+    },
+    {
+        "page": "Lionel Messi",
+        "Edits": 10
+    }
 ]
 ```
 
-## 延伸阅读
+## 延伸阅读 {#further-reading}
 
-[Druid SQL 文档](../querying/sql.md)  - 使用 Druid SQL 进行查询更多信息。
+有关使用 Druid SQL 查询的更多信息，请参阅 [Druid SQL 文档](../querying/sql.md)。
 
-[查询文档](../querying/querying.md) 使用 Druid native 进行查询更多信息。
-
+有关 Druid 原生查询的更多信息，请参阅[查询文档](../querying/querying.md)。

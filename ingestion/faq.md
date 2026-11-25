@@ -1,7 +1,6 @@
 ---
-id: faq
-title: "Ingestion troubleshooting FAQ"
-sidebar_label: "Troubleshooting FAQ"
+title: "摄取故障排查常见问题"
+sidebar_label: "故障排查常见问题"
 ---
 
 <!--
@@ -23,168 +22,60 @@ sidebar_label: "Troubleshooting FAQ"
   ~ under the License.
   -->
 
-## Batch Ingestion
+# 摄取故障排查常见问题
 
-If you are trying to batch load historical data but no events are being loaded, make sure the interval of your ingestion spec actually encapsulates the interval of your data. Events outside this interval are dropped.
+## 批量摄取 {#batch-ingestion}
 
-## Druid ingested my events but I they are not in my query results
+如果你在尝试批量加载历史数据，但没有任何事件被加载，请确认摄取规范中的时间间隔确实覆盖了数据所在的时间间隔。超出该时间间隔的事件会被丢弃。
 
-If the number of ingested events seem correct, make sure your query is correctly formed. If you included a `count` aggregator in your ingestion spec, you will need to query for the results of this aggregate with a `longSum` aggregator. Issuing a query with a count aggregator will count the number of Druid rows, which includes [roll-up](../design/index.md).
+## Druid 已经摄取了事件，但查询结果中没有这些事件 {#druid-ingested-my-events-but-they-are-not-in-my-query-results}
 
-## What types of data does Druid support?
+如果摄取的事件数量看起来是正确的，请确认查询的写法是否正确。如果在摄取规范中使用了 `count` 聚合器，那么需要使用 `longSum` 聚合器来查询该聚合的结果。如果在查询中使用 count 聚合器，统计的将是 Druid 中的行数，而这会受到 [rollup](../design/index.md) 的影响。
 
-Druid can ingest JSON, CSV, TSV and other delimited data out of the box. Druid supports single dimension values, or multiple dimension values (an array of strings). Druid supports long, float, and double numeric columns.
+## 摄取完成后，Druid 的段存放在哪里？ {#where-do-my-druid-segments-end-up-after-ingestion}
 
-## Where do my Druid segments end up after ingestion?
+Druid 会根据 `druid.storage.type` 的设置将段上传到相应的[深度存储](../design/deep-storage.md)中。默认使用本地磁盘作为深度存储。
 
-Depending on what `druid.storage.type` is set to, Druid will upload segments to some [Deep Storage](../dependencies/deep-storage.md). Local disk is used as the default deep storage.
+## 流式摄取没有交接段 {#my-stream-ingest-is-not-handing-segments-off}
 
-## My stream ingest is not handing segments off
+首先，确认摄取进程的日志中没有异常。如果运行的是分布式集群，还要确认 `druid.storage.type` 设置为 `local` 以外的深度存储。
 
-First, make sure there are no exceptions in the logs of the ingestion process. Also make sure that `druid.storage.type` is set to a deep storage that isn't `local` if you are running a distributed cluster.
+交接失败的其他常见原因如下：
 
-Other common reasons that hand-off fails are as follows:
+1) Druid 无法写入元数据存储。请确认配置正确。
 
-1) Druid is unable to write to the metadata storage. Make sure your configurations are correct.
+2) Historical 进程容量已满，无法再下载更多段。出现这种情况时，Coordinator 日志中会出现异常，Web 控制台也会显示 Historical 接近容量上限。
 
-2) Historical processes are out of capacity and cannot download any more segments. You'll see exceptions in the Coordinator logs if this occurs and the Coordinator console will show the Historicals are near capacity.
+3) 段已损坏，无法下载。出现这种情况时，Historical 进程中会出现异常。
 
-3) Segments are corrupt and cannot be downloaded. You'll see exceptions in your Historical processes if this occurs.
+4) 深度存储配置不当。请确认段确实存在于深度存储中，并且 Coordinator 日志中没有错误。
 
-4) Deep storage is improperly configured. Make sure that your segment actually exists in deep storage and that the Coordinator logs have no errors.
+## 提交批量摄取任务后，如何知道何时可以查询 Druid？ {#how-do-i-know-when-i-can-make-query-to-druid-after-submitting-batch-ingestion-task}
 
-## How do I get HDFS to work?
+你可以按照以下流程，验证最近一次摄取任务创建的段是否已经加载到 Historical 上并可供查询。
+1. 提交摄取任务。
+2. 反复轮询 [Overlord 的任务 API](../api-reference/tasks-api.md)（ `/druid/indexer/v1/task/{taskId}/status`），直到显示任务已成功完成。
+3. 使用 `forceMetadataRefresh=true` 和 `interval=<INTERVAL_OF_INGESTED_DATA>` 调用一次[按数据源查询段加载状态 API](../api-reference/legacy-metadata-api.md#segment-loading-by-datasource)（`/druid/coordinator/v1/datasources/{dataSourceName}/loadstatus`）。
 
-Make sure to include the `druid-hdfs-storage` and all the hadoop configuration, dependencies (that can be obtained by running command `hadoop classpath` on a machine where hadoop has been setup) in the classpath. And, provide necessary HDFS settings as described in [deep storage](../dependencies/deep-storage.md) .
+（注意：`forceMetadataRefresh=true` 会刷新 Coordinator 中所有数据源的元数据缓存。这对元数据存储来说可能是一项负载较重的操作，但为了确保验证到所有最新段的加载状态，这一步是必要的。）
+如果还有段尚未加载，请继续执行第 4 步，否则现在就可以查询数据了。
+4. 使用 `forceMetadataRefresh=false` 和 `interval=<INTERVAL_OF_INGESTED_DATA>` 反复轮询[按数据源查询段加载状态 API](../api-reference/legacy-metadata-api.md#segment-loading-by-datasource)（`/druid/coordinator/v1/datasources/{dataSourceName}/loadstatus`）。
 
-## How do I know when I can make query to Druid after submitting batch ingestion task?
+持续轮询，直到所有段都加载完成。所有段加载完成后，就可以查询数据了。
+请注意，此流程只能保证在调用[按数据源查询段加载状态 API](../api-reference/legacy-metadata-api.md#segment-loading-by-datasource) 的那一刻段是可用的。此后，段仍可能因为 Historical 进程故障或其他原因而缺失。
 
-You can verify if segments created by a recent ingestion task are loaded onto historicals and available for querying using the following workflow.
-1. Submit your ingestion task.
-2. Repeatedly poll the [Overlord's tasks API](../operations/api-reference.md#tasks) ( `/druid/indexer/v1/task/{taskId}/status`) until your task is shown to be successfully completed.
-3. Poll the [Segment Loading by Datasource API](../operations/api-reference.md#segment-loading-by-datasource) (`/druid/coordinator/v1/datasources/{dataSourceName}/loadstatus`) with
-   `forceMetadataRefresh=true` and `interval=<INTERVAL_OF_INGESTED_DATA>` once.
-   (Note: `forceMetadataRefresh=true` refreshes Coordinator's metadata cache of all datasources. This can be a heavy operation in terms of the load on the metadata store but is necessary to make sure that we verify all the latest segments' load status)
-   If there are segments not yet loaded, continue to step 4, otherwise you can now query the data.
-4. Repeatedly poll the [Segment Loading by Datasource API](../operations/api-reference.md#segment-loading-by-datasource) (`/druid/coordinator/v1/datasources/{dataSourceName}/loadstatus`) with
-   `forceMetadataRefresh=false` and `interval=<INTERVAL_OF_INGESTED_DATA>`.
-   Continue polling until all segments are loaded. Once all segments are loaded you can now query the data.
-   Note that this workflow only guarantees that the segments are available at the time of the [Segment Loading by Datasource API](../operations/api-reference.md#segment-loading-by-datasource) call. Segments can still become missing because of historical process failures or any other reasons afterward.
+## 在 Historical 进程上看不到 Druid 段 {#i-don-t-see-my-druid-segments-on-my-historical-processes}
 
-## I don't see my Druid segments on my Historical processes
-
-You can check the Coordinator console located at `<COORDINATOR_IP>:<PORT>`. Make sure that your segments have actually loaded on [Historical processes](../design/historical.md). If your segments are not present, check the Coordinator logs for messages about capacity of replication errors. One reason that segments are not downloaded is because Historical processes have maxSizes that are too small, making them incapable of downloading more data. You can change that with (for example):
+你可以在 [Web 控制台](../operations/web-console.md)中确认段是否确实已加载到 [Historical 进程](../design/historical.md)上。如果段不存在，请在 Coordinator 日志中查找有关容量或副本错误的消息。段没有被下载的一个原因是 Historical 进程的 maxSize 设置得太小，导致无法下载更多数据。你可以通过以下方式修改该设置（示例）：
 
 ```
 -Ddruid.segmentCache.locations=[{"path":"/tmp/druid/storageLocation","maxSize":"500000000000"}]
  ```
 
-## My queries are returning empty results
+## 查询返回空结果 {#my-queries-are-returning-empty-results}
 
-You can use a [segment metadata query](../querying/segmentmetadataquery.md) for the dimensions and metrics that have been created for your datasource. Make sure that the name of the aggregators you use in your query match one of these metrics. Also make sure that the query interval you specify match a valid time range where data exists.
+你可以使用[段元数据查询](../querying/segmentmetadataquery.md)查看为数据源创建的维度和指标。请确认查询中使用的聚合器名称与其中某个指标相匹配。同时确认指定的查询时间间隔与实际存在数据的有效时间范围相匹配。
 
-## How can I Reindex existing data in Druid with schema changes?
+## 实时摄取似乎卡住了 {#real-time-ingestion-seems-to-be-stuck}
 
-You can use DruidInputSource with the [Parallel task](../ingestion/native-batch.md) to ingest existing druid segments using a new schema and change the name, dimensions, metrics, rollup, etc. of the segment.
-See [DruidInputSource](../ingestion/native-batch.md#druid-input-source) for more details.
-Or, if you use hadoop based ingestion, then you can use "dataSource" input spec to do reindexing.
-
-See the [Update existing data](../ingestion/data-management.md#update) section of the data management page for more details.
-
-## How can I change the query granularity of existing data in Druid?
-
-In a lot of situations you may want coarser granularity for older data. Example, any data older than 1 month has only hour level granularity but newer data has minute level granularity. This use case is same as re-indexing.
-
-To do this use the [DruidInputSource](../ingestion/native-batch.md#druid-input-source) and run a [Parallel task](../ingestion/native-batch.md). The DruidInputSource will allow you to take in existing segments from Druid and aggregate them and feed them back into Druid. It will also allow you to filter the data in those segments while feeding it back in. This means if there are rows you want to delete, you can just filter them away during re-ingestion.
-Typically the above will be run as a batch job to say everyday feed in a chunk of data and aggregate it.
-Or, if you use hadoop based ingestion, then you can use "dataSource" input spec to do reindexing.
-
-See the [Update existing data](../ingestion/data-management.md#update) section of the data management page for more details.
-
-You can also change the query granularity using compaction. See [Query granularity handling](../ingestion/compaction.md#query-granularity-handling).
-
-## Real-time ingestion seems to be stuck
-
-There are a few ways this can occur. Druid will throttle ingestion to prevent out of memory problems if the intermediate persists are taking too long or if hand-off is taking too long. If your process logs indicate certain columns are taking a very long time to build (for example, if your segment granularity is hourly, but creating a single column takes 30 minutes), you should re-evaluate your configuration or scale up your real-time ingestion.
-
-## More information
-
-Data ingestion for Druid can be difficult for first time users. Please don't hesitate to ask questions in the [Druid Forum](https://www.druidforum.org/).
-
-
-
-
-## 数据摄取相关问题FAQ
-### 实时摄取
-
-最常见的原因是事件被摄取是在Druid的窗口时段 `windowPeriod` 范围之外。Druid实时摄取只接受当前时间的可配置窗口时段内的事件。您可以通过查看包含 `ingest/events/*` 日志行的实时进程日志来验证这是什么情况。这些z指标将标识接收、拒绝的事件等。
-
-我们建议对生产中的历史数据使用批量摄取方法。
-
-### 批量摄取
-
-如果尝试批量加载历史数据，但没有事件被加载到，请确保摄取规范的时间间隔实际上包含了数据的间隔。此间隔之外的事件将被删除。
-
-### Druid支持什么样的数据类型
-
-Druid可以摄取JSON、CSV、TSV和其他分隔数据。Druid支持一维值或多维值（字符串数组）。Druid支持long、float和double数值列。
-
-### 并非所有的事件都被摄取了
-
-Druid会拒绝时间窗口之外的事件， 确认事件是否被拒绝了的最佳方式是查看 [Druid摄取指标](../operations/metrics.md)
-
-如果摄取的事件数似乎正确，请确保查询的格式正确。如果在摄取规范中包含 `count` 聚合器，则需要使用 `longSum` 聚合器查询此聚合的结果。使用count聚合器发出查询将计算Druid行的数量，包括 [rollup](ingestion.md#rollup)。
-
-### 摄取之后段存储在哪里
-
-段的存储位置由 `druid.storage.type` 配置决定的，Druid会将段上传到 [深度存储](../design/Deepstorage.md)。 本地磁盘是默认的深度存储位置。
-
-### 流摄取任务没有发生段切换递交
-
-首先，确保摄取过程的日志中没有异常，如果运行的是分布式集群，还要确保 `druid.storage.type` 被设置为非本地的深度存储。
-
-移交失败的其他常见原因如下：
-
-1. Druid无法写入元数据存储，确保您的配置正确
-2. Historical进程容量不足，无法再下载任何段。如果发生这种情况，您将在Coordinator日志中看到异常，Coordinator控制台将显示历史记录接近容量
-3. 段已损坏，无法下载。如果发生这种情况，您将在Historical进程中看到异常
-4. 深度存储配置不正确。确保您的段实际存在于深度存储中，并且Coordinator日志没有错误
-
-### 如何让HDFS工作
-
-确保在类路径中包含 `druid-hdfs-storage` 和所有的hadoop配置、依赖项（可以通过在安装了hadoop的计算机上运行 `hadoop classpath`命令获得）。并且，提供必要的HDFS设置，如 [深度存储](../design/Deepstorage.md) 中所述。
-
-### 没有在Historical进程中看到Druid段
-
-您可以查看位于 `<Coordinator_IP>:<PORT>` 的Coordinator控制台, 确保您的段实际上已加载到 [Historical进程](../design/Historical.md)中。如果段不存在，请检查Coordinator日志中有关复制错误容量的消息。不下载段的一个原因是，Historical进程的 `maxSize` 太小，使它们无法下载更多数据。您可以使用（例如）更改它：
-
-```json
--Ddruid.segmentCache.locations=[{"path":"/tmp/druid/storageLocation","maxSize":"500000000000"}]
--Ddruid.server.maxSize=500000000000
-```
-
-### 查询返回来了空结果
-
-您可以对为数据源创建的dimension和metric使用段 [元数据查询](../querying/segmentMetadata.md)。确保您在查询中使用的聚合器的名称与这些metric之一匹配，还要确保指定的查询间隔与存在数据的有效时间范围匹配。
-
-### schema变化时如何在Druid中重新索引现有数据
-
-您可以将 [DruidInputSource](native.md#Druid输入源) 与 [并行任务](native.md#并行任务) 一起使用，以使用新schema摄取现有的druid段，并更改该段的name、dimensions、metrics、rollup等。有关详细信息，请参阅 [DruidInputSource](native.md#Druid输入源)。或者，如果使用基于hadoop的摄取，那么可以使用"dataSource"输入规范来重新编制索引。
-
-有关详细信息，请参阅 [数据管理](data-management.md) 页的 [更新现有数据](data-management.md#更新现有的数据) 部分。
-
-### 如果更改Druid中现有数据的段粒度
-
-在很多情况下，您可能希望降低旧数据的粒度。例如，任何超过1个月的数据都只有小时级别的粒度，而较新的数据只有分钟级别的粒度。此场景与重新索引相同。
-
-为此，使用 [DruidInputSource](native.md#Druid输入源) 并运行一个 [并行任务](native.md#并行任务)。[DruidInputSource](native.md#Druid输入源) 将允许你从Druid中获取现有的段并将它们聚合并反馈给Druid。它还允许您在反馈数据时过滤这些段中的数据，这意味着，如果有要删除的行，可以在重新摄取期间将它们过滤掉。通常，上面的操作将作为一个批处理作业运行，即每天输入一大块数据并对其进行聚合。或者，如果使用基于hadoop的摄取，那么可以使用"dataSource"输入规范来重新编制索引。
-
-有关详细信息，请参阅 [数据管理](data-management.md) 页的 [更新现有数据](data-management.md#更新现有的数据) 部分。
-
-### 实时摄取似乎被卡住了
-
-有几种方法可以做到这一点。如果中间持久化消耗太长时间或如果移交消耗太长事件，Druid将限制摄入，以防止内存不足的问题。如果您的流程日志表明某些列的生成时间非常长（例如，如果您的段粒度是每小时一次，但是创建一个列需要30分钟），那么您应该重新评估您的配置或扩展您的实时接收
-
-### 更多信息
-
-对于第一次使用Druid的用户来说，将数据输入Druid是非常困难的。请不要犹豫，在我们的IRC频道或在我们的 [google群组](https://groups.google.com/forum/#!forum/druid-user) 页面上提问。
+出现这种情况的原因有几种。如果中间持久化耗时过长，或者交接耗时过长，Druid 会对摄取进行限流，以防止出现内存不足的问题。如果进程日志显示某些列的构建耗时很长（例如，段粒度为小时，但创建单个列就需要 30 分钟），则应重新评估配置，或者扩容实时摄取。

@@ -1,6 +1,6 @@
 ---
-id: time-min-max
 title: "Timestamp Min/Max aggregators"
+untranslated: true
 ---
 
 <!--
@@ -22,8 +22,9 @@ title: "Timestamp Min/Max aggregators"
   ~ under the License.
   -->
 
+# Timestamp Min/Max aggregators
 
-To use this Apache Druid extension, make sure to [include](../../development/extensions.md#loading-extensions) `druid-time-min-max`.
+To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `druid-time-min-max` in the extensions load list.
 
 These aggregators enable more precise calculation of min and max time of given events than `__time` column whose granularity is sparse, the same as query granularity.
 To use this feature, a "timeMin" or "timeMax" aggregator must be included at indexing time.

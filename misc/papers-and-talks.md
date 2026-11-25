@@ -1,6 +1,6 @@
 ---
-id: papers-and-talks
 title: "Papers"
+untranslated: true
 ---
 
 <!--
@@ -22,15 +22,15 @@ title: "Papers"
   ~ under the License.
   -->
 
-## 相关文献
+# Papers
 
-* [Druid： 一个实时的分析数据存储](https://www.ossez.com/t/druid/13572) -
-  讨论有关 Druid 的体系结构。
+## Papers
 
-* [RADStack：针对交互式分析（Interactive Analytics）的开源 Lambda 体系结构](https://www.ossez.com/t/interactive-analytics-lambda/13573) - 
-  讨论了 Druid 是如何能够支持实时和批量的工作流。
+* [Druid: A Real-time Analytical Data Store](http://static.druid.io/docs/druid.pdf) - Discusses the Druid architecture in detail.
 
-## 演示文稿
+* [The RADStack: Open Source Lambda Architecture for Interactive Analytics](http://static.druid.io/docs/radstack.pdf) - Discusses how Druid supports real-time and batch workflows.
+
+## Presentations
 
 * [Introduction to Druid](https://www.youtube.com/watch?v=hgmxVPx4vVw) - Discusses the motivations behind Druid and the architecture of the system.
 
@@ -38,8 +38,8 @@ title: "Papers"
 
 * [Not Exactly! Fast Queries via Approximation Algorithms](https://www.youtube.com/watch?v=Hpd3f_MLdXo) - Discusses how approximate algorithms work in Druid.
 
-* [Real-time Analytics with Open Source Technologies](https://www.youtube.com/watch?v=kJMYVpnW_AQ) - Discusses Lambda architectures with Druid.
+* [Real-time Analytics with Open Source Technologies](https://www.youtube.com/watch?v=3Qb_2GGRz24) - Discusses Lambda architectures with Druid.
 
-* [Stories from the Trenches - The Challenges of Building an Analytics Stack](https://www.youtube.com/watch?v=Sz4w75xRrYM) - Discusses features that were added to scale Druid.
+* [Stories from the Trenches - The Challenges of Building an Analytics Stack](https://www.youtube.com/watch?v=yuSLeIzG98w&t=55s) - Discusses features that were added to scale Druid.
 
 * [Building Interactive Applications at Scale](https://www.youtube.com/watch?v=bZ3LqG3iHbM) - Discusses building applications on top of Druid.

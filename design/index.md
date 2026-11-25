@@ -1,93 +1,105 @@
-# Druid 介绍
-本页面对 Druid 的基本情况进行了一些介绍和简要说明。
+---
+title: "Apache Druid 简介"
+---
 
-## 什么是 Druid
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one
+  ~ or more contributor license agreements.  See the NOTICE file
+  ~ distributed with this work for additional information
+  ~ regarding copyright ownership.  The ASF licenses this file
+  ~ to you under the Apache License, Version 2.0 (the
+  ~ "License"); you may not use this file except in compliance
+  ~ with the License.  You may obtain a copy of the License at
+  ~
+  ~   http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing,
+  ~ software distributed under the License is distributed on an
+  ~ "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  ~ KIND, either express or implied.  See the License for the
+  ~ specific language governing permissions and limitations
+  ~ under the License.
+  -->
 
-Apache Druid 是一个实时分析型数据库，旨在对大型数据集进行快速查询和分析（"[OLAP](https://en.wikipedia.org/wiki/Online_analytical_processing)" 查询)。
+# Apache Druid 简介
 
-Druid 最常被当做数据库，用以支持实时摄取、高查询性能和高稳定运行的应用场景。
-例如，Druid 通常被用来作为图形分析工具的数据源来提供数据，或当有需要高聚和高并发的后端 API。
-同时 Druid 也非常适合针对面向事件类型的数据。
+Apache&circledR; Druid 是一个实时分析数据库，专为在大型数据集上进行快速的切片和切块分析（"[OLAP](http://en.wikipedia.org/wiki/Online_analytical_processing)" 查询）而设计。Druid 最常用于对实时摄取、快速查询性能和高可用性有较高要求的场景。
 
-通常可以使用 Druid 作为数据源的系统包括有：
-- 点击流量分析（Web 或者移动分析）
-- 网络监测分析（网络性能监控）
-- 服务器存储指标
-- 供应链分析（生产数据指标）
-- 应用性能指标
-- 数字广告分析
-- 商业整合 / OLAP
+Druid 通常用作分析类应用程序图形界面的数据库后端，或者用于需要快速聚合的高并发 API。Druid 最适合处理面向事件的数据。
 
-Druid 的核心架构集合了数据仓库（data warehouses），时序数据库（timeseries databases），日志分析系统（logsearch systems）的概念。
+Druid 的常见应用领域包括：
 
-如果你对上面的各种数据类型，数据库不是非常了解的话，那么我们建议你进行一些搜索来了解相关的一些定义和提供的功能。
+|使用场景|说明|
+|-----------------|-------------------|
+|点击流分析|分析用户在网站和移动应用中的行为，了解导航模式、热门内容和用户参与度|
+|网络遥测分析|监控和分析网络流量与性能指标，以优化网络效率、发现瓶颈并保证服务质量|
+|服务器指标存储|收集并存储 CPU 使用率、内存使用率、磁盘 I/O 和网络活动等性能指标，以监控服务器健康状况并优化资源分配|
+|供应链分析|利用供应链各个环节的数据来优化库存管理、简化物流、预测需求，并提升整体运营效率|
+|应用性能指标|监控和分析软件应用的性能，以找出可改进之处、排查问题并确保最佳用户体验|
+|数字营销/广告分析|跟踪和分析数字营销活动及广告投放在社交媒体、搜索引擎和展示广告等各种渠道上的效果|
+|商业智能（BI）/OLAP（联机分析处理）|使用数据分析工具和技术从大型数据集中获取洞察、生成报表，并做出数据驱动的决策，以改进业务运营和战略|
+|客户分析|分析客户数据以了解偏好、行为和购买模式，从而支持个性化营销策略、改善客户服务并提升客户留存|
+|IoT（物联网）分析|处理和分析 IoT 设备产生的数据，以洞察设备性能、用户行为和环境状况，推动自动化、优化和预测性维护|
+|金融分析|  评估金融数据，以衡量财务表现、管理风险、检测欺诈并做出明智的投资决策|
+|医疗健康分析|分析医疗健康数据，以改善患者治疗效果、优化医疗服务、降低成本，并发现疾病和治疗方面的趋势与规律|
+|社交媒体分析|监控和分析点赞、分享、评论和提及等社交媒体活动，以了解受众情绪、跟踪品牌认知并识别意见领袖|
 
-Druid 的一些关键特性包括有：
-1. **列示存储格式（Columnar storage format）** Druid 使用列式存储，这意味着在一个特定的数据查询中它只需要查询特定的列。
-   这样的设计极大的提高了部分列查询场景性能。另外，每一列数据都针对特定数据类型做了优化存储，从而能够支持快速扫描和聚合。
+如果你正在为 Druid 尝试新的使用场景，或者对 Druid 的能力和功能有疑问，欢迎加入 [Apache Druid Slack](http://apachedruidworkspace.slack.com/) 频道。在那里，你可以与 Druid 专家交流、提出问题并实时获得帮助。
 
-2. **可扩展的分布式系统(Scalable distributed system)** Druid通常部署在数十到数百台服务器的集群中，
-   并且可以提供每秒数百万级的数据导入，并且保存有万亿级的数据，同时提供 100ms 到 几秒钟之间的查询延迟。
-   
-3. **高性能并发处理（Massively parallel processing）** Druid 可以在整个集群中并行处理查询。
+## Druid 的主要特性 {#key-features-of-druid}
 
-4. **实时或者批量数据处理（Realtime or batch ingestion）** Druid 可以实时（已经被导入和摄取的数据可立即用于查询）导入摄取数据库或批量导入摄取数据。 
-   
-5. **自我修复、自我平衡、易于操作（Self-healing, self-balancing, easy to operate）** 为集群运维操作人员，要伸缩集群只需添加或删除服务，集群就会在后台自动重新平衡自身，而不会造成任何停机。
-   如果任何一台 Druid 服务器发生故障，系统将自动绕过损坏的节点而保持无间断运行。
-   Druid 被设计为 7*24 运行，无需设计任何原因的计划内停机（例如需要更改配置或者进行软件更新）。
-   
-6. **原生结合云的容错架构，不丢失数据（Cloud-native, fault-tolerant architecture that won't lose data）** 一旦 Druid 获得了数据，那么获得的数据将会安全的保存在 [深度存储](architecture.md#deep-storage) (通常是云存储，HDFS 或共享文件系统)中。
-   即使单个个 Druid 服务发生故障，你的数据也可以从深度存储中进行恢复。对于仅影响少数 Druid 服务的有限故障，保存的副本可确保在系统恢复期间仍然可以进行查询。
-   
-7. **针对快速过滤的索引（Indexes for quick filtering）** Druid 使用 [Roaring](https://roaringbitmap.org/) 或
-[CONCISE](https://arxiv.org/pdf/1004.0403) 来压缩 bitmap indexes 后来创建索引，以支持快速过滤和跨多列搜索。
-   
-8. **基于时间的分区（Time-based partitioning）** Druid 首先按时间对数据进行分区，同时也可以根据其他字段进行分区。
-   这意味着基于时间的查询将仅访问与查询时间范围匹配的分区，这将大大提高基于时间的数据处理性能。
-   
-9. **近似算法(Approximate algorithms)** Druid应用了近似 `count-distinct`，近似排序以及近似直方图和分位数计算的算法。
-   这些算法占用有限的内存使用量，通常比精确计算要快得多。对于精度要求比速度更重要的场景，Druid 还提供了exact count-distinct 和 exact ranking。
-   
-10. **在数据摄取的时候自动进行汇总(Automatic summarization at ingest time)** Druid 支持在数据摄取阶段可选地进行数据汇总，这种汇总会部分预先聚合您的数据，并可以节省大量成本并提高性能。
+Druid 的核心架构融合了数据仓库、时序数据库和日志搜索系统的设计思想。Druid 的一些
+主要特性如下：
 
+1. **列式存储格式。** Druid 使用面向列的存储方式，这意味着它只加载某个查询所需的
+那些列。对于只检索少数几列的查询，这能大幅提升速度。此外，为了支持快速扫描和聚合，Druid 会根据每一列的数据类型对其存储进行优化。
+2. **可扩展的分布式系统。** 典型的 Druid 部署由几十台到几百台服务器组成集群。Druid 能以每秒数百万条记录的速率摄取数据，同时保存数万亿条记录，并将查询延迟保持在亚秒级到几秒之间。
+3. **大规模并行处理。** Druid 可以在整个集群中并行处理每个查询。
+4. **实时或批量摄取。** Druid 既可以实时摄取数据，也可以批量摄取数据。摄取的数据可以立即用于
+查询。
+5. **自愈、自平衡、易于运维。** 作为运维人员，你可以通过添加服务器来横向扩容，或者
+移除服务器来缩容。Druid 集群会在后台自动重新平衡，不会造成任何停机。如果某台
+Druid 服务器发生故障，系统会自动绕过故障节点路由数据，直到该服务器被替换。Druid
+的设计目标是持续运行，不会因为任何原因而需要计划内停机，修改配置和升级软件时
+也是如此。
+6. **不会丢失数据的云原生容错架构。** 摄取完成后，Druid 会将数据的副本安全地存储在[深度存储](architecture.md#deep-storage)中。深度存储通常是云存储、HDFS 或共享文件系统。即使在所有 Druid 服务器都发生故障这种极少见的情况下，你也可以从深度存储中恢复数据。对于只影响少数 Druid 服务器的局部故障，副本机制可以确保系统恢复期间仍然能够查询。
+7. **用于快速过滤的索引。** Druid 使用 [Roaring](https://roaringbitmap.org/) 或
+[CONCISE](https://arxiv.org/pdf/1004.0403) 压缩位图索引来建立索引，从而支持跨多列的快速过滤和搜索。
+8. **基于时间的分区。** Druid 首先按时间对数据进行分区，你还可以根据其他字段进行额外的分区。
+基于时间的查询只会访问与查询时间范围匹配的分区，从而显著提升性能。
+9. **近似算法。** Druid 提供了近似去重计数、近似排名，以及近似直方图和分位数
+计算等算法。这些算法的内存使用量有上限，而且通常比精确计算
+快得多。对于准确性比速度更重要的场景，Druid 也
+提供精确去重计数和精确排名。
+10. **摄取时自动汇总。** Druid 可选地支持在摄取时对数据进行汇总。这种
+汇总会对数据进行部分预聚合，有可能大幅节省成本并提升性能。
 
-## 我应该在什么时候使用 Druid
+## 何时使用 Druid {#when-to-use-druid}
 
-许多公司都已经将 Druid 应用于多种不同的应用场景。请访问 [使用 Apache Druid 的公司](https://druid.apache.org/druid-powered) 页面来了解都有哪些公司使用了 Druid。
+许多不同规模的公司都在各种不同的场景中使用 Druid。更多信息请参阅
+[Powered by Apache Druid](https://druid.apache.org/druid-powered)。
 
-如果您的使用场景符合下面的一些特性，那么Druid 将会是一个非常不错的选择：
+如果你的使用场景符合以下几点，Druid 可能是一个不错的选择：
 
-- 数据的插入频率非常高，但是更新频率非常低。
-- 大部分的查询为聚合查询（aggregation）和报表查询（reporting queries），例如我们常使用的 "group by" 查询。同时还有一些检索和扫描查询。
-- 查询的延迟被限制在 100ms 到 几秒钟之间。
-- 你的数据具有时间组件（属性）。针对时间相关的属性，Druid 进行特殊的设计和优化。
-- 你可能具有多个数据表，但是查询通常只针对一个大型的分布数据表，但是，查询又可能需要查询多个较小的 `lookup` 表。
-- 如果你的数据中具有高基数（high cardinality）数据字段，例如 URLs、用户 IDs，但是你需要对这些字段进行快速计数和排序。
-- 你需要从 Kafka，HDFS，文本文件，或者对象存储（例如，AWS S3）中载入数据。
+- 插入频率非常高，但更新不太常见。
+- 大多数查询是聚合查询和报表查询，例如 "group by" 查询。你也可能会有搜索和
+扫描类查询。
+- 你期望的查询延迟在 100 毫秒到几秒之间。
+- 你的数据包含时间维度。Druid 专门针对时间做了许多优化和设计取舍。
+- 你可能有多张表，但每个查询只访问一张大型分布式表。查询也可能会访问
+多张较小的 "lookup" 表。
+- 你的数据列基数很高（例如 URL、用户 ID），并且需要对它们进行快速计数和排名。
+- 你希望从 Kafka、HDFS、平面文件或 Amazon S3 等对象存储中加载数据。
 
+以下情况你可能*不*适合使用 Druid：
 
-如果你的使用场景是下面的一些情况的话，Druid **不是**一个较好的选择：
+- 你需要通过主键对*已有*记录进行低延迟更新。Druid 支持流式插入，但不支持流式更新。你可以通过
+后台批处理作业来执行更新。
+- 你在构建一个离线报表系统，查询延迟并不是很重要。
+- 你需要执行"大型"连接（join），即将一张大型事实表与另一张大型事实表进行连接，并且可以接受这些查询
+需要很长时间才能完成。
 
-- 针对一个已经存在的记录，使用主键（primary key）进行低延迟的更新操作。Druid 支持流式插入（streaming inserts）数据，但是并不很好的支持流式更新（streaming updates）数据。
-  Druid 的更新操作是通过后台批处理完成的。
-- 你的系统类似的是一个离线的报表系统，查询的延迟不是系统设计的重要考虑。
-- 使用场景中需要对表（Fact Table）进行连接查询，并且针对这个查询你可以介绍比较高的延迟来等待查询的完成。
-
-
-### 高基数
-在 SQL 中，基数（cardinality）的定义为一个数据列中独一无二数据的数量。
-
-高基数（High-Cardinality）的定义为在一个数据列中的数据基本上不重复，或者说重复率非常低。
-
-例如我们常见的识别号，邮件地址，用户名等都可以被认为是高基数数据。
-例如我们常定义的 USERS 数据表中的 USER_ID 字段，这个字段中的数据通常被定义为 1 到 n。每一次一个新的用户被作为记录插入到 USERS 表中，一个新的记录将会被创建，
-字段 USER_ID 将会使用一个新的数据来标识这个被插入的数据。因为 USER_ID 中插入的数据是独一无二的，因此这个字段的数据技术就可以被考虑认为是 高基数（High-Cardinality） 数据。
-
-
-### Fact Table
-与 Fact Table 对应的表是 Dimension Table。
-
-这 2 个表是数据仓库的两个概念，为数据仓库的两种类型表。 从保存数据的角度来说，本质上没区别，都是表。
-区别主要在数据和用途上，Fact Table 用来存 fact 数据，就是一些可以计量的数据和可加性数据，数据数量，金额等。
-Dimension Table 用来存描述性的数据，比如说用来描述 Fact 表中的数据，如区域，销售代表，产品等。
+## 了解更多 {#learn-more}
+- 试用 Druid [快速入门](../tutorials/index.md)。
+- 在[设计](../design/architecture.md)中进一步了解 Druid 的组件。
+- 在 [Druid 发行版本](https://github.com/apache/druid/releases)中了解新功能和改进。

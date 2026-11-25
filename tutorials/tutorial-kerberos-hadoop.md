@@ -1,7 +1,6 @@
 ---
-id: tutorial-kerberos-hadoop
-title: "Configuring Apache Druid to use Kerberized Apache Hadoop as deep storage"
-sidebar_label: "Kerberized HDFS deep storage"
+title: "配置 Apache Druid 使用启用 Kerberos 的 Apache Hadoop 作为深度存储"
+sidebar_label: "启用 Kerberos 的 HDFS 深度存储"
 ---
 
 <!--
@@ -23,38 +22,39 @@ sidebar_label: "Kerberized HDFS deep storage"
   ~ under the License.
   -->
 
+# 配置 Apache Druid 使用启用 Kerberos 的 Apache Hadoop 作为深度存储
 
-## Hadoop Setup
+## 准备工作 {#setup}
 
-Following are the configurations files required to be copied over to Druid conf folders:
+需要将以下配置文件复制到 Druid 的 conf 文件夹中：
 
-1. For HDFS as a deep storage, hdfs-site.xml, core-site.xml
-2. For ingestion, mapred-site.xml, yarn-site.xml
+1. hdfs-site.xml
+2. core-site.xml
 
-### HDFS Folders and permissions
+### HDFS 文件夹和权限 {#hdfs-folders-and-permissions}
 
-1. Choose any folder name for the druid deep storage, for example 'druid'
-2. Create the folder in hdfs under the required parent folder. For example,
+1. 为 Druid 深度存储任意选择一个文件夹名称，例如 'druid'
+2. 在 HDFS 中所需的父文件夹下创建该文件夹。例如：
 `hdfs dfs -mkdir /druid`
-OR
+或
 `hdfs dfs -mkdir /apps/druid`
 
-3. Give druid processes appropriate permissions for the druid processes to access this folder. This would ensure that druid is able to create necessary folders like data and indexing_log in HDFS.
-For example, if druid processes run as user 'root', then
+3. 为 Druid 进程授予访问该文件夹的相应权限。这样可以确保 Druid 能够在 HDFS 中创建 data 和 indexing_log 等必要的文件夹。
+例如，如果 Druid 进程以用户 'root' 身份运行，则执行
 
     `hdfs dfs -chown root:root /apps/druid`
 
-    OR
+    或
 
     `hdfs dfs -chmod 777 /apps/druid`
 
-Druid creates necessary sub-folders to store data and index under this newly created folder.
+Druid 会在这个新建的文件夹下创建存储数据和索引所需的子文件夹。
 
-## Druid Setup
+## Druid 设置 {#druid-setup}
 
-Edit common.runtime.properties at conf/druid/_common/common.runtime.properties to include the HDFS properties. Folders used for the location are same as the ones used for example above.
+编辑 conf/druid/_common/common.runtime.properties 中的 common.runtime.properties，加入 HDFS 相关属性。存储位置所用的文件夹与上面示例中使用的相同。
 
-### common.runtime.properties
+### common.runtime.properties {#common-runtime-properties}
 
 ```properties
 # Deep storage
@@ -65,20 +65,11 @@ druid.storage.storageDirectory=/druid/segments
 # OR
 # druid.storage.storageDirectory=/apps/druid/segments
 
-#
-# Indexing service logs
-#
-
-# For HDFS:
-druid.indexer.logs.type=hdfs
-druid.indexer.logs.directory=/druid/indexing-logs
-# OR
-# druid.storage.storageDirectory=/apps/druid/indexing-logs
 ```
 
-Note: Comment out Local storage and S3 Storage parameters in the file
+注意：请在该文件中注释掉本地存储和 S3 存储的参数。
 
-Also include hdfs-storage core extension to `conf/druid/_common/common.runtime.properties`
+另外，还需要在 `conf/druid/_common/common.runtime.properties` 中加入 hdfs-storage 核心扩展：
 
 ```properties
 #
@@ -86,38 +77,27 @@ Also include hdfs-storage core extension to `conf/druid/_common/common.runtime.p
 #
 
 druid.extensions.directory=dist/druid/extensions
-druid.extensions.hadoopDependenciesDir=dist/druid/hadoop-dependencies
 druid.extensions.loadList=["mysql-metadata-storage", "druid-hdfs-storage", "druid-kerberos"]
 ```
 
-### Hadoop Jars
+### Kerberos 设置 {#kerberos-setup}
 
-Ensure that Druid has necessary jars to support the Hadoop version.
+创建一个能够访问 Druid 数据的 headless keytab。
 
-Find the hadoop version using command, `hadoop version`
-
-In case there is other software used with hadoop, like `WanDisco`, ensure that
-1. the necessary libraries are available
-2. add the requisite extensions to `druid.extensions.loadlist` in `conf/druid/_common/common.runtime.properties`
-
-### Kerberos setup
-
-Create a headless keytab which would have access to the druid data and index.
-
-Edit conf/druid/_common/common.runtime.properties and add the following properties:
+编辑 conf/druid/_common/common.runtime.properties，添加以下属性：
 
 ```properties
 druid.hadoop.security.kerberos.principal
 druid.hadoop.security.kerberos.keytab
 ```
 
-For example
+例如：
 
 ```properties
 druid.hadoop.security.kerberos.principal=hdfs-test@EXAMPLE.IO
 druid.hadoop.security.kerberos.keytab=/etc/security/keytabs/hdfs.headless.keytab
 ```
 
-### Restart Druid Services
+### 重启 Druid 服务 {#restart-druid-services}
 
-With the above changes, restart Druid. This would ensure that Druid works with Kerberized Hadoop
+完成上述修改后，重启 Druid。这样可以确保 Druid 能够与启用 Kerberos 的 Hadoop 协同工作。

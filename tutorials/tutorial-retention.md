@@ -1,105 +1,117 @@
-# 数据保留规则
-本教程对如何在数据源上配置数据保留规则进行了说明，数据保留规则主要定义为数据的保留（retained）或者卸载（dropped）的时间。
+---
+title: "配置数据保留"
+sidebar_label: "配置数据保留"
+---
 
-::: warning
-请注意，dropped 我们使用了中文 `卸载` 来进行翻译。但是 Druid 对卸载的数据是会从段里面删除掉的，如果你还需要这些数据的话，你需要将数据重新导入。
-:::
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one
+  ~ or more contributor license agreements.  See the NOTICE file
+  ~ distributed with this work for additional information
+  ~ regarding copyright ownership.  The ASF licenses this file
+  ~ to you under the Apache License, Version 2.0 (the
+  ~ "License"); you may not use this file except in compliance
+  ~ with the License.  You may obtain a copy of the License at
+  ~
+  ~   http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing,
+  ~ software distributed under the License is distributed on an
+  ~ "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  ~ KIND, either express or implied.  See the License for the
+  ~ specific language governing permissions and limitations
+  ~ under the License.
+  -->
 
-假设你已经完成了 [快速开始](../tutorials/index.md) 页面中的内容或者下面页面中有关的内容，并且你的 Druid 实例已经在你的本地的计算机上运行了。
+# 配置数据保留
 
-同时，如果你已经完成了下面内容的阅读的话将会更好的帮助你理解 Roll-up 的相关内容。
+本教程演示如何在数据源上配置保留规则，以设定哪些时间间隔内的数据会被保留、哪些会被删除。
 
-* [教程：载入一个文件](../tutorials/tutorial-batch.md)
-* [教程：查询数据](../tutorials/tutorial-query.md)
+本教程假设你已经按照[单机快速入门](index.md)下载了 Apache&circledR; Druid，
+并已在本地机器上运行。
 
+如果你已经完成了[加载文件](../tutorials/tutorial-batch.md)和[查询数据](../tutorials/tutorial-query.md)教程，会更有帮助。
 
-## 载入示例数据
+## 加载示例数据 {#load-the-example-data}
 
-在本教程中，我们将使用W Wikipedia 编辑的示例数据，其中包含一个摄取任务规范，它将为输入数据每个小时创建一个单独的段。
+本教程使用 Wikipedia 编辑示例数据，并使用一个摄取任务规范，为输入数据中的每个小时创建一个单独的段。
 
-数据摄取导入规范位于 `quickstart/tutorial/retention-index.json` 文件中。让我们提交这个规范，将创建一个名称为 `retention-tutorial` 的数据源。
+摄取规范位于 `quickstart/tutorial/retention-index.json`。我们调用 Druid Overlord 提交该规范，它会创建一个名为 `retention-tutorial` 的数据源：
 
 ```bash
-bin/post-index-task --file quickstart/tutorial/retention-index.json --url http://localhost:8081
+curl -X POST http://localhost:8081/druid/indexer/v1/task \
+  -H "Content-Type: application/json" \
+  -d @quickstart/tutorial/retention-index.json
 ```
 
-摄取完成后，在浏览器中访问 http://localhost:8888/unified-console.html#datasources](http://localhost:8888/unified-console.html#datasources) 
-然后访问 Druid 的控制台数据源视图。
+摄取完成后，在浏览器中打开 [http://localhost:8888/unified-console.html#datasources](http://localhost:8888/unified-console.html#datasources)，进入 Web 控制台的数据源视图。
 
-此视图显示可用的数据源以及每个数据源定义的数据保留规则摘要。
+该视图显示了可用的数据源，以及每个数据源保留规则的概要：
 
+![概要](../assets/tutorial-retention-01.png "Summary")
 
-![Summary](../assets/tutorial-retention-01.png "Summary")
+目前 `retention-tutorial` 数据源还没有设置任何规则。注意集群有默认规则：永久加载（load forever），在 `_default_tier` 中保留 2 个副本。
 
-当前，针对 `retention-tutorial` 数据源还没有设置数据保留规则。
+这意味着无论时间戳是什么，所有数据都会被加载，并且每个段都会被复制到默认 tier 中的两个 Historical 进程上。
 
-需要注意的是，针对集群部署方式会配置一个默认的数据保留规则：永久载入 2 个副本并且替换进 `_default_tier`（load forever with 2 replicas in `_default_tier`）。ith 2 replicas in `_default_tier`.
+在本教程中，我们暂时忽略分层（tiering）和冗余的概念。
 
-这意味着无论时间戳如何，所有数据都将加载，并且每个段将复制到两个 Historical 进程的默认层（default tier）中。
+点击 “Fully Available” 旁边的 “24 Segments” 链接，查看 `retention-tutorial` 数据源的段。
 
-在本教程中，我们将暂时忽略分层（tiering）和冗余（redundancy）的概念。
+段视图（[http://localhost:8888/unified-console.html#segments](http://localhost:8888/unified-console.html#segments)）展示了某个数据源包含哪些段。页面显示共有 24 个段，每个段包含 2015-09-12 某一个小时的数据：
 
-通过单击 `retention-tutorial` 数据源 "Fully Available" 链接边上的 "24 Segments" 来查看段（segments）信息。
+![原始段](../assets/tutorial-retention-02.png "Original segments")
 
-段视图 ([http://localhost:8888/unified-console.html#segments](http://localhost:8888/unified-console.html#segments)) p
+## 设置保留规则 {#set-retention-rules}
 
-[Segment视图](http://localhost:8888/unified-console.html#segments) 提供了一个数据源的段（segment）信息。
-本页显示了有 24 个段，每个段包括有 2015-09-12 每一个小时的数据。
+假设我们想删除 2015-09-12 前 12 个小时的数据，保留 2015-09-12 后 12 个小时的数据。
 
-![Original segments](../assets/tutorial-retention-02.png "Original segments")
+进入[数据源视图](http://localhost:8888/unified-console.html#datasources)，点击 `retention-tutorial` 数据源 `Cluster default: loadForever` 旁边的蓝色铅笔图标。
 
-## 设置保留规则
+此时会弹出规则配置窗口：
 
-假设我们想卸载 2015年9月12日 前 12 小时的数据，保留 2015年9月12日后 12 小时的数据。
+![规则配置](../assets/tutorial-retention-03.png "Rule configuration")
 
-进入 [datasources view](http://localhost:8888/unified-console.html#datasources) 页面，然后单击 `Cluster default: loadForever` 
-边上的的蓝色铅笔，然后为数据源选择 `retention-tutorial` 。
+接下来点击两次 `+ New rule` 按钮。
 
-一个针对当前数据源的数据保留策略窗口将会显示出来：
+在上方的规则框中，选择 `Load` 和 `by interval`，然后在 `by interval` 旁边的输入框中填入 `2015-09-12T12:00:00.000Z/2015-09-13T00:00:00.000Z`。`_default_tier` 中的副本数可以保持为 2。
 
-![Rule configuration](../assets/tutorial-retention-03.png "Rule configuration")
+在下方的规则框中，选择 `Drop` 和 `forever`。
 
-单击 `+ New rule` 按钮 2 次。
+规则应如下所示：
 
-在上层的输入框中输入 `Load` 然后选择 `by interval`，然后输入 在 `by interval` 边上的对话框中输入 `2015-09-12T12:00:00.000Z/2015-09-13T00:00:00.000Z`。
-副本（Replicas）在 `_default_tier` 中可以设置为默认为 2。
+![设置规则](../assets/tutorial-retention-04.png "Set rules")
 
-然后在下侧的对话框中选择 `Drop` 和 `forever`。
+然后点击 `Next`。为了记录变更日志，规则配置流程会要求填写用户名和注释，两者都可以填 `tutorial`。
 
-设置的规则应该看起来和下面这样是一样的：
+最后点击 `Save`。你可以在数据源视图中看到新规则：
 
-![Set rules](../assets/tutorial-retention-04.png "Set rules")
+![新规则](../assets/tutorial-retention-05.png "New rules")
 
-单击 `Next`。 规则配置进程将要求提供用户名和注释，以及修改的日志以便于记录。你可以同时输入字符 `tutorial`，当然你也可以用自己的字符。
+等待几分钟让集群应用规则变更，然后进入 Web 控制台的[段视图](http://localhost:8888/unified-console.html#segments)。
+2015-09-12 前 12 个小时的段已经消失了：
 
-单击 `Save`, 随后你就可以在 datasources 视图中看到设置的新的规则了。
+![新的段](../assets/tutorial-retention-06.png "New segments")
 
-![New rules](../assets/tutorial-retention-05.png "New rules")
+最终得到的保留规则链如下：
 
-给集群几分钟时间来应用修改的保留规则。然后在 Druid 控制台中进入 [segments view](http://localhost:8888/unified-console.html#segments)。
-这时候你应该发现 2015-09-12 前 12 小时的段已经消失了。
-
-![New segments](../assets/tutorial-retention-06.png "New segments")
-
-针对上面的修改，新生成的保留规则链如下：
-
-1. loadByInterval 2015-09-12T12/2015-09-13 (12 hours)
+1. loadByInterval 2015-09-12T12/2015-09-13（12 小时）
 
 2. dropForever
 
-3. loadForever (default rule)
+3. loadForever（默认规则）
 
-规则链是自上而下计算的，默认规则链始终添加在规则链的最底部。
+规则链按从上到下的顺序求值，默认规则链总是添加在最底部。
 
-根据我们刚才教程使用的规则创建的内容，链在指定的12小时间隔内加载数据。
+我们刚刚创建的教程规则链会在数据处于指定的 12 小时间隔内时加载数据。
 
-如果数据不在 12 小时内的话，那么规则链将会随后对 `dropForever` 进行评估 —— 评估的结果就是卸载所有的数据。
+如果数据不在这 12 小时间隔内，规则链接下来会对 `dropForever` 求值，从而删除这些数据。
 
-`dropForever` 终止了规则链，并且覆盖了默认的 `loadForever` 规则，因此最后的 `loadForever` 在这个规则链中永远不会实现到。
+`dropForever` 会终止规则链，实际上覆盖了默认的 `loadForever` 规则，在这个规则链中永远不会执行到该默认规则。
 
-请注意，在本教程中，我们定义了一个特定间隔的加载规则。
+注意，在本教程中我们针对一个特定的间隔定义了加载规则。
 
-如果希望根据数据的生命周期来保留保留数据（例如，保留从过去到现在 3 个月以内的数据），那么你应该定义一个周期性加载规则（Period Load Rule）。
+如果你希望根据数据的新旧程度来保留数据（例如保留从 3 个月前到现在的数据），则应改为定义基于时间段（Period）的加载规则。
 
-## 延伸阅读
-* [载入规则（Load rules）](../operations/rule-configuration.md)
+## 延伸阅读 {#further-reading}
+
+* [加载规则](../operations/rule-configuration.md)

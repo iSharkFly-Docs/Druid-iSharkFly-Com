@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type DefaultTheme } from 'vitepress';
-import { sidebar } from './sidebar.mts';
+import { zhSidebar } from './sidebar.mts';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -65,13 +65,16 @@ const zhThemeText: DefaultTheme.Config = {
   },
 };
 
+// 中文页面与 en/ 一一对应（scripts/sync-zh.mjs），导航与英文保持相同结构
 const zhNav: DefaultTheme.NavItem[] = [
   { text: '首页', link: '/' },
   { text: '快速开始', link: '/tutorials/', activeMatch: '^/tutorials/' },
-  { text: '设计', link: '/design/', activeMatch: '^/(design|dependencies)/' },
-  { text: '载入', link: '/ingestion/', activeMatch: '^/ingestion/' },
+  { text: '设计', link: '/design/architecture', activeMatch: '^/design/' },
+  { text: '数据摄取', link: '/ingestion/', activeMatch: '^/(ingestion|data-management)/' },
   { text: '查询', link: '/querying/sql', activeMatch: '^/querying/' },
-  { text: '开发', link: '/development/', activeMatch: '^/development/' },
+  { text: 'API', link: '/api-reference/api-reference', activeMatch: '^/api-reference/' },
+  { text: '配置', link: '/configuration/', activeMatch: '^/configuration/' },
+  { text: '运维', link: '/operations/web-console', activeMatch: '^/operations/' },
   { text: '联系我们', link: '/CONTACT' },
 ];
 
@@ -126,7 +129,7 @@ export default defineConfig({
       themeConfig: {
         ...zhThemeText,
         nav: zhNav,
-        sidebar,
+        sidebar: zhSidebar(enSidebar, rootDir),
         lastUpdated: { text: '最后更新于' },
         footer: {
           message: '基于 Apache License 2.0 许可证发布。',

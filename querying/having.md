@@ -1,19 +1,47 @@
-<!-- toc -->
+---
+title: "Having filters (groupBy)"
+untranslated: true
+---
 
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one
+  ~ or more contributor license agreements.  See the NOTICE file
+  ~ distributed with this work for additional information
+  ~ regarding copyright ownership.  The ASF licenses this file
+  ~ to you under the Apache License, Version 2.0 (the
+  ~ "License"); you may not use this file except in compliance
+  ~ with the License.  You may obtain a copy of the License at
+  ~
+  ~   http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing,
+  ~ software distributed under the License is distributed on an
+  ~ "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  ~ KIND, either express or implied.  See the License for the
+  ~ specific language governing permissions and limitations
+  ~ under the License.
+  -->
 
-## Having过滤器(groupBy)
+# Having filters (groupBy)
 
-> [!WARNING]
-> Apache Druid支持两种查询语言： [Druid SQL](druidsql.md) 和 [原生查询](makeNativeQueries.md)。该文档描述了原生查询中的一种查询方式。 对于Druid SQL中使用的该种类型的信息，可以参考 [SQL文档](druidsql.md)。
+:::info
+ Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
+ This document describes the native
+ language. For information about functions available in SQL, refer to the
+ [SQL documentation](sql-scalar.md).
+:::
 
+A having clause is a JSON object identifying which rows from a groupBy query should be returned, by specifying conditions on aggregated values.
 
-having语法用来通过对聚合后的值指定特定条件来决定从GroupBy的结果中返回符合条件的行，基本等价于SQL语法中的**HAVING**
+It is essentially the equivalent of the HAVING clause in SQL.
 
-Apache Druid支持下列类型的having语法
+Apache&circledR; Druid supports the following types of having clauses.
 
-### 查询过滤器(Query Filters)
+### Query filters
 
-所有的[Druid查询过滤器](filters.md)都可以被用来使用在查询体的Having部分中。 一个查询过滤器的HavingSpec如下：
+Query filter HavingSpecs allow all [Druid query filters](filters.md) to be used in the Having part of the query.
+
+The grammar for a query filter HavingSpec is:
 
 ```json
 {
@@ -28,7 +56,8 @@ Apache Druid支持下列类型的having语法
 }
 ```
 
-例如，使用一个选择过滤器(selector filter)：
+For example, to use a selector filter:
+
 
 ```json
 {
@@ -47,13 +76,15 @@ Apache Druid支持下列类型的having语法
 }
 ```
 
-对结果行的时间戳进行使用Having语法的时候也可以生效，如同在 "__time" 字段上使用过滤器。
+You can use "filter" HavingSpecs to filter on the timestamp of result rows by applying a filter to the "\_\_time"
+column.
 
-### 数值过滤器(Numeric Filters)
+### Numeric filters
 
-最简单的having子句是数字过滤器。数字过滤器可以用作过滤器的更复杂布尔表达式的基过滤器。
+The simplest having clause is a numeric filter.
+Numeric filters can be used as the base filters for more complex boolean expressions of filters.
 
-下面是having子句数字筛选器的示例：
+Here's an example of a having-clause numeric filter:
 
 ```json
 {
@@ -69,9 +100,10 @@ Apache Druid支持下列类型的having语法
 }
 ```
 
-**等于(equalTo)**
+#### Equal To
 
-`equalTo`过滤器根据指定的聚合后的值进行匹配，返回等于值的行，语法如下：
+The equalTo filter will match rows with a specific aggregate value.
+The grammar for an `equalTo` filter is as follows:
 
 ```json
 {
@@ -87,11 +119,12 @@ Apache Druid支持下列类型的having语法
 }
 ```
 
-这种方式等价于 `HAVING <aggregate> > <value>`
+This is the equivalent of `HAVING <aggregate> = <value>`.
 
-**大于(Greater Than)**
+#### Greater Than
 
-`greaterThan`过滤器根据指定的聚合后的值进行匹配，返回大于值的行，语法如下：
+The greaterThan filter will match rows with aggregate values greater than the given value.
+The grammar for a `greaterThan` filter is as follows:
 
 ```json
 {
@@ -107,11 +140,12 @@ Apache Druid支持下列类型的having语法
 }
 ```
 
-这种方式等价于 `HAVING <aggregate> > <value>`
+This is the equivalent of `HAVING <aggregate> > <value>`.
 
-**小于(Less Than)**
+#### Less Than
 
-`lessThan`过滤器根据指定的聚合后的值进行匹配，返回大于值的行，语法如下：
+The lessThan filter will match rows with aggregate values less than the specified value.
+The grammar for a `greaterThan` filter is as follows:
 
 ```json
 {
@@ -127,13 +161,16 @@ Apache Druid支持下列类型的having语法
 }
 ```
 
-这种方式等价于 `HAVING <aggregate> < <value>`
+This is the equivalent of `HAVING <aggregate> < <value>`.
 
-### 维度选择过滤器(Dimension Selector Filter)
 
-**dimSelector**
 
-dimSelector过滤器根据维度值等于特定值来匹配行，语法如下：
+### Dimension Selector Filter
+
+#### dimSelector
+
+The dimSelector filter will match rows with dimension values equal to the specified value.
+The grammar for a `dimSelector` filter is as follows:
 
 ```json
 {
@@ -149,9 +186,12 @@ dimSelector过滤器根据维度值等于特定值来匹配行，语法如下：
 }
 ```
 
-### 逻辑表达式过滤器(Logical Expression Filters)
 
-**AND**
+### Logical expression filters
+
+#### AND
+
+The grammar for an AND filter is as follows:
 
 ```json
 {
@@ -177,7 +217,9 @@ dimSelector过滤器根据维度值等于特定值来匹配行，语法如下：
 }
 ```
 
-**OR**
+#### OR
+
+The grammar for an OR filter is as follows:
 
 ```json
 {
@@ -203,7 +245,9 @@ dimSelector过滤器根据维度值等于特定值来匹配行，语法如下：
 }
 ```
 
-**NOT**
+#### NOT
+
+The grammar for a NOT filter is as follows:
 
 ```json
 {

@@ -1,15 +1,41 @@
-<!-- toc -->
+---
+title: "DatasourceMetadata queries"
+sidebar_label: "DatasourceMetadata"
+untranslated: true
+---
 
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one
+  ~ or more contributor license agreements.  See the NOTICE file
+  ~ distributed with this work for additional information
+  ~ regarding copyright ownership.  The ASF licenses this file
+  ~ to you under the Apache License, Version 2.0 (the
+  ~ "License"); you may not use this file except in compliance
+  ~ with the License.  You may obtain a copy of the License at
+  ~
+  ~   http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing,
+  ~ software distributed under the License is distributed on an
+  ~ "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  ~ KIND, either express or implied.  See the License for the
+  ~ specific language governing permissions and limitations
+  ~ under the License.
+  -->
 
-## DatasourceMetaData查询
+# DatasourceMetadata queries
 
-> [!WARNING]
-> Apache Druid支持两种查询语言： [Druid SQL](druidsql.md) 和 [原生查询](makeNativeQueries.md)。该文档描述了仅仅在原生查询中的一种查询方式。
+:::info
+ Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
+ This document describes a query
+ type that is only available in the native language.
+:::
 
-数据源元信息查询返回一个数据源的元数据信息。这些查询返回如下信息：
-* 数据源的最新摄取事件的时间戳。这是不考虑Rollup的摄取事件。
+Data Source Metadata queries return metadata information for a dataSource.  These queries return information about:
 
-这些查询的语法为：
+* `maxIngestedEventTime`: The timestamp of the latest ingested event for the dataSource. For realtime datasources, this may be later than `MAX(__time)` if `queryGranularity` is being used. For non-realtime datasources, this is equivalent to `MAX(__time)`.
+
+The grammar for these queries is:
 
 ```json
 {
@@ -18,15 +44,15 @@
 }
 ```
 
-对于一个数据源元数据查询主要有以下几个主要部分：
+There are 2 main parts to a Data Source Metadata query:
 
-| 属性 | 描述 | 是否必须 |
-|-|-|-|
-| `queryType` | 该字符串始终为"dataSourceMetadata", Druid根据该字段来确定如何执行该查询 | 是 |
-| `dataSource` | 要查询的数据源， 类似于关系型数据库的表。 可以通过 [数据源](datasource.md) 来查看更多信息| 是 |
-| `context` | 详情参见 [Context](query-context.md) | 否 |
+|property|description|required?|
+|--------|-----------|---------|
+|queryType|This String should always be "dataSourceMetadata"; this is the first thing Apache&circledR; Druid looks at to figure out how to interpret the query|yes|
+|dataSource|A String or Object defining the data source to query, very similar to a table in a relational database. See [DataSource](../querying/datasource.md) for more information.|yes|
+|context|See [Query context reference](../querying/query-context-reference.md)|no|
 
-结果的格式为：
+The format of the result is:
 
 ```json
 [ {

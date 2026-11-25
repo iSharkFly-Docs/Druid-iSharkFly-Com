@@ -59,6 +59,8 @@ pipeline {
                 echo 'Build VitePress docs ...'
                 sh '''
                     set -eu
+                    # 刷新未翻译的中文页面、给译文标题补英文锚点（与 Angular-iSharkFly-Com 一致）
+                    node scripts/sync-zh.mjs
                     node ${DOCS_TOOLS}/vitepress/bin/vitepress.js build .
                 '''
             }

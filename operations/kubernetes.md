@@ -1,6 +1,6 @@
 ---
-id: kubernetes
 title: "kubernetes"
+untranslated: true
 ---
 
 <!--
@@ -22,13 +22,14 @@ title: "kubernetes"
   ~ under the License.
   -->
 
+# kubernetes
 
-Apache Druid distribution is also available as [Docker](https://www.docker.com/) image from [Docker Hub](https://hub.docker.com/r/apache/druid) . For example, you can obtain release 0.16.0-incubating using the command below.
+Apache&circledR; Druid distribution is also available as [Docker](https://www.docker.com/) image from [Docker Hub](https://hub.docker.com/r/apache/druid) . For example, you can obtain latest release using the command below.
 
 ```
-$docker pull apache/druid:0.16.0-incubating
+$ docker pull apache/druid
 ```
 
-[druid-operator](https://github.com/druid-io/druid-operator) can be used to manage a Druid cluster on [Kubernetes](https://kubernetes.io/) .
+[druid-operator](https://github.com/datainfrahq/druid-operator) can be used to manage a Druid cluster on [Kubernetes&circledR;](https://kubernetes.io/) .
 
 Druid clusters deployed on Kubernetes can function without Zookeeper using [druid–kubernetes-extensions](../development/extensions-core/kubernetes.md) .

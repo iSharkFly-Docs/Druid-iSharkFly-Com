@@ -1,313 +1,393 @@
-# 聚合
+---
+title: "Aggregations"
+untranslated: true
+---
 
-> Apache Druid 支持两种查询语言: [Druid SQL](sql.md) 和 [原生查询（native queries）](querying.md)。
-> 该文档描述了原生查询中的一种查询方式。
-> 有关更多 Druid 在 SQL 中使用 aggregators（聚合）查询的方式，请参考
-> [SQL 文档](sql.md#aggregation-functions)。
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one
+  ~ or more contributor license agreements.  See the NOTICE file
+  ~ distributed with this work for additional information
+  ~ regarding copyright ownership.  The ASF licenses this file
+  ~ to you under the Apache License, Version 2.0 (the
+  ~ "License"); you may not use this file except in compliance
+  ~ with the License.  You may obtain a copy of the License at
+  ~
+  ~   http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing,
+  ~ software distributed under the License is distributed on an
+  ~ "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  ~ KIND, either express or implied.  See the License for the
+  ~ specific language governing permissions and limitations
+  ~ under the License.
+  -->
 
-聚合可以在数据导入的时候（ingestion）作为数据导入规范的一部分来进行提供，作为在数据进入 Apache Druid 之前汇总数据的一种方式。聚合也可以在查询时指定为许多查询中的一部分。
+# Aggregations
 
-可用聚合包括：
+:::info
+Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
+This document describes the native
+language. For information about aggregators available in SQL, refer to the
+[SQL documentation](sql-aggregations.md).
+:::
+
+You can use aggregations:
+-  in the ingestion spec during ingestion to summarize data before it enters Apache&circledR; Druid.
+-  at query time to summarize result data.
+
+The following sections list the available aggregate functions. Unless otherwise noted, aggregations are available at both ingestion and query time.
+
+## Exact aggregations
 
 ### Count aggregator
 
 `count` computes the count of Druid rows that match the filters.
 
+| Property | Description | Required |
+| --- | --- | --- |
+| `type` | Must be "count". | Yes |
+| `name` | Output name of the aggregator | Yes |
+
+Example:
 ```json
-{ "type" : "count", "name" : <output_name> }
+{ "type" : "count", "name" : "count" }
 ```
 
-Please note the count aggregator counts the number of Druid rows, which does not always reflect the number of raw events ingested.
+The `count` aggregator counts the number of Druid rows, which does not always reflect the number of raw events ingested.
 This is because Druid can be configured to roll up data at ingestion time. To
-count the number of ingested rows of data, include a count aggregator at ingestion time, and a longSum aggregator at
+count the number of ingested rows of data, include a `count` aggregator at ingestion time and a `longSum` aggregator at
 query time.
 
 ### Sum aggregators
 
+| Property | Description | Required |
+| --- | --- | --- |
+| `type` | Must be "longSum", "doubleSum", or "floatSum". | Yes |
+| `name` | Output name for the summed value. | Yes |
+| `fieldName` | Name of the input column to sum over. | No. You must specify `fieldName` or `expression`. |
+| `expression` | You can specify an inline [expression](./math-expr.md) as an alternative to `fieldName`. | No. You must specify `fieldName` or `expression`. |
+
 #### `longSum` aggregator
 
-computes the sum of values as a 64-bit, signed integer
+Computes the sum of values as a 64-bit, signed integer.
 
+Example:
 ```json
-{ "type" : "longSum", "name" : <output_name>, "fieldName" : <metric_name> }
+{ "type" : "longSum", "name" : "sumLong", "fieldName" : "aLong" }
 ```
-
-`name` – output name for the summed value
-`fieldName` – name of the metric column to sum over
 
 #### `doubleSum` aggregator
 
-Computes and stores the sum of values as 64-bit floating point value. Similar to `longSum`
+Computes and stores the sum of values as a 64-bit floating point value. Similar to `longSum`.
 
+Example:
 ```json
-{ "type" : "doubleSum", "name" : <output_name>, "fieldName" : <metric_name> }
+{ "type" : "doubleSum", "name" : "sumDouble", "fieldName" : "aDouble" }
 ```
 
 #### `floatSum` aggregator
 
-Computes and stores the sum of values as 32-bit floating point value. Similar to `longSum` and `doubleSum`
+Computes and stores the sum of values as a 32-bit floating point value. Similar to `longSum` and `doubleSum`.
 
+Example:
 ```json
-{ "type" : "floatSum", "name" : <output_name>, "fieldName" : <metric_name> }
+{ "type" : "floatSum", "name" : "sumFloat", "fieldName" : "aFloat" }
 ```
 
-### Min / Max aggregators
+### Min and max aggregators
+
+| Property | Description | Required |
+| --- | --- | --- |
+| `type` | Must be "doubleMin", "doubleMax", "floatMin", "floatMax", "longMin", or "longMax". | Yes |
+| `name` | Output name for the min or max value. | Yes |
+| `fieldName` | Name of the input column to compute the minimum or maximum value over. | No. You must specify `fieldName` or `expression`. |
+| `expression` | You can specify an inline [expression](./math-expr.md) as an alternative to `fieldName`. | No. You must specify `fieldName` or `expression`. |
 
 #### `doubleMin` aggregator
 
-`doubleMin` computes the minimum of all metric values and Double.POSITIVE_INFINITY
+`doubleMin` computes the minimum of all input values and null.
 
+Example:
 ```json
-{ "type" : "doubleMin", "name" : <output_name>, "fieldName" : <metric_name> }
+{ "type" : "doubleMin", "name" : "maxDouble", "fieldName" : "aDouble" }
 ```
 
 #### `doubleMax` aggregator
 
-`doubleMax` computes the maximum of all metric values and Double.NEGATIVE_INFINITY
+`doubleMax` computes the maximum of all input values and null.
 
+Example:
 ```json
-{ "type" : "doubleMax", "name" : <output_name>, "fieldName" : <metric_name> }
+{ "type" : "doubleMax", "name" : "minDouble", "fieldName" : "aDouble" }
 ```
 
 #### `floatMin` aggregator
 
-`floatMin` computes the minimum of all metric values and Float.POSITIVE_INFINITY
+`floatMin` computes the minimum of all input values and null.
 
+Example:
 ```json
-{ "type" : "floatMin", "name" : <output_name>, "fieldName" : <metric_name> }
+{ "type" : "floatMin", "name" : "minFloat", "fieldName" : "aFloat" }
 ```
 
 #### `floatMax` aggregator
 
-`floatMax` computes the maximum of all metric values and Float.NEGATIVE_INFINITY
+`floatMax` computes the maximum of all input values and null.
 
+Example:
 ```json
-{ "type" : "floatMax", "name" : <output_name>, "fieldName" : <metric_name> }
+{ "type" : "floatMax", "name" : "maxFloat", "fieldName" : "aFloat" }
 ```
 
 #### `longMin` aggregator
 
-`longMin` computes the minimum of all metric values and Long.MAX_VALUE
+`longMin` computes the minimum of all input values and null.
 
+Example:
 ```json
-{ "type" : "longMin", "name" : <output_name>, "fieldName" : <metric_name> }
+{ "type" : "longMin", "name" : "minLong", "fieldName" : "aLong" }
 ```
 
 #### `longMax` aggregator
 
-`longMax` computes the maximum of all metric values and Long.MIN_VALUE
+`longMax` computes the maximum of all metric values and null.
 
+Example:
 ```json
-{ "type" : "longMax", "name" : <output_name>, "fieldName" : <metric_name> }
+{ "type" : "longMax", "name" : "maxLong", "fieldName" : "aLong" }
 ```
 
 ### `doubleMean` aggregator
 
-Computes and returns the arithmetic mean of a column's values as a 64-bit floating point value. `doubleMean` is a query time aggregator only. It is not available for indexing.
+Computes and returns the arithmetic mean of a column's values as a 64-bit floating point value. 
 
-To accomplish mean aggregation on ingestion, refer to the [Quantiles aggregator](../development/extensions-core/datasketches-quantiles.md#aggregator) from the DataSketches extension.
+| Property | Description | Required |
+| --- | --- | --- |
+| `type` | Must be "doubleMean". | Yes |
+| `name` | Output name for the mean value. | Yes |
+| `fieldName` | Name of the input column to compute the arithmetic mean value over. | Yes |
 
+Example:
 ```json
-{ "type" : "doubleMean", "name" : <output_name>, "fieldName" : <metric_name> }
+{ "type" : "doubleMean", "name" : "aMean", "fieldName" : "aDouble" }
 ```
 
-### First / Last aggregator
+`doubleMean` is a query time aggregator only. It is not available for indexing. To accomplish mean aggregation on ingestion, refer to the [Quantiles aggregator](../development/extensions-core/datasketches-quantiles.md#aggregator) from the DataSketches extension.
 
-(Double/Float/Long) First and Last aggregator cannot be used in ingestion spec, and should only be specified as part of queries.
 
-Note that queries with first/last aggregators on a segment created with rollup enabled will return the rolled up value, and not the last value within the raw ingested data.
+### First and last aggregators
 
-#### `doubleFirst` aggregator
+The first and last aggregators determine the metric values that respectively correspond to the earliest and latest values of a time column.
 
-`doubleFirst` computes the metric value with the minimum timestamp or 0 in default mode or `null` in SQL compatible mode if no row exist
+Queries with first or last aggregators on a segment created with rollup return the rolled up value, not the first or last value from the 
+raw ingested data. The `timeColumn` will get ignored in such cases, and the aggregation will use the original value of the time column
+stored at the time the segment was created.
 
+#### Numeric first and last aggregators
+
+| Property | Description | Required |
+| --- | --- | --- |
+| `type` | Must be "doubleFirst", "doubleLast", "floatFirst", "floatLast", "longFirst", "longLast". | Yes |
+| `name` | Output name for the first or last value. | Yes |
+| `fieldName` | Name of the input column to compute the first or last value over. | Yes |
+| `timeColumn` | Name of the input column to use for time values. Must be a LONG typed column. | No. Defaults to `__time`. |
+
+##### `doubleFirst` aggregator
+
+`doubleFirst` computes the input value with the minimum value for time column or 0 in default mode, or `null` in SQL-compatible mode if no row exists.
+
+Example:
 ```json
 {
   "type" : "doubleFirst",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
+  "name" : "firstDouble",
+  "fieldName" : "aDouble"
 }
 ```
 
-#### `doubleLast` aggregator
+##### `doubleLast` aggregator
 
-`doubleLast` computes the metric value with the maximum timestamp or 0 in default mode or `null` in SQL compatible mode if no row exist
+`doubleLast` computes the input value with the maximum value for time column or 0 in default mode, or `null` in SQL-compatible mode if no row exists.
 
+Example:
 ```json
 {
   "type" : "doubleLast",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
+  "name" : "lastDouble",
+  "fieldName" : "aDouble",
+  "timeColumn" : "longTime"
 }
 ```
 
-#### `floatFirst` aggregator
+##### `floatFirst` aggregator
 
-`floatFirst` computes the metric value with the minimum timestamp or 0 in default mode or `null` in SQL compatible mode if no row exist
+`floatFirst` computes the input value with the minimum value for time column or 0 in default mode, or `null` in SQL-compatible mode if no row exists.
 
+Example:
 ```json
 {
   "type" : "floatFirst",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
+  "name" : "firstFloat",
+  "fieldName" : "aFloat"
 }
 ```
 
-#### `floatLast` aggregator
+##### `floatLast` aggregator
 
-`floatLast` computes the metric value with the maximum timestamp or 0 in default mode or `null` in SQL compatible mode if no row exist
+`floatLast` computes the metric value with the maximum value for time column or 0 in default mode, or `null` in SQL-compatible mode if no row exists.
 
+Example:
 ```json
 {
   "type" : "floatLast",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
+  "name" : "lastFloat",
+  "fieldName" : "aFloat"
 }
 ```
 
-#### `longFirst` aggregator
+##### `longFirst` aggregator
 
-`longFirst` computes the metric value with the minimum timestamp or 0 in default mode or `null` in SQL compatible mode if no row exist
+`longFirst` computes the metric value with the minimum value for time column or 0 in default mode, or `null` in SQL-compatible mode if no row exists.
 
+Example:
 ```json
 {
   "type" : "longFirst",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
+  "name" : "firstLong",
+  "fieldName" : "aLong"
 }
 ```
 
-#### `longLast` aggregator
+##### `longLast` aggregator
 
-`longLast` computes the metric value with the maximum timestamp or 0 in default mode or `null` in SQL compatible mode if no row exist
+`longLast` computes the metric value with the maximum value for time column or 0 in default mode, or `null` in SQL-compatible mode if no row exists.
 
+Example:
 ```json
 {
   "type" : "longLast",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>,
+  "name" : "lastLong",
+  "fieldName" : "aLong",
+  "timeColumn" : "longTime"
 }
 ```
+
+#### String first and last aggregators
+
+| Property | Description | Required |
+| --- | --- | --- |
+| `type` | Must be "stringFirst", "stringLast". | Yes |
+| `name` | Output name for the first or last value. | Yes |
+| `fieldName` | Name of the input column to compute the first or last value over. | Yes |
+| `timeColumn` | Name of the input column to use for time values. Must be a LONG typed column. | No. Defaults to `__time`. |
+| `maxStringBytes` | Maximum size of string values to accumulate when computing the first or last value per group. Values longer than this will be truncated. | No. Defaults to 1024. |
+
 
 #### `stringFirst` aggregator
 
-`stringFirst` computes the metric value with the minimum timestamp or `null` if no row exist
+`stringFirst` computes the metric value with the minimum value for time column or `null` if no row exists.
 
+Example:
 ```json
 {
   "type" : "stringFirst",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>,
-  "maxStringBytes" : <integer> # (optional, defaults to 1024)
+  "name" : "firstString",
+  "fieldName" : "aString",
+  "maxStringBytes" : 2048,
+  "timeColumn" : "longTime"
 }
 ```
-
-
 
 #### `stringLast` aggregator
 
-`stringLast` computes the metric value with the maximum timestamp or `null` if no row exist
+`stringLast` computes the metric value with the maximum value for time column or `null` if no row exists.
 
+Example:
 ```json
 {
   "type" : "stringLast",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>,
-  "maxStringBytes" : <integer> # (optional, defaults to 1024)
+  "name" : "lastString",
+  "fieldName" : "aString"
 }
 ```
 
-### ANY aggregator
+### ANY aggregators
 
 (Double/Float/Long/String) ANY aggregator cannot be used in ingestion spec, and should only be specified as part of queries.
 
 Returns any value including null. This aggregator can simplify and optimize the performance by returning the first encountered value (including null)
 
-#### `doubleAny` aggregator
+#### Numeric any aggregators
+| Property | Description | Required |
+| --- | --- | --- |
+| `type` | Must be "doubleAny", "floatAny", or "longAny". | Yes |
+| `name` | Output name for the value. | Yes |
+| `fieldName` | Name of the input column to compute the value over. | Yes |
 
-`doubleAny` returns any double metric value
+##### `doubleAny` aggregator
 
+`doubleAny` returns any double metric value.
+
+Example:
 ```json
 {
   "type" : "doubleAny",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
+  "name" : "anyDouble",
+  "fieldName" : "aDouble"
 }
 ```
 
-#### `floatAny` aggregator
+##### `floatAny` aggregator
 
-`floatAny` returns any float metric value
+`floatAny` returns any float metric value.
 
+Example:
 ```json
 {
   "type" : "floatAny",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
+  "name" : "anyFloat",
+  "fieldName" : "aFloat"
 }
 ```
 
-#### `longAny` aggregator
+##### `longAny` aggregator
 
-`longAny` returns any long metric value
+`longAny` returns any long metric value.
 
+Example:
 ```json
 {
   "type" : "longAny",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>,
+  "name" : "anyLong",
+  "fieldName" : "aLong"
 }
 ```
 
 #### `stringAny` aggregator
 
-`stringAny` returns any string metric value
+`stringAny` returns any string value present in the input.
 
+| Property | Description | Required |
+| --- | --- | --- |
+| `type` | Must be "stringAny". | Yes |
+| `name` | Output name for the value. | Yes |
+| `fieldName` | Name of the input column to compute the value over. | Yes |
+| `maxStringBytes` | Maximum size of string values to accumulate when computing the first or last value per group. Values longer than this will be truncated. | No. Defaults to 1024. |
+| `aggregateMultipleValues` | `aggregateMultipleValues` is an optional boolean flag controls the behavior of aggregating a [multi-value dimension](./multi-value-dimensions.md). `aggregateMultipleValues` is set as true by default and returns the stringified array in case of a multi-value dimension. By setting it to false, function will return first value instead. | No. Defaults to true. |
+
+Example:
 ```json
 {
   "type" : "stringAny",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>,
-  "maxStringBytes" : <integer> # (optional, defaults to 1024),
+  "name" : "anyString",
+  "fieldName" : "aString",
+  "maxStringBytes" : 2048
 }
 ```
-
-### JavaScript aggregator
-
-Computes an arbitrary JavaScript function over a set of columns (both metrics and dimensions are allowed). Your
-JavaScript functions are expected to return floating-point values.
-
-```json
-{ "type": "javascript",
-  "name": "<output_name>",
-  "fieldNames"  : [ <column1>, <column2>, ... ],
-  "fnAggregate" : "function(current, column1, column2, ...) {
-                     <updates partial aggregate (current) based on the current row values>
-                     return <updated partial aggregate>
-                   }",
-  "fnCombine"   : "function(partialA, partialB) { return <combined partial results>; }",
-  "fnReset"     : "function()                   { return <initial value>; }"
-}
-```
-
-**Example**
-
-```json
-{
-  "type": "javascript",
-  "name": "sum(log(x)*y) + 10",
-  "fieldNames": ["x", "y"],
-  "fnAggregate" : "function(current, a, b)      { return current + (Math.log(a) * b); }",
-  "fnCombine"   : "function(partialA, partialB) { return partialA + partialB; }",
-  "fnReset"     : "function()                   { return 10; }"
-}
-```
-
-> JavaScript-based functionality is disabled by default. Please refer to the Druid [JavaScript programming guide](../development/javascript.md) for guidelines about using Druid's JavaScript functionality, including instructions on how to enable it.
 
 <a name="approx"></a>
 
-## Approximate Aggregations
+## Approximate aggregations
 
 ### Count distinct
 
@@ -323,8 +403,10 @@ Compared to the Theta sketch, the HLL sketch does not support set operations and
 
 #### Cardinality, hyperUnique
 
-> For new use cases, we recommend evaluating [DataSketches Theta Sketch](../development/extensions-core/datasketches-theta.md) or [DataSketches HLL Sketch](../development/extensions-core/datasketches-hll.md) instead.
-> The DataSketches aggregators are generally able to offer more flexibility and better accuracy than the classic Druid `cardinality` and `hyperUnique` aggregators.
+:::info
+For new use cases, we recommend evaluating [DataSketches Theta Sketch](../development/extensions-core/datasketches-theta.md) or [DataSketches HLL Sketch](../development/extensions-core/datasketches-hll.md) instead.
+The DataSketches aggregators are generally able to offer more flexibility and better accuracy than the classic Druid `cardinality` and `hyperUnique` aggregators.
+:::
 
 The [Cardinality and HyperUnique](../querying/hll-old.md) aggregators are older aggregator implementations available by default in Druid that also provide distinct count estimates using the HyperLogLog algorithm. The newer DataSketches Theta and HLL extension-provided aggregators described above have superior accuracy and performance and are recommended instead.
 
@@ -366,9 +448,11 @@ We do not recommend the fixed buckets histogram for general use, as its usefulne
 
 #### Approximate Histogram (deprecated)
 
-> The Approximate Histogram aggregator is deprecated.
-> There are a number of other quantile estimation algorithms that offer better performance, accuracy, and memory footprint.
-> We recommend using [DataSketches Quantiles](../development/extensions-core/datasketches-quantiles.md) instead.
+:::info
+The Approximate Histogram aggregator is deprecated.
+There are a number of other quantile estimation algorithms that offer better performance, accuracy, and memory footprint.
+We recommend using [DataSketches Quantiles](../development/extensions-core/datasketches-quantiles.md) instead.
+:::
 
 The [Approximate Histogram](../development/extensions-core/approximate-histograms.md) extension-provided aggregator also provides quantile estimates and histogram approximations, based on [http://jmlr.org/papers/volume11/ben-haim10a/ben-haim10a.pdf](http://jmlr.org/papers/volume11/ben-haim10a/ben-haim10a.pdf).
 
@@ -384,336 +468,106 @@ It is not possible to determine a priori how well this aggregator will behave fo
 
 For these reasons, we have deprecated this aggregator and recommend using the DataSketches Quantiles aggregator instead for new and existing use cases, although we will continue to support Approximate Histogram for backwards compatibility.
 
-## Miscellaneous Aggregations
 
-### Filtered Aggregator
+## Expression aggregations
 
-A filtered aggregator wraps any given aggregator, but only aggregates the values for which the given dimension filter matches.
+### Expression aggregator
 
-This makes it possible to compute the results of a filtered and an unfiltered aggregation simultaneously, without having to issue multiple queries, and use both results as part of post-aggregations.
+Aggregates results using [Druid expressions](./math-expr.md) functions to facilitate building custom functions.
 
-*Note:* If only the filtered results are required, consider putting the filter on the query itself, which will be much faster since it does not require scanning all the data.
+The expression aggregator can be used at query time with any intermediate type. It can also be used at ingest time, but
+only when the type of `initialValue` is a primitive numeric type (`LONG` or `DOUBLE`) and matches the type of
+`initialCombineValue`. Other intermediate types, such as strings, arrays, and complex types, are query-time only.
 
-```json
-{
-  "type" : "filtered",
-  "filter" : {
-    "type" : "selector",
-    "dimension" : <dimension>,
-    "value" : <dimension value>
-  },
-  "aggregator" : <aggregation>
-}
-```
+| Property | Description | Required |
+| --- | --- | --- |
+| `type` | Must be "expression". | Yes |
+| `name` | The aggregator output name. | Yes |
+| `fields` | The list of aggregator input columns. | Yes |
+| `accumulatorIdentifier` | The variable which identifies the accumulator value in the `fold` and `combine` expressions. | No. Default `__acc`.|
+| `fold` | The expression to accumulate values from `fields`. The result of the expression is stored in `accumulatorIdentifier` and available to the next computation. | Yes |
+| `combine` | The expression to combine the results of various `fold` expressions of each segment when merging results. The input is available to the expression as a variable identified by the `name`. | No. Default to `fold` expression if the expression has a single input in `fields`.|
+| `compare` | The comparator expression which can only refer to two input variables, `o1` and `o2`, where `o1` and `o2` are the output of `fold` or `combine` expressions, and must adhere to the Java comparator contract. If not set, the aggregator will try to fall back to an output type appropriate comparator. | No |
+| `finalize` | The finalize expression which can only refer to a single input variable, `o`. This expression is used to perform any final transformation of the output of the `fold` or `combine` expressions. If not set, then the value is not transformed. | No |
+| `initialValue` | The initial value of the accumulator for the `fold` (and `combine`, if `InitialCombineValue` is null) expression. | Yes |
+| `initialCombineValue` | The initial value of the accumulator for the `combine` expression. | No. Default `initialValue`. |
+| `isNullUnlessAggregated` | If true, sets the default output value to `null` when the aggregator does not process any rows. If false, Druid computes the value as the result of running the expressions with initial values. | No. Defaults to `true`. |
+| `shouldAggregateNullInputs` | Indicates if the `fold` expression should operate on any `null` input values. | No. Defaults to `true`. |
+| `shouldCombineAggregateNullInputs` | Indicates if the `combine` expression should operate on any `null` input values. | No. Defaults to the value of `shouldAggregateNullInputs`. |
+| `maxSizeBytes` | Maximum size in bytes that variably sized aggregator output types such as strings and arrays are allowed to grow to before the aggregation fails. | No. Default is 8192 bytes. |
 
-### Grouping Aggregator
-
-A grouping aggregator can only be used as part of GroupBy queries which have a subtotal spec. It returns a number for
-each output row that lets you infer whether a particular dimension is included in the sub-grouping used for that row. You can pass
-a *non-empty* list of dimensions to this aggregator which *must* be a subset of dimensions that you are grouping on.
-E.g if the aggregator has `["dim1", "dim2"]` as input dimensions and `[["dim1", "dim2"], ["dim1"], ["dim2"], []]` as subtotals,
-following can be the possible output of the aggregator
-
-| subtotal used in query | Output | (bits representation) |
-|------------------------|--------|-----------------------|
-| `["dim1", "dim2"]`       | 0      | (00)                  |
-| `["dim1"]`               | 1      | (01)                  |
-| `["dim2"]`               | 2      | (10)                  |
-| `[]`                     | 3      | (11)                  |  
-
-As illustrated in above example, output number can be thought of as an unsigned n bit number where n is the number of dimensions passed to the aggregator.
-The bit at position X is set in this number to 0 if a dimension at position X in input to aggregators is included in the sub-grouping. Otherwise, this bit
-is set to 1.
-
-```json
-{ "type" : "grouping", "name" : <output_name>, "groupings" : [<dimension>] }
-```
-
-
-
-
-## 聚合(Aggregations)
-
-> [!WARNING]
-> Apache Druid支持两种查询语言： [Druid SQL](druidsql.md) 和 [原生查询](makeNativeQueries.md)。该文档描述了原生查询中的一种查询方式。 对于Druid SQL中使用的该种类型的信息，可以参考 [SQL文档](druidsql.md)。
-
-聚合可以在摄取时作为摄取规范的一部分提供，作为在数据进入Apache Druid之前汇总数据的一种方式。聚合也可以在查询时指定为许多查询的一部分。
-
-可用聚合包括：
-
-### Count聚合器
-
-`count`计算了过滤器匹配到行的总数：
-
-```json
-{ "type" : "count", "name" : <output_name> }
-```
-
-请注意计数聚合器计算Druid的行数，这并不总是反映摄取的原始事件数。这是因为Druid可以配置为在摄取时汇总数据。要计算摄取的数据行数，请在摄取时包括`count`聚合器，在查询时包括`longSum`聚合器。
-
-### Sum聚合器
-
-**`longSum`**
-
-计算64位有符号整数的和
-
-```json
-{ "type" : "longSum", "name" : <output_name>, "fieldName" : <metric_name> }
-```
-`name` 为求和后值的输出名
-
-`fieldName` 为需要求和的指标列
-
-**`doubleSum`**
-
-计算64位浮点数的和，与`longSum`相似
-
-```json
-{ "type" : "doubleSum", "name" : <output_name>, "fieldName" : <metric_name> }
-```
-
-**`floatSum`**
-
-计算32位浮点数的和，与`longSum`和`doubleSum`相似
-
-```json
-{ "type" : "floatSum", "name" : <output_name>, "fieldName" : <metric_name> }
-```
-### Min/Max聚合器
-
-**`doubleMin`**
-
-`doubleMin`计算所有指标值与Double.POSITIVE_INFINITY相比的较小者
-
-```json
-{ "type" : "doubleMin", "name" : <output_name>, "fieldName" : <metric_name> }
-```
-
-**`doubleMax`**
-
-`doubleMax`计算所有指标值与Double.NEGATIVE_INFINITY相比的较大者
-
-```json
-{ "type" : "doubleMax", "name" : <output_name>, "fieldName" : <metric_name> }
-```
-
-**`floatMin`**
-
-`floatMin`计算所有指标值与Float.POSITIVE_INFINITY相比的较小者
-
-```json
-{ "type" : "floatMin", "name" : <output_name>, "fieldName" : <metric_name> }
-```
-
-**`floatMax`**
-
-`floatMax`计算所有指标值与Float.NEGATIVE_INFINITY相比的较大者
-
-```json
-{ "type" : "floatMax", "name" : <output_name>, "fieldName" : <metric_name> }
-```
-
-**`longMin`**
-
-`longMin`计算所有指标值与Long.MAX_VALUE的较小者
-
-```json
-{ "type" : "longMin", "name" : <output_name>, "fieldName" : <metric_name> }
-```
-
-**`longMax`**
-
-`longMax`计算所有指标值与Long.MIN_VALUE的较大者
-
-```json
-{ "type" : "longMax", "name" : <output_name>, "fieldName" : <metric_name> }
-```
-
-**`doubleMean`**
-
-计算并返回列值的算术平均值作为64位浮点值。这只是一个查询时聚合器，不应在摄入期间使用。
-
-```json
-{ "type" : "doubleMean", "name" : <output_name>, "fieldName" : <metric_name> }
-```
-
-### First/Last聚合器
-
-Double/Float/Long的First/Last聚合器不能够使用在摄入规范中，只能指定为查询时的一部分。
-
-需要注意，在启用了rollup的段上进行带有first/last聚合器查询将返回汇总后的值，并不是返回原始数据的最后一个值。
-
-**`doubleFirst`**
-
-`doubleFirst`计算最小时间戳的指标值，如果不存在行的话，默认为0或者SQL兼容下是`null`
+#### Example: a "count" aggregator
+The initial value is `0`. `fold` adds `1` for each row processed.
 
 ```json
 {
-  "type" : "doubleFirst",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
+  "type": "expression",
+  "name": "expression_count",
+  "fields": [],
+  "initialValue": "0",
+  "fold": "__acc + 1",
+  "combine": "__acc + expression_count"
 }
 ```
 
-**`doubleLast`**
-
-`doubleLast`计算最大时间戳的指标值，如果不存在行的话，默认为0或者SQL兼容下是`null`
+#### Example: a "sum" aggregator
+The initial value is `0`. `fold` adds the numeric value `column_a` for each row processed.
 
 ```json
 {
-  "type" : "doubleLast",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
+  "type": "expression",
+  "name": "expression_sum",
+  "fields": ["column_a"],
+  "initialValue": "0",
+  "fold": "__acc + column_a"
 }
 ```
 
-**`floatFirst`**
-
-`floatFirst`计算最小时间戳的指标值，如果不存在行的话，默认为0或者SQL兼容下是`null`
+#### Example: a "distinct array element" aggregator, sorted by array_length
+The initial value is an empty array. `fold` adds the elements of `column_a` to the accumulator using set semantics, `combine` merges the sets, and `compare` orders the values by `array_length`.
 
 ```json
 {
-  "type" : "floatFirst",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
+  "type": "expression",
+  "name": "expression_array_agg_distinct",
+  "fields": ["column_a"],
+  "initialValue": "[]",
+  "fold": "array_set_add(__acc, column_a)",
+  "combine": "array_set_add_all(__acc, expression_array_agg_distinct)",
+  "compare": "if(array_length(o1) > array_length(o2), 1, if (array_length(o1) == array_length(o2), 0, -1))"
 }
 ```
 
-**`floatLast`**
-
-`floatLast`计算最大时间戳的指标值，如果不存在行的话，默认为0或者SQL兼容下是`null`
+#### Example: an "approximate count" aggregator using the built-in hyper-unique
+Similar to the cardinality aggregator, the default value is an empty hyper-unique sketch, `fold` adds the value of `column_a` to the sketch, `combine` merges the sketches, and `finalize` gets the estimated count from the accumulated sketch.
 
 ```json
 {
-  "type" : "floatLast",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
+  "type": "expression",
+  "name": "expression_cardinality",
+  "fields": ["column_a"],
+  "initialValue": "hyper_unique()",
+  "fold": "hyper_unique_add(column_a, __acc)",
+  "combine": "hyper_unique_add(expression_cardinality, __acc)",
+  "finalize": "hyper_unique_estimate(o)"
 }
 ```
 
-**`longFirst`**
+### JavaScript aggregator
 
-`longFirst`计算最小时间戳的指标值，如果不存在行的话，默认为0或者SQL兼容下是`null`
+Computes an arbitrary JavaScript function over a set of columns (both metrics and dimensions are allowed). Your
+JavaScript functions are expected to return floating-point values.
 
-```json
-{
-  "type" : "longFirst",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
-}
-```
+| Property | Description | Required |
+| --- | --- | --- |
+| `type` | Must be "javascript". | Yes |
+| `name` | The aggregator output name. | Yes |
+| `fieldNames` | The list of aggregator input columns. | Yes |
+| `fnAggregate` | JavaScript function that updates partial aggregate based on the current row values, and returns the updated partial aggregate. | Yes |
+| `fnCombine` | JavaScript function to combine partial aggregates and return the combined result. | Yes |
+| `fnReset` | JavaScript function that returns the 'initial' value. | Yes |
 
-**`longLast`**
-
-`longLast`计算最大时间戳的指标值，如果不存在行的话，默认为0或者SQL兼容下是`null`
-
-```json
-{
-  "type" : "longLast",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>,
-}
-```
-
-**`stringFirst`**
-
-`stringFirst` 计算最小时间戳的维度值，行不存在的话为`null`
-
-```json
-{
-  "type" : "stringFirst",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>,
-  "maxStringBytes" : <integer> # (optional, defaults to 1024)
-}
-```
-
-**`stringLast`**
-
-`stringLast` 计算最大时间戳的维度值，行不存在的话为`null`
-
-```json
-{
-  "type" : "stringLast",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>,
-  "maxStringBytes" : <integer> # (optional, defaults to 1024)
-}
-```
-
-### ANY聚合器
-
-Double/Float/Long/String的ANY聚合器不能够使用在摄入规范中，只能指定为查询时的一部分。
-
-返回包括null在内的任何值。此聚合器可以通过返回第一个遇到的值（包括null）来简化和优化性能
-
-**`doubleAny`**
-
-`doubleAny`返回所有double类型的指标值
-
-```json
-{
-  "type" : "doubleAny",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
-}
-```
-
-**`floatAny`**
-
-`floatAny`返回所有float类型的指标值
-
-```json
-{
-  "type" : "floatAny",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>
-}
-```
-
-**`longAny`**
-
-`longAny`返回所有long类型的指标值
-
-```json
-{
-  "type" : "longAny",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>,
-}
-```
-
-**`stringAny`**
-
-`stringAny`返回所有string类型的指标值
-
-```json
-{
-  "type" : "stringAny",
-  "name" : <output_name>,
-  "fieldName" : <metric_name>,
-  "maxStringBytes" : <integer> # (optional, defaults to 1024),
-}
-```
-
-### JavaScript聚合器
-
-计算一组列上的任意JavaScript函数（同时允许指标和维度）。JavaScript函数应该返回浮点值。
-
-```json
-{ "type": "javascript",
-  "name": "<output_name>",
-  "fieldNames"  : [ <column1>, <column2>, ... ],
-  "fnAggregate" : "function(current, column1, column2, ...) {
-                     <updates partial aggregate (current) based on the current row values>
-                     return <updated partial aggregate>
-                   }",
-  "fnCombine"   : "function(partialA, partialB) { return <combined partial results>; }",
-  "fnReset"     : "function()                   { return <initial value>; }"
-}
-```
-
-实例：
+#### Example
 
 ```json
 {
@@ -726,35 +580,74 @@ Double/Float/Long/String的ANY聚合器不能够使用在摄入规范中，只�
 }
 ```
 
-> [!WARNING]
-> 基于JavaScript的功能默认是禁用的。 如何启用它以及如何使用Druid JavaScript功能，参考 [JavaScript编程指南](../development/JavaScript.md)。
+:::info
+JavaScript-based functionality is disabled by default. Refer to the Druid [JavaScript programming guide](../development/javascript.md) for guidelines about using Druid's JavaScript functionality, including instructions on how to enable it.
+:::
 
-### 近似聚合(Approximate Aggregations)
-#### 唯一计数(Count distinct)
 
-**Apache DataSketches Theta Sketch**
+## Miscellaneous aggregations
 
-聚合器提供的[DataSketches Theta Sketch扩展](../configuration/core-ext/datasketches-theta.md) 使用[Apache Datasketches库](https://datasketches.apache.org/) 中的Theta Sketch提供不同的计数估计，并支持集合并集、交集和差分后置聚合器。
+### Filtered aggregator
 
-**Apache DataSketches HLL Sketch**
+A filtered aggregator wraps any given aggregator, but only aggregates the values for which the given dimension filter matches.
 
-聚合器提供的[DataSketches HLL Sketch扩展](../configuration/core-ext/datasketches-hll.md)使用HyperLogLog算法给出不同的计数估计。
+This makes it possible to compute the results of a filtered and an unfiltered aggregation simultaneously, without having to issue multiple queries, and use both results as part of post-aggregations.
 
-与Theta草图相比，HLL草图不支持set操作，更新和合并速度稍慢，但需要的空间要少得多
+If only the filtered results are required, consider putting the filter on the query itself. This will be much faster since it does not require scanning all the data.
 
-**Cardinality, hyperUnique**
+| Property | Description | Required |
+| --- | --- | --- |
+| `type` | Must be "filtered". | Yes |
+| `name` | The aggregator output name. | No |
+| `aggregator` | Inline aggregator specification. | Yes |
+| `filter` | Inline [filter](./filters.md) specification. | Yes |
 
-> [!WARNING]
-> 对于新的场景，我们推荐评估使用 [DataSketches Theta Sketch扩展](../configuration/core-ext/datasketches-theta.md) 和 [DataSketches HLL Sketch扩展](../configuration/core-ext/datasketches-hll.md) 来替代。 DataSketch聚合器通常情况下比经典的Druid `cardinality` 和 `hyperUnique` 聚合器提供更弹性的和更好的精确度。
+Example:
+```json
+{
+  "type": "filtered",
+  "name": "filteredSumLong",
+  "filter": {
+    "type" : "selector",
+    "dimension" : "someColumn",
+    "value" : "abcdef"
+  },
+  "aggregator": {
+    "type": "longSum",
+    "name": "sumLong",
+    "fieldName": "aLong"
+  }
+}
+```
 
-Cardinality和HyperUnique聚合器是在Druid中默认提供的较旧的聚合器实现，它们还使用HyperLogLog算法提供不同的计数估计。较新的数据集Theta和HLL扩展提供了上述聚合器，具有更高的精度和性能，因此建议改为使用。
+### Grouping aggregator
 
-DataSketches团队已经发表了一篇关于Druid原始HLL算法和DataSketches HLL算法的比较研究。基于数据集实现已证明的优势，我们建议优先使用它们，而不是使用Druid最初基于HLL的聚合器。但是，为了确保向后兼容性，我们将继续支持经典聚合器。
+A grouping aggregator can only be used as part of GroupBy queries which have a subtotal spec. It returns a number for
+each output row that lets you infer whether a particular dimension is included in the sub-grouping used for that row. You can pass
+a *non-empty* list of dimensions to this aggregator which *must* be a subset of dimensions that you are grouping on. 
 
-请注意，`hyperUnique`聚合器与Detasketches HLL或Theta sketches不相互兼容。
+| Property | Description | Required |
+| --- | --- | --- |
+| `type` | Must be "grouping". | Yes |
+| `name` | The aggregator output name. | Yes |
+| `groupings` | The list of columns to use in the grouping set. | Yes |
 
-**多列操作(multi-column handling)**
 
-#### 直方图与中位数
-### 其他聚合
-#### 过滤聚合器
+For example, the following aggregator has `["dim1", "dim2"]` as input dimensions:
+
+```json
+{ "type" : "grouping", "name" : "someGrouping", "groupings" : ["dim1", "dim2"] }
+```
+
+and used in a grouping query with `[["dim1", "dim2"], ["dim1"], ["dim2"], []]` as subtotals, the
+possible output of the aggregator is:
+
+| subtotal used in query | Output | (bits representation) |
+|------------------------|--------|-----------------------|
+| `["dim1", "dim2"]`       | 0      | (00)                  |
+| `["dim1"]`               | 1      | (01)                  |
+| `["dim2"]`               | 2      | (10)                  |
+| `[]`                     | 3      | (11)                  |  
+
+As the example illustrates, you can think of the output number as an unsigned _n_ bit number where _n_ is the number of dimensions passed to the aggregator. 
+Druid sets the bit at position X for the number to 0 if the sub-grouping includes a dimension at position X in the aggregator input. Otherwise, Druid sets this bit to 1.

@@ -1,7 +1,5 @@
 ---
-id: standalone-realtime
-layout: doc_page
-title: "Realtime Process"
+title: "Realtime 进程"
 ---
 
 <!--
@@ -23,23 +21,23 @@ title: "Realtime Process"
   ~ under the License.
   -->
 
-Older versions of Apache Druid supported a standalone 'Realtime' process to query and index 'stream pull'
-modes of real-time ingestion. These processes would periodically build segments for the data they had collected over
-some span of time and then set up hand-off to [Historical](../design/historical.md) servers.
+# Realtime 进程
 
-This processes could be invoked by
+旧版本的 Apache&circledR; Druid 支持一种独立的“Realtime”进程，用于以“流拉取（stream pull）”模式进行实时摄取并提供查询。
+这些进程会定期为一段时间内收集到的数据构建段，然后将段交接给 [Historical](../design/historical.md) 服务器。
+
+可以通过以下命令启动该进程：
 
 ```
 org.apache.druid.cli.Main server realtime
 ```
 
-This model of stream pull ingestion was deprecated for a number of both operational and architectural reasons, and
-removed completely in Druid 0.16.0. Operationally, realtime nodes were difficult to configure, deploy, and scale because
-each node required an unique configuration. The design of the stream pull ingestion system for realtime nodes also
-suffered from limitations which made it not possible to achieve exactly once ingestion.
+出于运维和架构上的多种原因，这种流拉取摄取模式已被弃用，并在 Druid 0.16.0 中被彻底移除。在运维方面，由于每个节点都需要独立的配置，
+realtime 节点难以配置、部署和扩展。在设计方面，realtime 节点的流拉取摄取系统也存在一些限制，
+导致无法实现精确一次摄取。
 
-The extensions `druid-kafka-eight`, `druid-kafka-eight-simpleConsumer`, `druid-rabbitmq`, and `druid-rocketmq` were also
-removed at this time, since they were built to operate on the realtime nodes.
+`druid-kafka-eight`、`druid-kafka-eight-simpleConsumer`、`druid-rabbitmq` 和 `druid-rocketmq` 这些扩展也在同一时间被移除，
+因为它们是为在 realtime 节点上运行而构建的。
 
-Please consider using the [Kafka Indexing Service](../development/extensions-core/kafka-ingestion.md) or
-[Kinesis Indexing Service](../development/extensions-core/kinesis-ingestion.md) for stream pull ingestion instead.
+对于流拉取摄取，请考虑改用 [Kafka 索引服务](../ingestion/kafka-ingestion.md)或
+[Kinesis 索引服务](../ingestion/kinesis-ingestion.md)。

@@ -1,6 +1,6 @@
 ---
-id: graphite
 title: "Graphite Emitter"
+untranslated: true
 ---
 
 <!--
@@ -22,8 +22,9 @@ title: "Graphite Emitter"
   ~ under the License.
   -->
 
+# Graphite Emitter
 
-To use this Apache Druid extension, make sure to [include](../../development/extensions.md#loading-extensions) `graphite-emitter` extension.
+To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `graphite-emitter` in the extensions load list.
 
 ## Introduction
 

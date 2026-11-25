@@ -1,6 +1,6 @@
 ---
-id: distinctcount
 title: "DistinctCount Aggregator"
+untranslated: true
 ---
 
 <!--
@@ -22,8 +22,9 @@ title: "DistinctCount Aggregator"
   ~ under the License.
   -->
 
+# DistinctCount Aggregator
 
-To use this Apache Druid extension, make sure to [include](../../development/extensions.md#loading-extensions) the `druid-distinctcount` extension.
+To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) the `druid-distinctcount` in the extensions load list.
 
 Additionally, follow these steps:
 

@@ -1,74 +1,249 @@
-<!-- toc -->
+---
+title: "Set query context"
+sidebar_label: "Set query context"
+untranslated: true
+---
+
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one
+  ~ or more contributor license agreements.  See the NOTICE file
+  ~ distributed with this work for additional information
+  ~ regarding copyright ownership.  The ASF licenses this file
+  ~ to you under the Apache License, Version 2.0 (the
+  ~ "License"); you may not use this file except in compliance
+  ~ with the License.  You may obtain a copy of the License at
+  ~
+  ~   http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing,
+  ~ software distributed under the License is distributed on an
+  ~ "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  ~ KIND, either express or implied.  See the License for the
+  ~ specific language governing permissions and limitations
+  ~ under the License.
+  -->
+
+# Set query context
+
+The query context gives you fine-grained control over how Apache&circledR; Druid executes your individual queries. While the default settings in Druid work well for most queries, you can set the query context to handle specific requirements and optimize performance.
+
+Common use cases for the query context include:
+- Override default timeouts for long-running queries or complex aggregations.
+- Debug query performance by disabling caching during testing.
+- Configure SQL-specific behaviors like time zones for accurate time-based analysis.
+- Set priorities to ensure critical queries get computational resources first.
+- Adjust memory limits for queries that process large datasets.
+
+The way you set the query context depends on how you submit the query to Druid, whether using the web console or API.
+It also depends on whether your query is Druid SQL or a JSON-based native query.
+This guide shows you how to set the query context for each application.
+
+Before you begin, identify which context parameters you need to configure in order to establish your query context as query context carriers. For available parameters and their descriptions, see [Query context reference](query-context-reference.md).
+
+## Web console
+
+You can configure query context parameters for both Druid SQL and native queries in the [web console](../operations/web-console.md).
+
+The following steps show you how to set the query context using the web console:
+
+1. In the web console, select **Query** from the top-level navigation.
+
+   ![Query view](../en/assets/set-query-context-query-view.png)
+
+2. Enter the query you want to run. If you ingested the Wikipedia dataset from the [quickstart](../tutorials/index.md), you can use the following query: 
+
+    ```sql
+    SELECT * FROM wikipedia WHERE user='BlueMoon2662'
+    ```
+
+   ![Adding query](../en/assets/set-query-context-insert-query.png)
+
+3. In the menu for the engine selector, click **Edit query context**.
+
+   ![Opening context dialog](../en/assets/set-query-context-open-context-dialog.png)
+
+4. In the **Edit query context** dialog, add your context parameters as JSON key-value pairs.
+
+   For example, you can set the `sqlTimeZone` parameter to ensure that the query results reflect the specified time zone. This may differ from your local time zone when viewing the data.
+
+   ```json
+   {
+     "sqlTimeZone" : "America/Los_Angeles"
+   }
+   ```
+
+5. The web console validates the JSON object containing the query context parameters and highlights any syntax errors.
+   Click **Save**.
+
+   ![Setting the context parameters](../en/assets/set-query-context-set-context-parameters.png)
+
+6. Click **Run** to execute your query with the specified context parameters.
+
+   ![Running the query](../en/assets/set-query-context-run-the-query.png)
+
+   Compare the results of the example query with and without the query context.
+   * Without the query context, the query returns the `__time` value of `2015-09-12T00:47:53.259Z`.
+   * When you set the `sqlTimeZone` parameter, the query returns `2015-09-11T17:47:53.259-07:00`.
 
 
-## 查询上下文
-### 通用参数
+## Druid SQL
 
-查询上下文用于各种查询配置参数。可以通过以下方式指定查询上下文参数：
+When using Druid SQL programmatically—such as in applications, automated scripts, or database tools—you can set the query context through various methods depending on how you submit your queries.
 
-* 对于[Druid SQL](druidsql.md), 上下文参数要么是通过命名为 `context`的JSON对象来调HTTP POST接口提供，要么是作为JDBC连接的属性。
-* 对于[原生查询](makeNativeQueries.md), 上下文参数通过命名为`context`的JSON对象来提供。
+### HTTP API
 
-以下参数可以使用在所有的查询类型中：
+When using the HTTP API, you include query context parameters in the `context` object of your JSON request. For more information on how to format Druid SQL API requests and handle responses, see [Druid SQL API](../api-reference/sql-api.md).
 
-| 属性 | 默认值 | 描述 |
-|-|-|-|
-| timeout | `druid.server.http.defaultQueryTimeout` | 以毫秒为单位的查询超时，超过该时间未完成的查询将被取消。 0意味着`no timeout`。 可以在 [Broker配置中](../configuration/human-readable-byte.md#broker)设置默认的超时时间 |
-| priority | `0` | 查询优先级。 具有更高优先级的查询将会优先获得计算资源 |
-| lane | `null` | 查询通道，用于控制查询类的使用限制。 详情查看[Broker配置](../configuration/human-readable-byte.md#broker)|
-| queryId | 自动生成 | 对于本次查询的一个唯一标识符。 如果一个查询ID被设置或者显式指定，该ID可以用来取消一个查询 |
-| useCache | `true` | 标识是否为此查询利用查询缓存。当设置为false时，它将禁止从此查询缓存中读取。当设置为true时，Apache Druid使用`druid.broker.cache.useCache`或`druid.historical.cache.useCache`确定是否从查询缓存中读取 |
-| populateCache | `true` | 标识是否将查询结果保存到查询缓存。主要用于调试。当设置为false时，它禁止将此查询的结果保存到查询缓存中。当设置为true时，Druid使用`druid.broker.cache.populateCache`或`druid.historical.cache.populateCache` 来确定是否将此查询的结果保存到查询缓存 |
-| useResultLevelCache | `true` | 标识是否为此查询利用结果级缓存的。当设置为false时，它将禁止从此查询缓存中读取。当设置为true时，Druid使用`druid.broker.cache.useResultLevelCache`来确定是否从结果级查询缓存中读取 |
-| populateResultLevelCache | `true` | 标识是否将查询结果保存到结果级缓存。主要用于调试。当设置为false时，它禁止将此查询的结果保存到查询缓存中。当设置为true时，Druid使用`druid.broker.cache.populateResultLevelCache`来确定是否将此查询的结果保存到结果级查询缓存 |
-| bySegment | `false` | 返回"by segment"结果。主要用于调试，将其设置为true将返回与它们来自的数据段关联的结果 |
-| finalize | `true` | 标识是否"finalize"聚合结果。主要用于调试。例如，当该标志设置为false时，`hyperUnique`聚合器将返回完整的HyperLogLog草图，而不是估计的基数 |
-| maxScatterGatherBytes | `druid.server.http.maxScatterGatherBytes` | 从数据进程（如Historical和Realtime进程）收集的用于执行查询的最大字节数。此参数可用于进一步减少查询时的`maxScatterGatherBytes`限制。有关更多详细信息，请参阅[Broker配置](../configuration/human-readable-byte.md#broker)。 |
-| maxQueuedBytes | `druid.broker.http.maxQueuedBytes` | 在对数据服务器的通道施加反压力之前，每个查询排队的最大字节数。与`maxScatterGatherBytes`类似，但与该配置不同，此配置将触发反压力而不是查询失败。0表示禁用 |
-| serializeDateTimeAsLong | `false` | 如果为true，则在Broker返回的结果和Broker与计算进程之间的数据传输中序列化DateTime |
-| serializeDateTimeAsLongInner | `false` | 如果为true，则在Broker和计算进程之间的数据传输中，DateTime被序列化 |
-| enableParallelMerge | `false` | 启用在Broker上进行并行结果合并。注意：该配置设置为`true`时`druid.processing.merge.useParallelMergePool`参数必须启用。有关更多详细信息，请参阅[Broker配置](../configuration/human-readable-byte.md#broker) |
-| parallelMergeParallelism | `druid.processing.merge.pool.parallelism` | 在Broker上用于并行结果合并的最大并行线程数。有关更多详细信息，请参阅[Broker配置](../configuration/human-readable-byte.md#broker) |
-| parallelMergeInitialYieldRows | `druid.processing.merge.task.initialYieldNumRows` | 有关更多详细信息，请参阅[Broker配置](../configuration/human-readable-byte.md#broker) |
-| parallelMergeSmallBatchRows | `druid.processing.merge.task.smallBatchNumRows` | 有关更多详细信息，请参阅[Broker配置](../configuration/human-readable-byte.md#broker) |
-| useFilterCNF | `false` | 如果为true，Druid将尝试将查询过滤器转换为合取范式（CNF）。在查询处理期间，可以通过与符合条件的过滤器匹配的所有值的位图索引相交来预过滤列，这通常会大大减少需要扫描的原始行数。但是这种效果只发生在顶层过滤器，或者顶层“and”过滤器的单个子句中。因此，在预过滤期间，CNF中的过滤器可能更有可能在字符串列上使用大量位图索引。但是，使用此设置时应格外小心，因为它有时会对性能产生负面影响，并且在某些情况下，计算过滤器的CNF的操作可能会非常昂贵。如果可能的话，我们建议手动调整过滤器以生成一个最佳的表单，或者至少通过实验验证使用此参数实际上可以提高查询性能而不会产生不良影响 |
+The following example sets the `sqlTimeZone` parameter:
 
-### 查询类型特定的参数
+```json
+{
+  "query": "SELECT * FROM wikipedia WHERE user = 'BlueMoon2662'",
+  "context": {
+    "sqlTimeZone": "America/Los_Angeles"
+  }
+}
+```
 
-另外，一些特定的查询类型提供了特定的上下文参数。
+You can set multiple context parameters in a single request:
 
-#### TopN
+```json
+{
+  "query": "SELECT * FROM wikipedia WHERE user = 'BlueMoon2662'",
+  "context": {
+    "sqlTimeZone": "America/Los_Angeles",
+    "sqlQueryId": "request01"
+  }
+}
+```
 
-| 属性 | 默认值 | 描述 |
-|-|-|-|
-| minTopNThreshold | `1000` | 返回每个段的 `minTopNThreshold` 局部结果，以便合并以确定全局topN。 |
 
-#### Timeseries
+### JDBC driver API
 
-| 属性 | 默认值 | 描述 |
-|-|-|-|
-| skipEmptyBuckets | `false` | 禁用Timeseries查询中零填充行为，因此只返回包含结果的bucket。|
+You can connect to Druid over JDBC and issue Druid SQL queries using the [Druid JDBC driver](./sql-jdbc.md), which is
+recommended, or the [Avatica JDBC driver](./sql-jdbc-avatica.md).
+This approach is useful when integrating Druid with BI tools or Java applications.
 
-#### GroupBy
+With the Druid JDBC driver, you can set query context parameters in the connection URL, in a connection properties
+object, or with `SET` statements. For details and examples, see
+[Query context parameters](./sql-jdbc.md#query-context-parameters).
 
-GroupBy的[查询上下文参数](groupby.md)可以专门查看GroupBy查询页
+With the Avatica JDBC driver, you must set query context parameters in a connection properties object. For an example,
+see [Avatica JDBC driver](./sql-jdbc-avatica.md).
 
-### 矢量化参数
+### SET statements
 
-GroupBy和Timeseries查询类型可以在*矢量化*模式下运行，通过一次处理多个行来加快查询执行。并非所有查询都可以矢量化。特别是矢量化目前有以下要求：
-* 所有查询级筛选器必须能够在位图索引上运行，或者必须提供矢量化的行匹配器。其中包括"selector"、"bound"、"in"、"like"、"regex"、"search"、"and"、"or"和"not"
-* 筛选聚合器中的所有筛选器都必须提供矢量化的行匹配器
-* 所有聚合器必须提供矢量化实现。其中包括"count"、"doubleSum"、"floatSum"、"longSum"、"hyperUnique"和"filtered"
-* 没有虚拟列
-* 对于GroupBy：所有维度spec都必须是"default"（没有提取函数或过滤的维度spec）
-* 对于GroupBy：没有多值维度
-* 对于时间序列：没有"降序"顺序
-* 只有不可变的片段（不是实时的）
-* 仅[表数据源](datasource.md)（不包括联接、子查询、查找或内联数据源）
+You can use the SET command to specify SQL query context parameters that modify the behavior of a Druid SQL query. Druid accepts one or more SET statements before the main SQL query. The SET command works in the web console, the Druid SQL HTTP API, and the [Druid JDBC driver](./sql-jdbc.md#set-statements).
 
-其他查询类型（如TopN、Scan、Select和Search）忽略"vectorize"参数，将在不进行矢量化的情况下执行。这些查询类型将忽略"vectorize"参数，即使它被设置为"force"。
+In the web console, you can write your SET statements followed by your query directly. For example:
 
-| 属性 | 默认值 | 描述 |
-|-|-|-|
-| vectorize | `true` | 启用或者禁用矢量化查询执行。 可能的值有 `false`(禁用), `true`（如果可能则启用，否则禁用）和 `force`(已启用，无法矢量化的groupBy和Timeseries查询将会失败)。"force"设置的目的是帮助测试，在生产中通常不起作用（因为实时段永远不能通过矢量化执行进行处理，因此对实时数据的任何查询都将失败）。设置该值将覆盖 `druid.query.vectorize` |
-| vectorSize | `512` | 设置一个特定查询的行数批量大小，设置该值将覆盖 `druid.query.vectorSize` 的值 |
+```sql
+SET sqlTimeZone = 'America/Los_Angeles';
+SELECT * FROM wikipedia WHERE user = 'BlueMoon2662';
+```
+
+You can also include your SET statements as part of the query string in your HTTP API call. For example:
+
+```bash
+curl -X POST 'http://localhost:8888/druid/v2/sql' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "query": "SET sqlTimeZone='\''America/Los_Angeles'\''; SELECT * FROM wikipedia WHERE user='\''BlueMoon2662'\''"
+}'
+```
+
+You can also combine SET statements with the `context` field. If you include both, the parameter value in SET takes precedence:
+
+```bash
+curl -X POST 'http://localhost:8888/druid/v2/sql' \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "query": "SET sqlTimeZone='\''America/Los_Angeles'\''; SELECT * FROM wikipedia WHERE user='\''BlueMoon2662'\''",
+    "context": {
+      "sqlTimeZone": "UTC"
+    }
+}'
+```
+
+For more details on how to use the SET command in your SQL query, see [SET](sql.md#set).
+
+:::info
+You cannot use SET statements with the [Avatica JDBC driver](./sql-jdbc-avatica.md). Use the
+[Druid JDBC driver](./sql-jdbc.md#set-statements) instead.
+:::
+
+
+## Native queries
+
+For native queries, you can include query context parameters in a JSON object named `context` within your query or through the [web console](#web-console).
+
+The following example shows a native query that sets the `sqlTimeZone` to `America/Los_Angeles` and `queryId` to `only_query_id_test`:
+
+```json
+{
+  "queryType": "timeseries",
+  "dataSource": "wikipedia",
+  "granularity": "day",
+  "descending": true,
+  "filter": {
+    "type": "and",
+    "fields": [
+      { "type": "selector", "dimension": "countryName", "value": "Australia" },
+      { "type": "selector", "dimension": "isAnonymous", "value": "true" }
+    ]
+  },
+  "aggregations": [
+    { "type": "count", "name": "row_count" }
+  ],
+  "intervals": ["2015-09-12T00:00:00.000/2015-09-13T00:00:00.000"],
+  "context": {
+    "sqlTimeZone": "America/Los_Angeles",
+    "queryId": "only_query_id_test",
+  }
+}
+```
+
+
+## Runtime properties
+
+You can configure query context parameters globally by adding a runtime property to your configuration file.
+The property takes the following format:
+
+```properties
+druid.query.default.context.{PARAMETER}={VALUE}
+```
+
+Replace `PARAMETER` with the query context parameter and `VALUE` with its value.
+For example:
+
+```properties
+druid.query.default.context.debug=true
+```
+
+For more information, see [Configuration reference](../configuration/index.md#overriding-default-query-context-values).
+
+
+## Query context precedence
+
+For a given query context, Druid determines the final query context value to use based on the following order of precedence, from lowest to highest:
+
+1. **Built-in defaults**: Druid uses the documented default values if you don’t specify anything.
+
+2. **Runtime properties**: If you configure parameters as `druid.query.default.context.{PARAMETER}` in the configuration files, these override the built-in defaults and act as your system-wide defaults.
+
+3. **Broker Dynamic Config**: If you configure query context parameters in the Broker's dynamic config (see [Broker Dynamic Config](../api-reference/dynamic-configuration-api.md)). Overrides built-in defaults and runtime properties.
+
+4. **Context object in HTTP request**: Parameters passed within the JSON `context` object override built-in defaults, runtime properties, and Broker dynamic configs.
+
+5. **SET statements**: Parameters set in Druid SQL using `SET key=value;` take the highest precedence and override all other settings.
+
+
+## Learn more
+
+For more information, see the following topics:
+
+- [Query context reference](query-context-reference.md) for available query context parameters.
+- [SQL query context](sql-query-context.md) for SQL-specific context parameters.
+- [Multi-stage query context](../multi-stage-query/reference.md#context-parameters) for context parameters specific to SQL-based ingestion.
+- [Native queries](querying.md) for details on constructing native queries with context.
+- [SET](sql.md#set) for complete syntax and usage of SET statements.

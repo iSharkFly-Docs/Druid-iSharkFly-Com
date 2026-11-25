@@ -1,237 +1,226 @@
-# 快速开始
+---
+title: "本地快速入门"
+sidebar_label: "本地快速入门"
+---
 
-在本快速开始的内容部分，将向你介绍有关如何开始使用 Apache Druid 和一些相关的基本特性。
-当你按照给出的步骤完成操作后，你将能够安装并且运行 Druid 和使用自带的批量数据摄取（ingestion）特性向安装成功的 Druid 实例中导入数据。
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one
+  ~ or more contributor license agreements.  See the NOTICE file
+  ~ distributed with this work for additional information
+  ~ regarding copyright ownership.  The ASF licenses this file
+  ~ to you under the Apache License, Version 2.0 (the
+  ~ "License"); you may not use this file except in compliance
+  ~ with the License.  You may obtain a copy of the License at
+  ~
+  ~   http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing,
+  ~ software distributed under the License is distributed on an
+  ~ "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  ~ KIND, either express or implied.  See the License for the
+  ~ specific language governing permissions and limitations
+  ~ under the License.
+  -->
 
-::: warning
-当前翻译基于的 Druid 版本为 apache-druid-0.21.1，本页面中的有关下载链接可能会随着版本更新而失效。
-请自行根据官方办法的发行进度进行搜索更新和下载。
-:::
+# 本地快速入门
 
+本快速入门将帮助你安装 Apache&circledR; Druid，并介绍 Druid 的摄取和查询功能。完成本教程需要一台至少有 6 GiB 内存的机器。
 
-在开始我们下面的步骤之前，请先阅读 [Druid 概述](../design/index.md) 和 [数据摄取（ingestion）概述](../ingestion/index.md) 中的内容。
-因为下面使用的步骤将会参照在前面 2 个 页面中提到过的一些概念和定义。
+在本快速入门中，你将：
+- 安装 Druid
+- 启动 Druid 服务
+- 使用 SQL 摄取和查询数据
 
-## 安装要求
+Druid 支持多种摄取方式。完成本教程后，请参阅
+[摄取](../ingestion/index.md)页面，确定哪种摄取方式最适合你。
 
-你可以按照后续的步骤在一个相对机器性能比较小的计算机上进行安装。例如我们说的笔记本电脑（4 CPU 和 16 GB 的内存）。 
+## 前提条件 {#prerequisites}
 
-针对不同的机器性能和安装条件，Druid 有一系列的安装配置属性。例如, `micro-quickstart` 配置属性对需要进行 Druid 评估时候的计算机性能进行了配置。
-如果你希望对 Druid 的计算性能进行评估或者对计算能力进行调整的话，你可能需要更大和更好性能的计算机并且配置属性（profile）。
+你可以在配置相对一般的机器上完成以下步骤，例如一台有 6 GiB 内存的工作站或虚拟服务器。
 
-Druid 配置属性包括有从 _Nano-Quickstart_ 配置 （1 CPU, 4GB RAM） 到 _X-Large_ 配置（64 CPU, 512GB RAM）。
+安装所用机器的软件要求如下：
 
-有关更多的配置信息，请参考 [独立服务器部署](../operations/single-server.md) 页面中的内容
-另外，如果你希望对 Druid 进行集群部署的话，请参考  [集群服务器部署](./cluster.md) 页面中的内容来了解更多有关 Druid 集群部署中的配置。
+* Linux、Mac OS X 或其他类 Unix 操作系统（不支持 Windows）
+* [Java 25](../operations/java.md)
+* Python 3 
+* Perl 5
 
-针对运行 Druid 的计算机，你需要完成下面的软件配置：
+必须能够使用 Java：要么 Java 在你的 path 中，要么设置了 `JAVA_HOME` 或 `DRUID_JAVA_HOME` 环境变量之一。
+你可以运行 `apache-druid-39.0.0/bin/verify-java` 来验证你的环境是否满足 Java 要求。
 
-* Linux， Mac OS X， 或者其他基于 Unix 的操作系统（**不能部署在 Windows 上**）
-* Java 8, Update 92 或者后续版本 (8u92+)
+在安装生产环境的 Druid 实例之前，请务必阅读[安全
+概述](../operations/security-overview.md)。一般来说，应避免以 root 用户身份运行 Druid，可以考虑创建一个
+专门用于运行 Druid 的用户账号。  
 
-> Druid 官方只支持 Java 8 only。对其他主要的 Java 版本进行支持目前还主要是实验性的。
+## 安装 Druid {#install-druid}
 
-> Druid 通过计算机中的环境变量 `JAVA_HOME` 或者 `DRUID_JAVA_HOME` 来找到安装的 Java 版本。如果你的计算机中安装有多个版本的 Java，那么你可以通过
-> 设置环境变量 `DRUID_JAVA_HOME` 来让你安装的 Druid 实例找到相应的 Java 版本。
-> 可以运行 Druid 程序中的 `bin/verify-java` 脚本来查看当前运行的 Java 版本。
+从 Apache Druid 下载 [\{\{DRUIDVERSION}} 发行版](https://druid.apache.org/downloads/)。 
 
-在将 Druid 安装到生产环境的时候，你需要注意 Druid 实例运行的用户账号是什么。因为 Druid 控制台用户的权限和当前 Druid 实例运行的用户权限是相同的。
-例如，如果你使用 Druid 的控制台对文件进行浏览的话，那么操作系统通只显示这个用户能够访问到的文件，或者说有权限进行查看的文件进行显示。
-一般来说，我们是不希望 Druid 以 root 用户的权限来运行的。因此针对 Druid 的安装环境，可以考虑针对 Druid 实例，在操作系统中创建一个只供 Druid 运行的用户。
+在终端中解压文件，并进入发行版目录：
 
-## 第 1 步：安装 Druid
+```bash
+tar -xzf apache-druid-39.0.0-bin.tar.gz
+cd apache-druid-39.0.0
+```
 
-当你确定你的系统已经满足 [安装要求](#安装要求) 的所有内容后，请按照下面的步骤： 
+发行版目录中包含 `LICENSE` 和 `NOTICE` 文件，以及存放可执行文件、配置文件、示例数据等内容的子目录。
 
-1. 下载
-下载地址为： [apache-druid-0.21.1 发布（release）](https://www.apache.org/dyn/closer.cgi?path=/druid/0.21.1/apache-druid-0.21.1-bin.tar.gz).
-2. 在你的控制台中，将下载的压缩包进行解压到当前目录，并且进入到解压的目录，或者你将目录移动到你希望部署的的目录中：
-   ```bash
-   tar -xzf apache-druid-apache-druid-0.21.1-bin.tar.gz
-   cd apache-druid-apache-druid-0.21.1
+## 启动 Druid 服务 {#start-up-druid-services}
+
+使用自动单机配置启动 Druid 服务。
+该配置包含适用于本教程的默认设置。
+
+你可以在 `conf/druid/auto` 下的配置文件中查看这些默认设置。
+
+在 `apache-druid-39.0.0` 包的根目录下运行以下命令：
+
+```bash
+./bin/start-druid
+```
+
+该命令会启动 ZooKeeper 和各个 Druid 服务的实例。
+例如：
+
+```bash
+$ ./bin/start-druid
+[Tue Nov 29 16:31:06 2022] Starting Apache Druid.
+[Tue Nov 29 16:31:06 2022] Open http://localhost:8888/ in your browser to access the web console.
+[Tue Nov 29 16:31:06 2022] Or, if you have enabled TLS, use https on port 9088.
+[Tue Nov 29 16:31:06 2022] Starting services with log directory [/apache-druid-39.0.0/log].
+[Tue Nov 29 16:31:06 2022] Running command[zk]: bin/run-zk conf
+[Tue Nov 29 16:31:06 2022] Running command[broker]: bin/run-druid broker /apache-druid-39.0.0/conf/druid/single-server/quickstart '-Xms1187m -Xmx1187m -XX:MaxDirectMemorySize=791m'
+[Tue Nov 29 16:31:06 2022] Running command[router]: bin/run-druid router /apache-druid-39.0.0/conf/druid/single-server/quickstart '-Xms128m -Xmx128m'
+[Tue Nov 29 16:31:06 2022] Running command[coordinator-overlord]: bin/run-druid coordinator-overlord /apache-druid-39.0.0/conf/druid/single-server/quickstart '-Xms1290m -Xmx1290m'
+[Tue Nov 29 16:31:06 2022] Running command[historical]: bin/run-druid historical /apache-druid-39.0.0/conf/druid/single-server/quickstart '-Xms1376m -Xmx1376m -XX:MaxDirectMemorySize=2064m'
+[Tue Nov 29 16:31:06 2022] Running command[middleManager]: bin/run-druid middleManager /apache-druid-39.0.0/conf/druid/single-server/quickstart '-Xms64m -Xmx64m' '-Ddruid.worker.capacity=2 -Ddruid.indexer.runner.javaOptsArray=["-server","-Duser.timezone=UTC","-Dfile.encoding=UTF-8","-XX:+ExitOnOutOfMemoryError","-Djava.util.logging.manager=org.apache.logging.log4j.jul.LogManager","-Xms256m","-Xmx256m","-XX:MaxDirectMemorySize=256m"]'
+```
+
+Druid 最多可能使用系统总可用内存的 80%。
+如需显式设置 Druid 可用的总内存，请为内存参数传入一个值，例如 `./bin/start-druid -m 16g`。 
+
+Druid 将所有持久化状态数据（例如集群的元数据存储和数据段）保存在 `apache-druid-39.0.0/var` 中。
+每个服务都会写入 `apache-druid-39.0.0/log` 下的一个日志文件。
+
+任何时候，你都可以删除整个 `var` 目录，将 Druid 恢复到刚安装完成时的初始状态。例如，在做不同的 Druid 教程之间或者完成实验之后，你可能希望这样做，以便从一个全新的实例开始。 
+
+任何时候要停止 Druid，在终端中按 CTRL+C 即可。这会退出 `bin/start-druid` 脚本并终止所有 Druid 进程。
+
+## 打开 Web 控制台 {#open-the-web-console}
+
+启动 Druid 服务后，在 [http://localhost:8888](http://localhost:8888) 打开 [Web 控制台](../operations/web-console.md)。 
+
+![Web 控制台](../en/assets/tutorial-quickstart-01.png "Web 控制台")
+
+所有 Druid 服务可能需要几秒钟才能完成启动，其中包括提供控制台的 [Druid Router](../design/router.md)。如果在启动完成之前就尝试打开 Web 控制台，浏览器中可能会出现错误。请稍等片刻再试。
+
+在本快速入门中，你将使用 Web 控制台执行摄取。MSQ 任务引擎专门使用 **Query**（查询）视图来编辑和运行 SQL 查询。
+有关 **Query** 视图与多阶段查询架构及 MSQ 任务引擎相关功能的完整介绍，请参阅 [UI 使用指南](../operations/web-console.md)。
+
+## 加载数据 {#load-data}
+
+Druid 发行版自带了可用于测试的示例数据集 `wikiticker-2015-09-12-sampled.json.gz`。该示例数据集位于 Druid 根目录下的 `quickstart/tutorial/` 文件夹中，内容是某一天的 Wikipedia 页面编辑记录。 
+
+按照以下步骤加载 Wikipedia 示例数据集：
+
+1. 在 **Query** 视图中，点击 **Connect external data**（连接外部数据）。
+2. 选择 **Local disk**（本地磁盘）图块，并输入以下值：
+
+   - **Base directory**：`quickstart/tutorial/`
+
+   - **File filter**：`wikiticker-2015-09-12-sampled.json.gz` 
+
+   ![数据位置](../en/assets/tutorial-quickstart-02.png "数据位置")
+
+   UI 允许分别输入基础目录和[通配符文件过滤器](https://commons.apache.org/proper/commons-io/apidocs/org/apache/commons/io/filefilter/WildcardFileFilter.html)，这样你就可以一次指定多个要摄取的文件。
+
+3. 点击 **Connect data**。 
+4. 在 **Parse**（解析）页面上，你可以查看原始数据，并在将数据加载到 Druid 之前执行以下可选操作： 
+   - 展开某一行，查看对应的源数据。
+   - 从 **Input format** 选项中选择，自定义数据的处理方式。
+   - 调整数据的主时间戳列。
+   Druid 要求数据具有一个主时间戳列（内部存储在名为 `__time` 的列中）。
+   如果你的数据集没有时间戳，Druid 会使用默认值 `1970-01-01 00:00:00`。
+
+   ![数据示例](../en/assets/tutorial-quickstart-03.png "数据示例")
+
+5. 点击 **Done**。你会回到 **Query** 视图，其中显示了新生成的查询。
+   该查询会将示例数据插入名为 `wikiticker-2015-09-12-sampled` 的表中。
+
+   <details>
+   <summary>显示查询</summary>
+
+   ```sql
+   REPLACE INTO "wikiticker-2015-09-12-sampled" OVERWRITE ALL
+   WITH input_data AS (SELECT *
+   FROM TABLE(
+     EXTERN(
+       '{"type":"local","baseDir":"quickstart/tutorial/","filter":"wikiticker-2015-09-12-sampled.json.gz"}',
+       '{"type":"json"}',
+       '[{"name":"time","type":"string"},{"name":"channel","type":"string"},{"name":"cityName","type":"string"},{"name":"comment","type":"string"},{"name":"countryIsoCode","type":"string"},{"name":"countryName","type":"string"},{"name":"isAnonymous","type":"string"},{"name":"isMinor","type":"string"},{"name":"isNew","type":"string"},{"name":"isRobot","type":"string"},{"name":"isUnpatrolled","type":"string"},{"name":"metroCode","type":"long"},{"name":"namespace","type":"string"},{"name":"page","type":"string"},{"name":"regionIsoCode","type":"string"},{"name":"regionName","type":"string"},{"name":"user","type":"string"},{"name":"delta","type":"long"},{"name":"added","type":"long"},{"name":"deleted","type":"long"}]'
+        )
+      ))
+   SELECT
+     TIME_PARSE("time") AS __time,
+     channel,
+     cityName,
+     comment,
+     countryIsoCode,
+     countryName,
+     isAnonymous,
+     isMinor,
+     isNew,
+     isRobot,
+     isUnpatrolled,
+     metroCode,
+     namespace,
+     page,
+     regionIsoCode,
+     regionName,
+     user,
+     delta,
+     added,
+     deleted
+   FROM input_data
+   PARTITIONED BY DAY
    ```
-在解压后的目录中，你会看到 `LICENSE` 和 `NOTICE` 文件，以及一些子目录，在这些子目录中保存有可执行文件，配置文件，示例数据和其他的内容。
+   </details>
 
-在安装包中可能有下面的文件和用途供参考：
+6. 你还可以点击 **Preview**（预览），在摄取之前查看数据的大致样貌。
+7. 编辑查询的第一行，将默认的目标数据源名称从 `wikiticker-2015-09-12-sampled` 改为 `wikipedia`。
+8. 点击 **Run** 执行查询。任务可能需要一两分钟才能完成。完成后，任务会显示其运行时长以及插入表中的行数。该视图设置为自动刷新，因此你无需刷新浏览器即可看到状态变化。
 
-* `LICENSE`和`NOTICE` - 文件
-* `bin/*` - 启动或停止的脚本
-* `conf/*` - 用于单节点部署和集群部署的示例配置
-* `extensions/*` - Druid 核心扩展
-* `hadoop-dependencies/*` - Druid Hadoop 依赖
-* `lib/*` - Druid 核心库和依赖
-* `quickstart/*` - 配置文件，样例数据，以及快速入门教材的其他文件
+    ![运行查询](../en/assets/tutorial-quickstart-04.png "运行查询")
 
-## 第 2 步：启动 Druid 服务
+   任务成功表示 Druid 数据服务器已经获取了一个或多个段。
 
-针对一台计算机，你可以使用 `micro-quickstart` 配置来启动所有 Druid 的服务。 
+## 查询数据 {#query-data}
 
-在 apache-druid-apache-druid-0.21.1 包的根目录下，运行下面的命令：
+摄取作业完成后，就可以查询数据了。 
 
-```bash
-./bin/start-micro-quickstart
+在 **Query** 视图中运行以下查询，列出排名靠前的频道：
+
+```sql
+SELECT
+  channel,
+  COUNT(*)
+FROM "wikipedia"
+GROUP BY channel
+ORDER BY COUNT(*) DESC
 ```
 
-上面的命令将会启动 ZooKeeper 和 Druid 服务：
+![Query 视图](../en/assets/tutorial-quickstart-05.png "Query 视图")
 
-```bash
-$ ./bin/start-micro-quickstart
-[Fri May  3 11:40:50 2019] Running command[zk], logging to[/apache-druid-apache-druid-0.21.1/var/sv/zk.log]: bin/run-zk conf
-[Fri May  3 11:40:50 2019] Running command[coordinator-overlord], logging to[/apache-druid-apache-druid-0.21.1/var/sv/coordinator-overlord.log]: bin/run-druid coordinator-overlord conf/druid/single-server/micro-quickstart
-[Fri May  3 11:40:50 2019] Running command[broker], logging to[/apache-druid-apache-druid-0.21.1/var/sv/broker.log]: bin/run-druid broker conf/druid/single-server/micro-quickstart
-[Fri May  3 11:40:50 2019] Running command[router], logging to[/apache-druid-apache-druid-0.21.1/var/sv/router.log]: bin/run-druid router conf/druid/single-server/micro-quickstart
-[Fri May  3 11:40:50 2019] Running command[historical], logging to[/apache-druid-apache-druid-0.21.1/var/sv/historical.log]: bin/run-druid historical conf/druid/single-server/micro-quickstart
-[Fri May  3 11:40:50 2019] Running command[middleManager], logging to[/apache-druid-apache-druid-0.21.1/var/sv/middleManager.log]: bin/run-druid middleManager conf/druid/single-server/micro-quickstart
-```
+恭喜！只用了一个快速入门，你就完成了从下载 Druid 到使用 MSQ 任务引擎查询数据的全过程。
 
-如上面输出的内容表示的，集群元数据存储（cluster metadata store） 和服务段（segments for the service）都会保存在 Druid 根目录下面的 `var` 目录中。
-这个 Druid 的根目录就是 apache-druid-apache-druid-0.21.1，换句话说就是你最开始解压并且既然怒的目录。
+## 后续步骤 {#next-steps}
 
-所有的服务将会把日志写入到 `var/sv` 目录中，同时也会将脚本的控制台输出按照上面的格式进行输出。
+更多信息请参阅以下主题：
 
-在任何时候，如果你删除 `var` 目录的话，那你按照的 Druid 实例将会返回到原始初始化后的状态。
+* [Druid SQL 概述](../querying/sql.md)或[查询教程](./tutorial-query.md)：了解如何查询你刚刚摄取的数据。
+* [摄取概述](../ingestion/index.md)：了解摄取更多数据的各种方式。
+* [教程：使用 SQL 加载文件](./tutorial-msq-extern.md)：了解如何生成将外部数据加载到 Druid 数据源中的 SQL 查询。
+* [教程：使用原生批量摄取加载数据](tutorial-batch-native.md)：使用 Druid 的原生批量摄取功能加载和查询数据。
+* [教程：从 Apache Kafka 加载流数据](./tutorial-kafka.md)：从 Kafka topic 加载流式数据。
+* [扩展](../configuration/extensions.md)：了解 Druid 扩展的详细信息。
 
-例如，如果你在完成了一个 Druid 的展示或者数据处理后希望开始一个全新完整的实例，那么你可以直接删除 `var` 目录就可以了。 
-
-如果你希望推出当前 Druid 的实例的话，在终端中使用快捷键 CTRL-C 来退出当前运行的模式。这个命令将会退出 `bin/start-micro-quickstart` 脚本，并且终止所有 Druid 的进程。
-
-
-## 第 3 步：访问 Druid 控制台 
-
-当 Druid 的进程完全启动后，打开  [Druid 控制台（console）](../operations/druid-console.md) 。访问的地址为： [http://localhost:8888](http://localhost:8888) 默认的使用端口为 8888。 
-
-![Druid console](../assets/tutorial-quickstart-01.png ':size=690')
-
-整个过程可能还需要耗费几秒钟的时间等待所有的 Druid 服务启动，包括 [Druid router](../design/router.md) 这个服务。
-
-在 Druid 中 router 服务是提供控制台访问的的服务。
-
-如果在所有 Druid 服务器都完全启动之前尝试访问控制台的话，那么很有可能会得到浏览器的房屋错误提示信息，请等待一些时间再尝试访问。
-
-
-## 第 4 步：导入数据
-Druid 是通过读取和存储有关导入数据的摘要（schema）来完成导入的。
-你可以完全手写一个数据导入参数摘要，或者使用 _data loader_ 来替你完成对数据摘要的定义。在这里我们通过使用 Druid 的原生批量数据导入来进行演示操作。
-
-在 Druid 的发行包中还打包了一个可以供测试的样例数据。这个样例数据位于在 Druid 根目录下面的 `quickstart/tutorial/wikiticker-2015-09-12-sampled.json.gz` 路径下。
-这个文件包含有给定日期（2015年9月12日）发生在 Wikipedia 上的所有页面编辑事件。
-
-1. 从 Druid 的控制台顶部，单击 **载入数据（Load data）**  (![Load data](../assets/tutorial-batch-data-loader-00.png))。
-
-2. 然后选择 **从磁盘载入（Local disk）** ，然后再单击选择 **连接数据（Connect data）**。
-
-   ![Data loader init](../assets/tutorial-batch-data-loader-01.png ':size=690')
-
-3. 输入下面的指定参数：
-   - **基础目录（Base directory）**: `quickstart/tutorial/`
-
-   - **文件过滤器（File filter）**: `wikiticker-2015-09-12-sampled.json.gz` 
-
-   ![Data location](../assets/tutorial-batch-data-loader-015.png ':size=690')
-   在给定的 UI 界面中，输入基础的目录名称和 [通配文件过滤器](https://commons.apache.org/proper/commons-io/apidocs/org/apache/commons/io/filefilter/WildcardFileFilter.html) , 这种配置方式是为了能够让你在一次导入的过程中选择多个文件。
-
-4. 单击 **应用（Apply）**
-   数据载入器将会显示原始数据（raw data），在这里能够为你对数据检查提供一个机会，你可以通过数据载入器查看给出的数据结构是不是自己想要的数据结构。
-
-   ![Data loader sample](../assets/tutorial-batch-data-loader-02.png ':size=690')
-
-   请注意到当前我们对数据进行导入的步骤，在现在这个过程中的步骤为 **Connect**，这个将会显示在控制台的顶部，具体的菜单栏如下图显示的样式。
-   
-   ![Load data](../assets/tutorial-batch-data-loader-12.png ':size=690')
-   
-   你可以在当前的界面中对需要进行的步骤进行调整，你可以向前移动步骤，你也可以向后移动步骤。
-
-5. 单击 **下一步：处理数据（Parse data）**.
-   数据载入工具将会根据载入的数据格式尝试自动确定需要使用的数据处理器。在现在的这个案例中，数据载入工具将会需要载入的数据认定为 `json` 格式。
-   认定的结果显示在页面的 **Input format** 字段内。 
-
-   ![Data loader parse data](../assets/tutorial-batch-data-loader-03.png ':size=690')
-
-   你也可以对这个格式进行调整，在 **Input format** 的选项中选择数据应该使用的格式，这样将会帮助 Druid 调用不同的数据格式处理器。
-
-6. 当 JSON 数据处理器被选择后，单击 **下一步：处理日期（Parse time）**。这个 **Parse time** 的设置就是让你能够查看和调整数据中针对时间的主键设置。
-
-   ![Data loader parse time](../assets/tutorial-batch-data-loader-04.png ':size=690')
-
-   Druid 要求所有数据必须有一个 timestamp 的主键字段（这个主键字段被定义和存储在 `__time`）中。
-   如果你需要导入的数据没有时间字段的话，那么请选择  `Constant value`。在我们现在的示例中，数据载入器确定 `time` 字段是唯一可以被用来作为数据时间字段的数据。
-
-7. 单击 **下一步：转换（Transform）**, **下一步：过滤器（Filter）**，然后再  **下一步：配置摘要（schema）**，跳过一些步骤
-   因为针对本教程来说，你并不需要对导入时间进行换行，所以你不需要调整 转换（Transform） 和 过滤器（Filter） 的配置。
-
-8. 配置摘要（schema） 是你对 [dimensions](../ingestion/index.md#dimensions) 和 [metrics](../ingestion/index.md#metrics) 在导入数据的时候配置的地方。
-   这个界面显示的是当我们对数据在 Druid 中进行导入的时候，数据是如何在 Druid 中进行存储和表现的。
-
-   因为我们提交的数据集非常小，因此我们可以关闭 [回滚（rollup）](../ingestion/index.md#rollup) ，**Rollup** 的开关将不会在这个时候显示来供你选择。
-
-   ![Data loader schema](../assets/tutorial-batch-data-loader-05.png ':size=690')
-
-
-10. 单击 **下一步：分区（Partition）** 来配置数据是如何在段（segments）中进行拆分的，选择  `DAY` 做为 **段粒度（Segment granularity）**
-
-    ![Data loader partition](../assets/tutorial-batch-data-loader-06.png ':size=690')
-
-    因为当前的数据集是一个非常小的数据库，我们可以只使用单一段（segment）就可以了，简单来说就是使用 `DAY` 来作为 段粒度（Segment granularity）。
-
-11. 单击 **下一步：调整（Tune）** 和 **下一步：发布（Publish）**
-
-12. 在发布（Publish）的设置中，你需要在 Druid 的数据源的名称，我们可以选择默认的名字，这个名字将数据源的名称从 `wikiticker-2015-09-12-sampled` 修改为 `wikipedia`。 
-
-    ![Data loader publish](../assets/tutorial-batch-data-loader-07.png ':size=690')
-
-
-13. 单击 **下一步：编辑特性（ Edit spec）** 来在数据导入器中查看需要导入的数据特性。 
-
-    ![Data loader spec](../assets/tutorial-batch-data-loader-08.png ':size=690')
-
-    你可以随意的通过页面中的导航返回到前面的页面中对配置进行调整。简单来说你可以对特性目录进行编辑，来查看编辑后的配置是如何对前面的步骤产生影响的。
-
-    > 针对更多有关在 Druid 中载入导入数据配置的方法，请参考页面： [教程：载入一个文件](tutorial-batch.md). 
-
-14. 当你对所有的配置都满意并且觉得没有问题的时候，单击 **提交（Submit）**.
-
-    针对我们需要向 Druid 中导入 wikipedia 数据的任务将会显示在 导入视图（Ingestion view）中。 
-
-    ![Tasks view](../assets/tutorial-batch-data-loader-09.png ':size=690')
-
-    整个导入的过程可能需要耗费 1 到 2 分钟。当导入完成后，任务的状态将会显示为 "SUCCESS"，这表示的是导入的过程已经完成，任务已经结束了。
-    需要注意的是，导入过程的视图是自动刷新的，所以你不需要通过刷新浏览器来刷新页面后来查看状态的改变。
-
-    一个成功的任务表达的意思是：一个或者多个段（segments）被创建，同时从数据服务器上获取了数据。
-
-## 第 5 步：查询数据
-
-现在你就可以在 Druid 的控制台中的 datasource 标签页查看数据，同时你可以尝试使用下面的查询： 
-
-1. 从控制台的顶部单击 **数据源（Datasources）**  
-  
-   如果 wikipedia 的数据源没有显示的话，请等待一会让导入的段完成数据载入。一个数据源如果在 **Availability** 列中被定义显示为 "Fully available"， 
-   那么这个数据源就可以进行查询了。
-
-2. 但一个数据源显示为可用的时候，针对这个数据源打开 Actions (![Actions](../assets/datasources-action-button.png)) 菜单，然后选择  **使用 SQL 进行查询（Query with SQL）**。
-
-   ![Datasource view](../assets/tutorial-batch-data-loader-10.png ':size=690')
-
-   > 请注意，你还可以对数据源进行一些其他的操作，包括有配置，保留时间规则，压缩等。
-
-3. 运行下面的查询语句，`SELECT * FROM "wikipedia"` 来查看查询结果。
-
-   ![Query view](../assets/tutorial-batch-data-loader-11.png ':size=690')
-
-祝贺你！当你完成上面的步骤，并且能够从查询窗口中看到查询结果的话，那么你就完成了对 Druid 进行快速部署并且导入数据的全过程。
-请参考下面页面中的内容来对 Druid 进行后续步骤的操作。
-
-
-## 下一步
-
-在完成上面步骤中的快速导航后，请查看 [query 教程](../tutorials/tutorial-query.md) 页面中的内容来了解如何在 Druid 的控制台中使用查询语句。
-
-还有，如果你还希望从其他的数据导入方式中导入数据到 Druid，请参考下面的页面链接： 
-
-- [从 Apache Kafka 中加载流式数据](../tutorials/tutorial-kafka.md) – 如何从 Kafka 的主题中加载流式数据。
-- [使用 Apache Hadoop 载入一个文件](../tutorials/tutorial-batch-hadoop.md) – 如何使用远程 Hadoop 集群执行批处理文件加载
-- [编写一个你自己的数据导入规范](../tutorials/tutorial-ingestion-spec.md) – 如何编写新的数据导入规范并使用它来加载数据
-
-
-请注意，当你停止了 Druid 的服务后，可以通过删除 Druid 根目录下的 `var` 目录，并且再次运行 `bin/start-micro-quickstart` 脚本来让 Druid 启动一个完全新的实例 。
-如果你还希望导入相同的 Wikipedia 数据，并且使用不同的数据导入方式的话，你需要完成上面的删除步骤，然后再次启动 Druid，这是因为你可能会使用相同的数据导入。
+请记住，停止 Druid 服务后，下次你可以删除 Druid 根目录下的 `var` 目录，然后重新运行 `bin/start-druid` 脚本，以全新状态启动。在使用其他数据摄取教程之前，你可能需要这样做，因为这些教程使用的是同一个 Wikipedia 数据源。

@@ -1,12 +1,37 @@
-<!-- toc -->
+---
+title: "TimeBoundary queries"
+sidebar_label: "TimeBoundary"
+untranslated: true
+---
 
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one
+  ~ or more contributor license agreements.  See the NOTICE file
+  ~ distributed with this work for additional information
+  ~ regarding copyright ownership.  The ASF licenses this file
+  ~ to you under the Apache License, Version 2.0 (the
+  ~ "License"); you may not use this file except in compliance
+  ~ with the License.  You may obtain a copy of the License at
+  ~
+  ~   http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing,
+  ~ software distributed under the License is distributed on an
+  ~ "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  ~ KIND, either express or implied.  See the License for the
+  ~ specific language governing permissions and limitations
+  ~ under the License.
+  -->
 
-## TimeBoundary查询
+# TimeBoundary queries
 
-> [!WARNING]
-> Apache Druid支持两种查询语言： [Druid SQL](druidsql.md) 和 [原生查询](makeNativeQueries.md)。该文档描述了仅仅在原生查询中的一种查询方式。
+:::info
+ Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
+ This document describes a query
+ type that is only available in the native language.
+:::
 
-时间边界查询返回数据集的最早和最新数据点。语法是：
+Time boundary queries return the earliest and latest data points of a data set. The grammar is:
 
 ```json
 {
@@ -17,17 +42,17 @@
 }
 ```
 
-时间边界查询有3个主要部分：
+There are 3 main parts to a time boundary query:
 
-| 属性 | 描述 | 是否必须 |
-|-|-|-|
-| `queryType` | 该字符串始终为"search", Druid根据该字段来确定如何执行该查询 | 是 |
-| `dataSource` | 要查询的数据源， 类似于关系型数据库的表。 可以通过 [数据源](datasource.md) 来查看更多信息| 是 |
-| `bound` | 可选，设置为 `maxTime` 或 `minTime` 仅返回最新或最早的时间戳。如果未设置，则默认为返回两者 | 否 |
-| `filter` | 参考 [Filters](filters.md) | 否 |
-| `context` | 参见 [查询上下文](query-context.md) | 否 |
+|property|description|required?|
+|--------|-----------|---------|
+|queryType|This String should always be "timeBoundary"; this is the first thing Apache&circledR; Druid looks at to figure out how to interpret the query|yes|
+|dataSource|A String or Object defining the data source to query, very similar to a table in a relational database. See [DataSource](../querying/datasource.md) for more information.|yes|
+|bound   | Optional, set to `maxTime` or `minTime` to return only the latest or earliest timestamp. Default to returning both if not set| no |
+|filter|See [Filters](../querying/filters.md)|no|
+|context|See [Query context reference](../querying/query-context-reference.md)|no|
 
-结果的格式为：
+The format of the result is:
 
 ```json
 [ {

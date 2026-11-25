@@ -1,18 +1,47 @@
-# GroupBy 查询
+---
+title: "GroupBy queries"
+sidebar_label: "GroupBy"
+untranslated: true
+---
 
-> Apache Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
-> This document describes a query
-> type in the native language. For information about when Druid SQL will use this query type, refer to the
-> [SQL documentation](sql.md#query-types).
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one
+  ~ or more contributor license agreements.  See the NOTICE file
+  ~ distributed with this work for additional information
+  ~ regarding copyright ownership.  The ASF licenses this file
+  ~ to you under the Apache License, Version 2.0 (the
+  ~ "License"); you may not use this file except in compliance
+  ~ with the License.  You may obtain a copy of the License at
+  ~
+  ~   http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing,
+  ~ software distributed under the License is distributed on an
+  ~ "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  ~ KIND, either express or implied.  See the License for the
+  ~ specific language governing permissions and limitations
+  ~ under the License.
+  -->
 
-These types of Apache Druid queries take a groupBy query object and return an array of JSON objects where each object represents a
+# GroupBy queries
+
+:::info
+ Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
+ This document describes a query
+ type in the native language. For information about when Druid SQL will use this query type, refer to the
+ [SQL documentation](sql-translation.md#query-types).
+:::
+
+These types of Apache&circledR; Druid queries take a groupBy query object and return an array of JSON objects where each object represents a
 grouping asked for by the query.
 
-> Note: If you are doing aggregations with time as your only grouping, or an ordered groupBy over a single dimension,
-> consider [Timeseries](timeseriesquery.md) and [TopN](topnquery.md) queries as well as
-> groupBy. Their performance may be better in some cases. See [Alternatives](#alternatives) below for more details.
+:::info
+ Note: If you are doing aggregations with time as your only grouping, or an ordered groupBy over a single dimension,
+ consider [Timeseries](timeseriesquery.md) and [TopN](topnquery.md) queries as well as
+ groupBy. Their performance may be better in some cases. See [Alternatives](#alternatives) below for more details.
+:::
 
-一个分组查询（groupBy query）对象的查询脚本如下示例：
+An example groupBy query object is shown below:
 
 ``` json
 {
@@ -56,28 +85,25 @@ grouping asked for by the query.
 }
 ```
 
-下面的表格是有关分组查询（groupBy）的主要查询参数：
+Following are main parts to a groupBy query:
 
-|属性|描述|是否是必须的?|
+|property|description|required?|
 |--------|-----------|---------|
-|queryType|这个地方的字符串应该总是 "groupBy"；这个字段是 Druid 进行查询解析的时候首先查看的地方，Druid 会根据这个字符串来决定使用何种解析器。|是（YES）|
-|dataSource|这个字段是一个字符串或者对象。这个字段定义了查询的数据源，与关系数据库中的表的定义是非常相似的，请查看 [数据源（DataSource）](../querying/datasource.md) 页面中的内容来获得更多的信息。|是（YES）|
-|dimensions|这是一个 JSON 的列表，在这个 JSON 的列表中表达了 groupBy 的查询维度，请参考 [DimensionSpec](../querying/dimensionspecs.md) 页面中的内容来了解如何进行表述。 |是（YES）|
-|limitSpec|请查看 [LimitSpec](../querying/limitspec.md) 页面。|否（NO）|
-|having|请查看 [Having](../querying/having.md)页面。|否（NO）|
-|granularity|定义查询的粒度，请查看 [Granularities](../querying/granularities.md)页面。|是（YES）|
-|filter|请查看 [Filters](../querying/filters.md)页面。|否（NO）|
-|aggregations|请查看 [Aggregations](../querying/aggregations.md)页面。|否（NO）|
-|postAggregations|请查看 [Post Aggregations](../querying/post-aggregations.md)页面。|否（NO）|
-|intervals|一个使用了 ISO-8601 时间格式的 JSON 对象，这个对象定义了查询的时间范围。|是（YES）|
-|subtotalsSpec| 一个 JSON 数组，返回顶级 `维度(dimensions)` 子集分组的附加结果集。稍后将 [更详细地](groupbyquery.md#more-on-subtotalsspec) 对其进行描述。|否（NO）|
-|context|一个附加的 JSON 对象，这个对象将会被中一些标记位。|否（NO）|
+|queryType|This String should always be "groupBy"; this is the first thing Druid looks at to figure out how to interpret the query|yes|
+|dataSource|A String or Object defining the data source to query, very similar to a table in a relational database. See [DataSource](../querying/datasource.md) for more information.|yes|
+|dimensions|A JSON list of dimensions to do the groupBy over; or see [DimensionSpec](../querying/dimensionspecs.md) for ways to extract dimensions. |yes|
+|virtualColumns|A JSON list of [virtual columns](./virtual-columns.md). You can reference the virtual columns in `dimensions`, `aggregations`, or `postAggregations`.| no (default none)|
+|limitSpec|See [LimitSpec](../querying/limitspec.md).|no|
+|having|See [Having](../querying/having.md).|no|
+|granularity|Defines the granularity of the query. See [Granularities](../querying/granularities.md)|yes|
+|filter|See [Filters](../querying/filters.md)|no|
+|aggregations|See [Aggregations](../querying/aggregations.md)|no|
+|postAggregations|See [Post Aggregations](../querying/post-aggregations.md)|no|
+|intervals|A JSON Object representing ISO-8601 Intervals. This defines the time ranges to run the query over.|yes|
+|subtotalsSpec| A JSON array of arrays to return additional result sets for groupings of subsets of top level `dimensions`. It is [described later](groupbyquery.md#more-on-subtotalsspec) in more detail.|no|
+|context|An additional JSON Object which can be used to specify certain flags.|no|
 
-把它们放在一起，上面查询 `sample_datasource` 的表将会返回 *n\*m* 个数据点，查询允许返回最多 5000 个数据点，其中 n 是 `country` 维度的基数，m 是`device`维度的基数，在 2012-01-01 和 2012-01-03 之间的每一天。
-
-如果数据点的值大于 100，那么每个数据点将会包含 (long) sum 个 `total_usage`，对于特定的 `country` 和 `device` 分组，每个数据点都包含 `double total_usage` 除以 `data_transfer` 的结果。
-
-输出如下：
+To pull it all together, the above query would return *n\*m* data points, up to a maximum of 5000 points, where n is the cardinality of the `country` dimension, m is the cardinality of the `device` dimension, each day between 2012-01-01 and 2012-01-03, from the `sample_datasource` table. Each data point contains the (long) sum of `total_usage` if the value of the data point is greater than 100, the (double) sum of `data_transfer` and the (double) result of `total_usage` divided by `data_transfer` for the filter set for a particular grouping of `country` and `device`. The output looks like this:
 
 ```json
 [
@@ -107,7 +133,7 @@ grouping asked for by the query.
 ]
 ```
 
-## 多值维度上的表现
+## Behavior on multi-value dimensions
 
 groupBy queries can group on multi-value dimensions. When grouping on a multi-value dimension, _all_ values
 from matching rows will be used to generate one group per value. It's possible for a query to return more groups than
@@ -150,13 +176,13 @@ For example, consider a groupBy query like this one:
 ],
 ...
 ...
-"subtotalsSpec":[ ["D1", "D2", D3"], ["D1", "D3"], ["D3"]],
+"subtotalsSpec":[ ["D1", "D2", "D3"], ["D1", "D3"], ["D3"]],
 ..
 
 }
 ```
 
-The result of the subtotalsSpec would be equivalent to concatenating the result of three groupBy queries, with the "dimensions" field being `["D1", "D2", D3"]`, `["D1", "D3"]` and `["D3"]`, given the `DimensionSpec` shown above.
+The result of the subtotalsSpec would be equivalent to concatenating the result of three groupBy queries, with the "dimensions" field being `["D1", "D2", "D3"]`, `["D1", "D3"]` and `["D3"]`, given the `DimensionSpec` shown above.
 The response for the query above would look something like: 
 
 ```json
@@ -207,62 +233,40 @@ The response for the query above would look something like:
 ]
 ```
 
-> Notice that dimensions that are not included in an individual subtotalsSpec grouping are returned with a `null` value. This response format represents a behavior change as of Apache Druid 0.18.0. 
-> In release 0.17.0 and earlier, such dimensions were entirely excluded from the result. If you were relying on this old behavior to determine whether a particular dimension was not part of
-> a subtotal grouping, you can now use [Grouping aggregator](aggregations.md#grouping-aggregator) instead.  
+:::info
+ Notice that dimensions that are not included in an individual subtotalsSpec grouping are returned with a `null` value. This response format represents a behavior change as of Apache Druid 0.18.0.
+ In release 0.17.0 and earlier, such dimensions were entirely excluded from the result. If you were relying on this old behavior to determine whether a particular dimension was not part of
+ a subtotal grouping, you can now use [Grouping aggregator](aggregations.md#grouping-aggregator) instead.
+:::
 
 
 ## Implementation details
 
-### Strategies
-
-GroupBy queries can be executed using two different strategies. The default strategy for a cluster is determined by the
-"druid.query.groupBy.defaultStrategy" runtime property on the Broker. This can be overridden using "groupByStrategy" in
-the query context. If neither the context field nor the property is set, the "v2" strategy will be used.
-
-- "v2", the default, is designed to offer better performance and memory management. This strategy generates
-per-segment results using a fully off-heap map. Data processes merge the per-segment results using a fully off-heap
-concurrent facts map combined with an on-heap string dictionary. This may optionally involve spilling to disk. Data
-processes return sorted results to the Broker, which merges result streams using an N-way merge. The broker materializes
-the results if necessary (e.g. if the query sorts on columns other than its dimensions). Otherwise, it streams results
-back as they are merged.
-
-- "v1", a legacy engine, generates per-segment results on data processes (Historical, realtime, MiddleManager) using a map which
-is partially on-heap (dimension keys and the map itself) and partially off-heap (the aggregated values). Data processes then
-merge the per-segment results using Druid's indexing mechanism. This merging is multi-threaded by default, but can
-optionally be single-threaded. The Broker merges the final result set using Druid's indexing mechanism again. The broker
-merging is always single-threaded. Because the Broker merges results using the indexing mechanism, it must materialize
-the full result set before returning any results. On both the data processes and the Broker, the merging index is fully
-on-heap by default, but it can optionally store aggregated values off-heap.
-
-### Differences between v1 and v2
-
-Query API and results are compatible between the two engines; however, there are some differences from a cluster
-configuration perspective:
-
-- groupBy v1 controls resource usage using a row-based limit (maxResults) whereas groupBy v2 uses bytes-based limits.
-In addition, groupBy v1 merges results on-heap, whereas groupBy v2 merges results off-heap. These factors mean that
-memory tuning and resource limits behave differently between v1 and v2. In particular, due to this, some queries
-that can complete successfully in one engine may exceed resource limits and fail with the other engine. See the
-"Memory tuning and resource limits" section for more details.
-- groupBy v1 imposes no limit on the number of concurrently running queries, whereas groupBy v2 controls memory usage
-by using a finite-sized merge buffer pool. By default, the number of merge buffers is 1/4 the number of processing
-threads. You can adjust this as necessary to balance concurrency and memory usage.
-- groupBy v1 supports caching on either the Broker or Historical processes, whereas groupBy v2 only supports caching on
-Historical processes.
-- groupBy v2 supports both array-based aggregation and hash-based aggregation. The array-based aggregation is used only
-when the grouping key is a single indexed string column. In array-based aggregation, the dictionary-encoded value is used
-as the index, so the aggregated values in the array can be accessed directly without finding buckets based on hashing.
-
 ### Memory tuning and resource limits
 
-When using groupBy v2, three parameters control resource usage and limits:
+When using groupBy, the following parameters control resource usage and limits:
 
 - `druid.processing.buffer.sizeBytes`: size of the off-heap hash table used for aggregation, per query, in bytes. At
 most `druid.processing.numMergeBuffers` of these will be created at once, which also serves as an upper limit on the
 number of concurrently running groupBy queries.
-- `druid.query.groupBy.maxMergingDictionarySize`: size of the on-heap dictionary used when grouping on strings, per query,
-in bytes. Note that this is based on a rough estimate of the dictionary size, not the actual size.
+- `druid.query.groupBy.maxSelectorDictionarySize`: size of the on-heap segment-level dictionary used when grouping on
+string or array-valued expressions that do not have pre-existing dictionaries. There is at most one dictionary per
+processing thread; therefore there are up to `druid.processing.numThreads` of these. Note that the size is based on a
+rough estimate of the dictionary footprint.
+- `druid.query.groupBy.maxMergingDictionarySize`: size of the on-heap query-level dictionary used when grouping on
+any string expression. There is at most one dictionary per concurrently-running query; therefore there are up to
+`druid.server.http.numThreads` of these. Note that the size is based on a rough estimate of the dictionary footprint.
+- `druid.query.groupBy.maxSpillFileCount`: maximum number of spill files allowed per GroupBy query. When the limit is 
+reached, the query fails with a ResourceLimitExceededException. This property can be used to prevent historical nodes 
+from OOMs due to an excessive number of spill files being opened simultaneously during the merge phase. This config is 
+complementary to maxOnDiskStorage. maxOnDiskStorage limits total bytes across all spill files, but cannot prevent a large 
+number of tiny files — a query can create hundreds of thousands of spill files while staying well under the byte limit. 
+`maxSpillFileCount` fills this gap by limiting file count directly, which bounds the number of simultaneously open file handles 
+during the merge phase. This situation arises on queries that group on high-cardinality dimensions and contain many aggregators 
+and/or aggregators with large memory footprints. When aggregators like thetaSketch pre-allocate a large fixed buffer per row in 
+memory, causing the buffer to flush frequently with only a small number of rows; since each row corresponds to a unique 
+grouping key in a high-cardinality dimension, each sketch has seen very few values at flush time and serializes to only 
+a few bytes on disk using the sketch's compact format. Defaults to Integer.MAX_VALUE (unlimited).
 - `druid.query.groupBy.maxOnDiskStorage`: amount of space on disk used for aggregation, per query, in bytes. By default,
 this is 0, which means aggregation will not use disk.
 
@@ -275,7 +279,7 @@ sorted and flushed to disk. Then, both in-memory structures will be cleared out 
 then go on to exceed `maxOnDiskStorage` will fail with a "Resource limit exceeded" error indicating that they ran out of
 disk space.
 
-With groupBy v2, cluster operators should make sure that the off-heap hash tables and on-heap merging dictionaries
+With groupBy, cluster operators should make sure that the off-heap hash tables and on-heap merging dictionaries
 will not exceed available memory for the maximum possible concurrent query load (given by
 `druid.processing.numMergeBuffers`). See the [basic cluster tuning guide](../operations/basic-cluster-tuning.md) 
 for more details about direct memory usage, organized by Druid process type.
@@ -284,24 +288,18 @@ Brokers do not need merge buffers for basic groupBy queries. Queries with subque
 
 Historicals and ingestion tasks need one merge buffer for each groupBy query, unless [parallel combination](groupbyquery.md#parallel-combine) is enabled, in which case they need two merge buffers per query.
 
-When using groupBy v1, all aggregation is done on-heap, and resource limits are done through the parameter
-`druid.query.groupBy.maxResults`. This is a cap on the maximum number of results in a result set. Queries that exceed
-this limit will fail with a "Resource limit exceeded" error indicating they exceeded their row limit. Cluster
-operators should make sure that the on-heap aggregations will not exceed available JVM heap space for the expected
-concurrent query load.
-
-### Performance tuning for groupBy v2
+### Performance tuning for groupBy
 
 #### Limit pushdown optimization
 
-Druid pushes down the `limit` spec in groupBy queries to the segments on Historicals wherever possible to early prune unnecessary intermediate results and minimize the amount of data transferred to Brokers. By default, this technique is applied only when all fields in the `orderBy` spec is a subset of the grouping keys. This is because the `limitPushDown` doesn't guarantee the exact results if the `orderBy` spec includes any fields that are not in the grouping keys. However, you can enable this technique even in such cases if you can sacrifice some accuracy for fast query processing like in topN queries. See `forceLimitPushDown` in [advanced groupBy v2 configurations](#groupby-v2-configurations).
+Druid pushes down the `limit` spec in groupBy queries to the segments on Historicals wherever possible to early prune unnecessary intermediate results and minimize the amount of data transferred to Brokers. By default, this technique is applied only when all fields in the `orderBy` spec is a subset of the grouping keys. This is because the `limitPushDown` doesn't guarantee the exact results if the `orderBy` spec includes any fields that are not in the grouping keys. However, you can enable this technique even in such cases if you can sacrifice some accuracy for fast query processing like in topN queries. See `forceLimitPushDown` in [advanced configurations](#advanced-configurations).
 
 
 #### Optimizing hash table
 
-The groupBy v2 engine uses an open addressing hash table for aggregation. The hash table is initialized with a given initial bucket number and gradually grows on buffer full. On hash collisions, the linear probing technique is used.
+The groupBy engine uses an open addressing hash table for aggregation. The hash table is initialized with a given initial bucket number and gradually grows on buffer full. On hash collisions, the linear probing technique is used.
 
-The default number of initial buckets is 1024 and the default max load factor of the hash table is 0.7. If you can see too many collisions in the hash table, you can adjust these numbers. See `bufferGrouperInitialBuckets` and `bufferGrouperMaxLoadFactor` in [Advanced groupBy v2 configurations](#groupby-v2-configurations).
+The default number of initial buckets is 1024 and the default max load factor of the hash table is 0.7. If you can see too many collisions in the hash table, you can adjust these numbers. See `bufferGrouperInitialBuckets` and `bufferGrouperMaxLoadFactor` in [advanced configurations](#advanced-configurations).
 
 
 #### Parallel combine
@@ -319,16 +317,16 @@ longer time than timeseries or topN queries, they should release processing thre
 However, you might care about the performance of some really heavy groupBy queries. Usually, the performance bottleneck
 of heavy groupBy queries is merging sorted aggregates. In such cases, you can use processing threads for it as well.
 This is called _parallel combine_. To enable parallel combine, see `numParallelCombineThreads` in
-[Advanced groupBy v2 configurations](#groupby-v2-configurations). Note that parallel combine can be enabled only when
+[advanced configurations](#advanced-configurations). Note that parallel combine can be enabled only when
 data is actually spilled (see [Memory tuning and resource limits](#memory-tuning-and-resource-limits)).
 
-Once parallel combine is enabled, the groupBy v2 engine can create a combining tree for merging sorted aggregates. Each
+Once parallel combine is enabled, the groupBy engine can create a combining tree for merging sorted aggregates. Each
 intermediate node of the tree is a thread merging aggregates from the child nodes. The leaf node threads read and merge
 aggregates from hash tables including spilled ones. Usually, leaf processes are slower than intermediate nodes because they
 need to read data from disk. As a result, less threads are used for intermediate nodes by default. You can change the
-degree of intermediate nodes. See `intermediateCombineDegree` in [Advanced groupBy v2 configurations](#groupby-v2-configurations).
+degree of intermediate nodes. See `intermediateCombineDegree` in [advanced configurations](#advanced-configurations).
 
-Please note that each Historical needs two merge buffers to process a groupBy v2 query with parallel combine: one for
+Please note that each Historical needs two merge buffers to process a groupBy query with parallel combine: one for
 computing intermediate aggregates from each segment and another for combining intermediate aggregates in parallel.
 
 
@@ -346,58 +344,40 @@ results acceptable.
 
 ### Nested groupBys
 
-Nested groupBys (dataSource of type "query") are performed differently for "v1" and "v2". The Broker first runs the
-inner groupBy query in the usual way. "v1" strategy then materializes the inner query's results on-heap with Druid's
-indexing mechanism, and runs the outer query on these materialized results. "v2" strategy runs the outer query on the
-inner query's results stream with off-heap fact map and on-heap string dictionary that can spill to disk. Both
-strategy perform the outer query on the Broker in a single-threaded fashion.
+Nested groupBys (dataSource of type "query") are performed with the Broker first running the inner groupBy query in the
+usual way. Next, the outer query is run on the inner query's results stream with off-heap fact map and on-heap string
+dictionary that can spill to disk. The outer query is run on the Broker in a single-threaded fashion.
 
 ### Configurations
 
-This section describes the configurations for groupBy queries. You can set the runtime properties in the `runtime.properties` file on Broker, Historical, and MiddleManager processes. You can set the query context parameters through the [query context](query-context.md).
-
-#### Configurations for groupBy v2
+This section describes the configurations for groupBy queries. You can set the runtime properties in the `runtime.properties` file on Broker, Historical, and Middle Manager processes. You can set the query context parameters through the [query context](query-context-reference.md).
 
 Supported runtime properties:
 
 |Property|Description|Default|
 |--------|-----------|-------|
-|`druid.query.groupBy.maxMergingDictionarySize`|Maximum amount of heap space (approximately) to use for the string dictionary during merging. When the dictionary exceeds this size, a spill to disk will be triggered.|100000000|
+|`druid.query.groupBy.maxSelectorDictionarySize`|Maximum amount of heap space (approximately) to use for per-segment string dictionaries.  If set to `0` (automatic), each query's dictionary can use 10% of the Java heap divided by `druid.processing.numMergeBuffers`, or 1GB, whichever is smaller.<br /><br />See [Memory tuning and resource limits](#memory-tuning-and-resource-limits) for details on changing this property.|0 (automatic)|
+|`druid.query.groupBy.maxMergingDictionarySize`|Maximum amount of heap space (approximately) to use for per-query string dictionaries. When the dictionary exceeds this size, a spill to disk will be triggered. If set to `0` (automatic), each query's dictionary uses 30% of the Java heap divided by `druid.processing.numMergeBuffers`, or 1GB, whichever is smaller.<br /><br />See [Memory tuning and resource limits](#memory-tuning-and-resource-limits) for details on changing this property.|0 (automatic)|
 |`druid.query.groupBy.maxOnDiskStorage`|Maximum amount of disk space to use, per-query, for spilling result sets to disk when either the merging buffer or the dictionary fills up. Queries that exceed this limit will fail. Set to zero to disable disk spilling.|0 (disabled)|
+|`druid.query.groupBy.maxSpillFileCount`|Maximum number of spill files allowed per GroupBy query. Queries that exceed this limit will fail.<br /><br />See [Memory tuning and resource limits](#memory-tuning-and-resource-limits) for details on changing this property.|Integer.MAX_VALUE (unlimited)|
+|`druid.query.groupBy.minSpillFileSize`|Minimum number of bytes that must accumulate across pending in-memory spill runs before they are flushed as a single file to disk. Smaller spills are batched in heap memory to avoid creating many tiny files. Higher values reduce file count but increase heap usage.|1048576 (1 MiB)|
 
 Supported query contexts:
 
 |Key|Description|
 |---|-----------|
-|`maxMergingDictionarySize`|Can be used to lower the value of `druid.query.groupBy.maxMergingDictionarySize` for this query.|
 |`maxOnDiskStorage`|Can be used to lower the value of `druid.query.groupBy.maxOnDiskStorage` for this query.|
-
+|`maxSpillFileCount`|Can be used to override the value of `druid.query.groupBy.maxSpillFileCount` for this query.|
+|`minSpillFileSize`|Can be used to override the value of `druid.query.groupBy.minSpillFileSize` for this query.|
 
 ### Advanced configurations
 
-#### Common configurations for all groupBy strategies
-
 Supported runtime properties:
 
 |Property|Description|Default|
 |--------|-----------|-------|
-|`druid.query.groupBy.defaultStrategy`|Default groupBy query strategy.|v2|
 |`druid.query.groupBy.singleThreaded`|Merge results using a single thread.|false|
-
-Supported query contexts:
-
-|Key|Description|
-|---|-----------|
-|`groupByStrategy`|Overrides the value of `druid.query.groupBy.defaultStrategy` for this query.|
-|`groupByIsSingleThreaded`|Overrides the value of `druid.query.groupBy.singleThreaded` for this query.|
-
-
-#### GroupBy v2 configurations
-
-Supported runtime properties:
-
-|Property|Description|Default|
-|--------|-----------|-------|
+|`druid.query.groupBy.intermediateResultAsMapCompat`|Whether Brokers are able to understand map-based result rows. Setting this to `true` adds some overhead to all groupBy queries. It is required for compatibility with data servers running versions older than 0.16.0, which introduced [array-based result rows](#array-based-result-rows).|false|
 |`druid.query.groupBy.bufferGrouperInitialBuckets`|Initial number of buckets in the off-heap hash table used for grouping results. Set to 0 to use a reasonable default (1024).|0|
 |`druid.query.groupBy.bufferGrouperMaxLoadFactor`|Maximum load factor of the off-heap hash table used for grouping results. When the load factor exceeds this size, the table will be grown or spilled to disk. Set to 0 to use a reasonable default (0.7).|0|
 |`druid.query.groupBy.forceHashAggregation`|Force to use hash-based aggregation.|false|
@@ -409,32 +389,20 @@ Supported query contexts:
 
 |Key|Description|Default|
 |---|-----------|-------|
+|`groupByIsSingleThreaded`|Overrides the value of `druid.query.groupBy.singleThreaded` for this query.|None|
 |`bufferGrouperInitialBuckets`|Overrides the value of `druid.query.groupBy.bufferGrouperInitialBuckets` for this query.|None|
 |`bufferGrouperMaxLoadFactor`|Overrides the value of `druid.query.groupBy.bufferGrouperMaxLoadFactor` for this query.|None|
 |`forceHashAggregation`|Overrides the value of `druid.query.groupBy.forceHashAggregation`|None|
 |`intermediateCombineDegree`|Overrides the value of `druid.query.groupBy.intermediateCombineDegree`|None|
 |`numParallelCombineThreads`|Overrides the value of `druid.query.groupBy.numParallelCombineThreads`|None|
+|`maxSelectorDictionarySize`|Overrides the value of `druid.query.groupBy.maxMergingDictionarySize`|None|
+|`maxMergingDictionarySize`|Overrides the value of `druid.query.groupBy.maxMergingDictionarySize`|None|
+|`mergeThreadLocal`|Whether merge buffers should always be split into thread-local buffers. Setting this to `true` reduces thread contention, but uses memory less efficiently. This tradeoff is beneficial when memory is plentiful. |false|
 |`sortByDimsFirst`|Sort the results first by dimension values and then by timestamp.|false|
 |`forceLimitPushDown`|When all fields in the orderby are part of the grouping key, the Broker will push limit application down to the Historical processes. When the sorting order uses fields that are not in the grouping key, applying this optimization can result in approximate results with unknown accuracy, so this optimization is disabled by default in that case. Enabling this context flag turns on limit push down for limit/orderbys that contain non-grouping key columns.|false|
 |`applyLimitPushDownToSegment`|If Broker pushes limit down to queryable nodes (historicals, peons) then limit results during segment scan. This context value can be used to override `druid.query.groupBy.applyLimitPushDownToSegment`.|true|
-
-
-#### GroupBy v1 configurations
-
-Supported runtime properties:
-
-|Property|Description|Default|
-|--------|-----------|-------|
-|`druid.query.groupBy.maxIntermediateRows`|Maximum number of intermediate rows for the per-segment grouping engine. This is a tuning parameter that does not impose a hard limit; rather, it potentially shifts merging work from the per-segment engine to the overall merging index. Queries that exceed this limit will not fail.|50000|
-|`druid.query.groupBy.maxResults`|Maximum number of results. Queries that exceed this limit will fail.|500000|
-
-Supported query contexts:
-
-|Key|Description|Default|
-|---|-----------|-------|
-|`maxIntermediateRows`|Can be used to lower the value of `druid.query.groupBy.maxIntermediateRows` for this query.|None|
-|`maxResults`|Can be used to lower the value of `druid.query.groupBy.maxResults` for this query.|None|
-|`useOffheap`|Set to true to store aggregations off-heap when merging results.|false|
+|`groupByEnableMultiValueUnnesting`|Safety flag to enable/disable the implicit unnesting on multi value column's as part of the grouping key. 'true' indicates multi-value grouping keys are unnested. 'false' returns an error if a multi value column is found as part of the grouping key.|true|
+|`deferExpressionDimensions`|When an entry in `dimensions` references an `expression` virtual column, this property influences whether expression evaluation is deferred from cursor processing to the merge step. Options are:<ul><li>`fixedWidth`: Defer expressions with fixed-width inputs (numeric and dictionary-encoded string).</li><li>`fixedWidthNonNumeric`: Defer expressions with fixed-width inputs (numeric and dictionary-encoded string), unless the expression output and all inputs are numeric.</li><li>`singleString`: Defer string-typed expressions with a single dictionary-encoded string input.</li><li>`always`: Defer all expressions. May require building dictionaries for expression inputs.</li></ul><br />These properties only take effect when the `groupBy` query can be vectorized. Non-vectorized queries only defer string-typed expressions of single string inputs.|`fixedWidthNonNumeric`|
 
 #### Array based result rows
 

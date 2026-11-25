@@ -1,45 +1,91 @@
-## 多租户考虑
+---
+title: "Multitenancy considerations"
+sidebar_label: "Multitenancy"
+untranslated: true
+---
 
-Apache Druid经常被用于支持面向用户的数据应用程序，其中多租户是一个重要的需求。本文概述了Druid的多租户存储和查询功能。
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one
+  ~ or more contributor license agreements.  See the NOTICE file
+  ~ distributed with this work for additional information
+  ~ regarding copyright ownership.  The ASF licenses this file
+  ~ to you under the Apache License, Version 2.0 (the
+  ~ "License"); you may not use this file except in compliance
+  ~ with the License.  You may obtain a copy of the License at
+  ~
+  ~   http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing,
+  ~ software distributed under the License is distributed on an
+  ~ "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  ~ KIND, either express or implied.  See the License for the
+  ~ specific language governing permissions and limitations
+  ~ under the License.
+  -->
 
+# Multitenancy considerations
 
-### 共享数据源还是每个租户一个数据源
+Apache&circledR; Druid is often used to power user-facing data applications, where multitenancy is an important requirement. This
+document outlines Druid's multitenant storage and querying features.
 
-Druid中的数据源等价于关系型数据库中的表。 对于多租户场景，可以为每一个租户创建独立的数据源，也可以多个租户之间通过使用一个租户ID的维度来共享一个或者多个数据源。在决定走哪条路时，要考虑每一条路都有利弊。
+## Shared datasources or datasource-per-tenant?
 
-为租户独立数据源的优势：
+A datasource is the Druid equivalent of a database table. Multitenant workloads can either use a separate datasource
+for each tenant, or can share one or more datasources between tenants using a "tenant_id" dimension. When deciding
+which path to go down, consider that each path has pros and cons.
 
-* 每个数据源可以有自己的schema、自己的backfills、自己的分区规则以及自己的数据加载和过期规则。
-* 查询可以更快，因为对于典型的租户查询，需要检查的段更少。
-* 你得到了最大的灵活性。
+Pros of datasources per tenant:
 
-多租户共享数据源的优势：
+- Each datasource can have its own schema, its own backfills, its own partitioning rules, and its own data loading
+and expiration rules.
+- Queries can be faster since there will be fewer segments to examine for a typical tenant's query.
+- You get the most flexibility.
 
-* 每个数据源都需要自己的JVM来进行实时索引。
-* 对于Hadoop批处理作业，每个数据源都需要自己的YARN资源。
-* 每个数据源在磁盘上都需要自己的段文件。
-* 由于这些原因，拥有大量的小数据源可能是浪费。
+Pros of shared datasources:
 
-一个折衷方案是使用多个数据源，但数量要比租户少。例如，您可以让一些租户使用分区规则A，而另一些租户使用分区规则B；您可以使用两个数据源并在它们之间拆分租户。
+- Each datasource requires its own JVMs for realtime indexing.
+- Each datasource requires its own segment files on disk.
+- For these reasons it can be wasteful to have a very large number of small datasources.
 
-### 对共享数据源进行分区
+One compromise is to use more than one datasource, but a smaller number than tenants. For example, you could have some
+tenants with partitioning rules A and some with partitioning rules B; you could use two datasources and split your
+tenants between them.
 
-如果您的多租户集群使用共享数据源，那么您的大多数查询可能会在"tenant_id"维度上过滤。当数据被租户很好地分区时，这类查询的性能最好。有几种方法可以做到这一点。
+## Partitioning shared datasources
 
-使用批处理索引，您可以使用 [单维分区](../ingestion/hadoop.md#单一维度范围分区) 按租户ID对数据进行分区。Druid总是先按时间进行分区，但每个时间段内的辅助分区将位于租户ID上。
+If your multitenant cluster uses shared datasources, most of your queries will likely filter on a "tenant_id"
+dimension. These sorts of queries perform best when data is well-partitioned by tenant. There are a few ways to
+accomplish this.
 
-通过实时索引，你可以通过调整发送给Druid的数据流来实现这一点。例如，如果您使用的是Kafka，那么您可以让Kafka生产者按照租户ID的哈希对您的Topic进行分区。
+With batch indexing, you can use [multi-dimension partitioning](../ingestion/native-batch.md#multi-dimension-range-partitioning)
+to partition your data by tenant_id. Druid always partitions by time first, but the secondary partition within each
+time bucket will be on tenant_id.
 
-### 定制数据的分布
+With realtime indexing, you'd do this by tweaking the stream you send to Druid. For example, if you're using Kafka then
+you can have your Kafka producer partition your topic by a hash of tenant_id.
 
-Druid还通过提供可配置的数据分发方式来支持多租户。Druid的Historical进程可以配置成多个[层次(tier)](../operations/role-configuration.md)，并且可以设置 [规则(rule)](../operations/role-configuration.md) 来决定哪些部分进入哪些层。其中一个场景是最近的数据比旧的数据更容易被访问，分层使较新的数据段能够托管在功能更强大的硬件上，以获得更好的性能。最近的段的第二个副本可以复制到更便宜的硬件上（另一层），旧的段也可以存储在这个层上。
+## Customizing data distribution
 
-### 支持高查询并发
+Druid additionally supports multitenancy by providing configurable means of distributing data. Druid's Historical processes
+can be configured into [tiers](../operations/rule-configuration.md), and [rules](../operations/rule-configuration.md)
+can be set that determines which segments go into which tiers. One use case of this is that recent data tends to be accessed
+more frequently than older data. Tiering enables more recent segments to be hosted on more powerful hardware for better performance.
+A second copy of recent segments can be replicated on cheaper hardware (a different tier), and older segments can also be
+stored on this tier.
 
-Druid的基本计算单位是[段](../design/segments.md)。进程并行地扫描段，给定进程可以根据`druid.processing.numThreads`的配置并发扫描。为了并行处理更多的数据并提高性能，可以向集群中添加更多的核。Druid段的大小应该使任何给定段上的计算都能在最多500毫秒内完成。
+## Supporting high query concurrency
 
-Druid在内部将扫描段的请求存储在优先队列中。如果一个给定的查询需要扫描比集群中可用处理器总数更多的段，并且许多类似昂贵的查询同时运行，我们不希望任何查询都被耗尽。Druid的内部处理逻辑将扫描一个查询中的一组段，扫描完成后立即释放资源，允许继续扫描来自另一个查询的第二组段。通过保持段计算时间非常小，我们确保不断地产生资源，并且与不同查询相关的段都被处理。
+Druid uses a [segment](../design/segments.md) as its fundamental unit of computation. Processes scan segments in parallel and a given process can scan `druid.processing.numThreads` concurrently. You can add more cores to a cluster to process more data in parallel and increase performance. Size your Druid segments such that any computation over any given segment should complete in at most 500ms. Use the [`query/segment/time`](../operations/metrics.md#historical) metric to monitor computation times.
 
-Druid查询可以选择在[查询上下文](query-context.md)中设置`priority`标志。已知速度较慢的查询（下载或报告样式的查询）可以取消优先级，交互程度更高的查询可以具有更高的优先级。
+Druid internally stores requests to scan segments in a priority queue. If a given query requires scanning
+more segments than the total number of available processors in a cluster, and many similarly expensive queries are concurrently
+running, we don't want any query to be starved out. Druid's internal processing logic will scan a set of segments from one query and release resources as soon as the scans complete.
+This allows for a second set of segments from another query to be scanned. By keeping segment computation time very small, we ensure
+that resources are constantly being yielded, and segments pertaining to different queries are all being processed.
 
-Broker进程也可以专用于给定的层。例如，一组Broker进程可以专用于快速交互查询，另一组Broker进程可以专用于较慢的报告查询。Druid还提供了一个[Router](../design/router.md)进程，可以根据各种查询参数（datasource、interval等）将查询路由到不同的Broker。
+Druid queries can optionally set a `priority` flag in the [query context reference](../querying/query-context-reference.md). Queries known to be
+slow (download or reporting style queries) can be de-prioritized and more interactive queries can have higher priority.
+
+Broker processes can also be dedicated to a given tier. For example, one set of Broker processes can be dedicated to fast interactive queries,
+and a second set of Broker processes can be dedicated to slower reporting queries. Druid also provides a [Router](../design/router.md)
+process that can route queries to different Brokers based on various query parameters (datasource, interval, etc.).

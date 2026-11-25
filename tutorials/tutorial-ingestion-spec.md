@@ -1,7 +1,6 @@
 ---
-id: tutorial-ingestion-spec
-title: "Tutorial: Writing an ingestion spec"
-sidebar_label: "Writing an ingestion spec"
+title: "编写摄取规范"
+sidebar_label: "编写摄取规范"
 ---
 
 <!--
@@ -23,26 +22,27 @@ sidebar_label: "Writing an ingestion spec"
   ~ under the License.
   -->
 
+# 编写摄取规范
 
-This tutorial will guide the reader through the process of defining an ingestion spec, pointing out key considerations and guidelines.
+本教程将引导读者完成定义摄取规范的过程，并指出其中的关键注意事项和指导原则。
 
-For this tutorial, we'll assume you've already downloaded Apache Druid as described in
-the [single-machine quickstart](index.html) and have it running on your local machine.
+本教程假设你已经按照[单机快速入门](index.md)中的说明下载了 Apache&circledR; Druid，
+并让它在你的本地机器上运行。
 
-It will also be helpful to have finished [Tutorial: Loading a file](../tutorials/tutorial-batch.md), [Tutorial: Querying data](../tutorials/tutorial-query.md), and [Tutorial: Rollup](../tutorials/tutorial-rollup.md).
+如果你已经完成了[教程：加载文件](../tutorials/tutorial-batch.md)、[教程：查询数据](../tutorials/tutorial-query.md)和[教程：Rollup](../tutorials/tutorial-rollup.md)，将会对理解本教程有所帮助。
 
-## Example data
+## 示例数据 {#example-data}
 
-Suppose we have the following network flow data:
+假设我们有以下网络流数据：
 
-* `srcIP`: IP address of sender
-* `srcPort`: Port of sender
-* `dstIP`: IP address of receiver
-* `dstPort`: Port of receiver
-* `protocol`: IP protocol number
-* `packets`: number of packets transmitted
-* `bytes`: number of bytes transmitted
-* `cost`: the cost of sending the traffic
+* `srcIP`：发送方的 IP 地址
+* `srcPort`：发送方的端口
+* `dstIP`：接收方的 IP 地址
+* `dstPort`：接收方的端口
+* `protocol`：IP 协议号
+* `packets`：传输的数据包数
+* `bytes`：传输的字节数
+* `cost`：发送该流量的成本
 
 ```json
 {"ts":"2018-01-01T01:01:35Z","srcIP":"1.1.1.1", "dstIP":"2.2.2.2", "srcPort":2000, "dstPort":3000, "protocol": 6, "packets":10, "bytes":1000, "cost": 1.4}
@@ -56,29 +56,29 @@ Suppose we have the following network flow data:
 {"ts":"2018-01-01T02:35:45Z","srcIP":"7.7.7.7", "dstIP":"8.8.8.8", "srcPort":4000, "dstPort":5000, "protocol": 17, "packets":300, "bytes":30000, "cost": 46.3}
 ```
 
-Save the JSON contents above into a file called `ingestion-tutorial-data.json` in `quickstart/`.
+将上面的 JSON 内容保存到 `quickstart/` 目录下名为 `ingestion-tutorial-data.json` 的文件中。
 
-Let's walk through the process of defining an ingestion spec that can load this data.
+接下来，我们一步步定义一个能够加载这些数据的摄取规范。
 
-For this tutorial, we will be using the native batch indexing task. When using other task types, some aspects of the ingestion spec will differ, and this tutorial will point out such areas.
+本教程使用原生批量索引任务。使用其他任务类型时，摄取规范的某些方面会有所不同，本教程会指出这些地方。
 
-## Defining the schema
+## 定义 schema {#defining-the-schema}
 
-The core element of a Druid ingestion spec is the `dataSchema`. The `dataSchema` defines how to parse input data into a set of columns that will be stored in Druid.
+Druid 摄取规范的核心元素是 `dataSchema`。`dataSchema` 定义了如何将输入数据解析为一组存储在 Druid 中的列。
 
-Let's start with an empty `dataSchema` and add fields to it as we progress through the tutorial.
+我们从一个空的 `dataSchema` 开始，随着教程的推进逐步向其中添加字段。
 
-Create a new file called `ingestion-tutorial-index.json` in `quickstart/` with the following contents:
+在 `quickstart/` 目录下新建一个名为 `ingestion-tutorial-index.json` 的文件，内容如下：
 
 ```json
 "dataSchema" : {}
 ```
 
-We will be making successive edits to this ingestion spec as we progress through the tutorial.
+随着教程的推进，我们会不断修改这个摄取规范。
 
-### Datasource name
+### 数据源名称 {#datasource-name}
 
-The datasource name is specified by the `dataSource` parameter in the `dataSchema`.
+数据源名称由 `dataSchema` 中的 `dataSource` 参数指定。
 
 ```json
 "dataSchema" : {
@@ -86,13 +86,13 @@ The datasource name is specified by the `dataSource` parameter in the `dataSchem
 }
 ```
 
-Let's call the tutorial datasource `ingestion-tutorial`.
+我们将本教程的数据源命名为 `ingestion-tutorial`。
 
-### Time column
+### 时间列 {#time-column}
 
-The `dataSchema` needs to know how to extract the main timestamp field from the input data.
+`dataSchema` 需要知道如何从输入数据中提取主时间戳字段。
 
-The timestamp column in our input data is named "ts", containing ISO 8601 timestamps, so let's add a `timestampSpec` with that information to the `dataSchema`:
+输入数据中的时间戳列名为“ts”，包含 ISO 8601 格式的时间戳，因此我们向 `dataSchema` 添加一个包含这些信息的 `timestampSpec`：
 
 ```json
 "dataSchema" : {
@@ -104,23 +104,23 @@ The timestamp column in our input data is named "ts", containing ISO 8601 timest
 }
 ```
 
-### Column types
+### 列类型 {#column-types}
 
-Now that we've defined the time column, let's look at definitions for other columns.
+定义好时间列之后，我们来看看其他列的定义。
 
-Druid supports the following column types: String, Long, Float, Double. We will see how these are used in the following sections.
+Druid 支持以下列类型：String、Long、Float、Double。我们将在后面的小节中看到如何使用它们。
 
-Before we move on to how we define our other non-time columns, let's discuss `rollup` first.
+在介绍如何定义其他非时间列之前，我们先来讨论一下 `rollup`。
 
-### Rollup
+### Rollup {#rollup}
 
-When ingesting data, we must consider whether we wish to use rollup or not.
+摄取数据时，我们必须考虑是否要使用 rollup。
 
-* If rollup is enabled, we will need to separate the input columns into two categories, "dimensions" and "metrics". "Dimensions" are the grouping columns for rollup, while "metrics" are the columns that will be aggregated.
+* 如果启用 rollup，就需要把输入列分为两类：“维度”和“指标”。“维度”是 rollup 时用于分组的列，而“指标”是要被聚合的列。
 
-* If rollup is disabled, then all columns are treated as "dimensions" and no pre-aggregation occurs.
+* 如果禁用 rollup，所有列都被视为“维度”，不会进行预聚合。
 
-For this tutorial, let's enable rollup. This is specified with a `granularitySpec` on the `dataSchema`.
+在本教程中，我们启用 rollup。这通过 `dataSchema` 中的 `granularitySpec` 来指定。
 
 ```json
 "dataSchema" : {
@@ -135,20 +135,20 @@ For this tutorial, let's enable rollup. This is specified with a `granularitySpe
 }
 ```
 
-#### Choosing dimensions and metrics
+#### 选择维度和指标 {#choosing-dimensions-and-metrics}
 
-For this example dataset, the following is a sensible split for "dimensions" and "metrics":
+对于这个示例数据集，下面是一种合理的“维度”和“指标”划分方式：
 
-* Dimensions: srcIP, srcPort, dstIP, dstPort, protocol
-* Metrics: packets, bytes, cost
+* 维度：srcIP、srcPort、dstIP、dstPort、protocol
+* 指标：packets、bytes、cost
 
-The dimensions here are a group of properties that identify a unidirectional flow of IP traffic, while the metrics represent facts about the IP traffic flow specified by a dimension grouping.
+这里的维度是一组用于标识单向 IP 流量的属性，而指标则表示由某个维度组合所确定的 IP 流量的各项事实数据。
 
-Let's look at how to define these dimensions and metrics within the ingestion spec.
+我们来看看如何在摄取规范中定义这些维度和指标。
 
-#### Dimensions
+#### 维度 {#dimensions}
 
-Dimensions are specified with a `dimensionsSpec` inside the `dataSchema`.
+维度通过 `dataSchema` 中的 `dimensionsSpec` 来指定。
 
 ```json
 "dataSchema" : {
@@ -172,23 +172,23 @@ Dimensions are specified with a `dimensionsSpec` inside the `dataSchema`.
 }
 ```
 
-Each dimension has a `name` and a `type`, where `type` can be "long", "float", "double", or "string".
+每个维度都有一个 `name` 和一个 `type`，其中 `type` 可以是“long”、“float”、“double”或“string”。
 
-Note that `srcIP` is a "string" dimension; for string dimensions, it is enough to specify just a dimension name, since "string" is the default dimension type.
+注意，`srcIP` 是一个“string”维度。对于字符串维度，只需指定维度名称即可，因为“string”是默认的维度类型。
 
-Also note that `protocol` is a numeric value in the input data, but we are ingesting it as a "string" column; Druid will coerce the input longs to strings during ingestion.
+另外注意，`protocol` 在输入数据中是数值，但我们将其作为“string”列摄取；Druid 会在摄取时把输入的 long 值强制转换为字符串。
 
-##### Strings vs. Numerics
+##### 字符串与数值 {#strings-vs-numerics}
 
-Should a numeric input be ingested as a numeric dimension or as a string dimension?
+数值类型的输入应当作为数值维度摄取，还是作为字符串维度摄取？
 
-Numeric dimensions have the following pros/cons relative to String dimensions:
-* Pros: Numeric representation can result in smaller column sizes on disk and lower processing overhead when reading values from the column
-* Cons: Numeric dimensions do not have indices, so filtering on them will often be slower than filtering on an equivalent String dimension (which has bitmap indices)
+与字符串维度相比，数值维度有以下优缺点：
+* 优点：数值表示可以让列在磁盘上占用更少空间，并降低从列中读取值时的处理开销
+* 缺点：数值维度没有索引，因此对其进行过滤通常比对等价的字符串维度（具有 bitmap 索引）进行过滤更慢
 
-#### Metrics
+#### 指标 {#metrics}
 
-Metrics are specified with a `metricsSpec` inside the `dataSchema`:
+指标通过 `dataSchema` 中的 `metricsSpec` 来指定：
 
 ```json
 "dataSchema" : {
@@ -218,17 +218,15 @@ Metrics are specified with a `metricsSpec` inside the `dataSchema`:
 }
 ```
 
-When defining a metric, it is necessary to specify what type of aggregation should be performed on that column during rollup.
+定义指标时，需要指定 rollup 期间对该列执行哪种类型的聚合。
 
-Here we have defined long sum aggregations on the two long metric columns, `packets` and `bytes`, and a double sum aggregation for the `cost` column.
+这里我们对 `packets` 和 `bytes` 这两个 long 类型的指标列定义了 long sum 聚合，对 `cost` 列定义了 double sum 聚合。
 
-Note that the `metricsSpec` is on a different nesting level than `dimensionSpec` or `parseSpec`; it belongs on the same nesting level as `parser` within the `dataSchema`.
+注意，我们还定义了一个 `count` 聚合器。count 聚合器会记录最终摄取的数据中每一个 rollup 后的行由原始输入数据中的多少行汇总而来。
 
-Note that we have also defined a `count` aggregator. The count aggregator will track how many rows in the original input data contributed to a "rolled up" row in the final ingested data.
+### 不使用 rollup {#no-rollup}
 
-### No rollup
-
-If we were not using rollup, all columns would be specified in the `dimensionsSpec`, e.g.:
+如果不使用 rollup，所有列都会在 `dimensionsSpec` 中指定，例如：
 
 ```json
       "dimensionsSpec" : {
@@ -246,18 +244,18 @@ If we were not using rollup, all columns would be specified in the `dimensionsSp
 ```
 
 
-### Define granularities
+### 定义粒度 {#define-granularities}
 
-At this point, we are done defining the `parser` and `metricsSpec` within the `dataSchema` and we are almost done writing the ingestion spec.
+至此，我们已经完成了 `dataSchema` 中 `dimensionsSpec` 和 `metricsSpec` 的定义，摄取规范也差不多写完了。
 
-There are some additional properties we need to set in the `granularitySpec`:
-* Type of granularitySpec: `uniform` and `arbitrary` are the two supported types. For this tutorial, we will use a `uniform` granularity spec, where all segments have uniform interval sizes (for example, all segments cover an hour's worth of data).
-* The segment granularity: what size of time interval should a single segment contain data for? e.g., `DAY`, `WEEK`
-* The bucketing granularity of the timestamps in the time column (referred to as `queryGranularity`)
+我们还需要在 `granularitySpec` 中设置一些其他属性：
+* granularitySpec 的类型：`uniform` 粒度规范定义的段具有统一的时间间隔大小，例如所有段都覆盖一小时的数据。
+* 段粒度：单个段应当包含多大时间间隔的数据？例如 `DAY`、`WEEK`
+* 时间列中时间戳的分桶粒度（称为 `queryGranularity`）
 
-#### Segment granularity
+#### 段粒度 {#segment-granularity}
 
-Segment granularity is configured by the `segmentGranularity` property in the `granularitySpec`. For this tutorial, we'll create hourly segments:
+段粒度通过 `granularitySpec` 中的 `segmentGranularity` 属性配置。在本教程中，我们将按小时创建段：
 
 ```json
 "dataSchema" : {
@@ -289,11 +287,11 @@ Segment granularity is configured by the `segmentGranularity` property in the `g
 }
 ```
 
-Our input data has events from two separate hours, so this task will generate two segments.
+我们的输入数据包含来自两个不同小时的事件，因此该任务会生成两个段。
 
-#### Query granularity
+#### 查询粒度 {#query-granularity}
 
-The query granularity is configured by the `queryGranularity` property in the `granularitySpec`. For this tutorial, let's use minute granularity:
+查询粒度通过 `granularitySpec` 中的 `queryGranularity` 属性配置。在本教程中，我们使用分钟粒度：
 
 ```json
 "dataSchema" : {
@@ -326,23 +324,23 @@ The query granularity is configured by the `queryGranularity` property in the `g
 }
 ```
 
-To see the effect of the query granularity, let's look at this row from the raw input data:
+为了了解查询粒度的效果，我们来看原始输入数据中的这一行：
 
 ```json
 {"ts":"2018-01-01T01:03:29Z","srcIP":"1.1.1.1", "dstIP":"2.2.2.2", "srcPort":5000, "dstPort":7000, "protocol": 6, "packets":60, "bytes":6000, "cost": 4.3}
 ```
 
-When this row is ingested with minute queryGranularity, Druid will floor the row's timestamp to minute buckets:
+当以分钟级 queryGranularity 摄取这一行时，Druid 会把该行的时间戳向下取整到分钟桶：
 
 ```json
 {"ts":"2018-01-01T01:03:00Z","srcIP":"1.1.1.1", "dstIP":"2.2.2.2", "srcPort":5000, "dstPort":7000, "protocol": 6, "packets":60, "bytes":6000, "cost": 4.3}
 ```
 
-#### Define an interval (batch only)
+#### 定义时间间隔（仅限批量） {#define-an-interval-batch-only}
 
-For batch tasks, it is necessary to define a time interval. Input rows with timestamps outside of the time interval will not be ingested.
+对于批量任务，需要定义一个时间间隔。时间戳落在该时间间隔之外的输入行不会被摄取。
 
-The interval is also specified in the `granularitySpec`:
+时间间隔同样在 `granularitySpec` 中指定：
 
 ```json
 "dataSchema" : {
@@ -376,11 +374,11 @@ The interval is also specified in the `granularitySpec`:
 }
 ```
 
-## Define the task type
+## 定义任务类型 {#define-the-task-type}
 
-We've now finished defining our `dataSchema`. The remaining steps are to place the `dataSchema` we created into an ingestion task spec, and specify the input source.
+现在我们已经完成了 `dataSchema` 的定义。剩下的步骤是把创建好的 `dataSchema` 放入摄取任务规范中，并指定输入源。
 
-The `dataSchema` is shared across all task types, but each task type has its own specification format. For this tutorial, we will use the native batch ingestion task:
+所有任务类型都共用 `dataSchema`，但每种任务类型都有自己的规范格式。在本教程中，我们使用原生批量摄取任务：
 
 ```json
 {
@@ -419,9 +417,9 @@ The `dataSchema` is shared across all task types, but each task type has its own
 }
 ```
 
-## Define the input source
+## 定义输入源 {#define-the-input-source}
 
-Now let's define our input source, which is specified in an `ioConfig` object. Each task type has its own type of `ioConfig`. To read input data, we need to specify an `inputSource`. The example netflow data we saved earlier needs to be read from a local file, which is configured below:
+现在我们来定义输入源，它在 `ioConfig` 对象中指定。每种任务类型都有自己的 `ioConfig` 类型。要读取输入数据，需要指定一个 `inputSource`。前面保存的 netflow 示例数据需要从本地文件读取，配置如下：
 
 
 ```json
@@ -436,9 +434,9 @@ Now let's define our input source, which is specified in an `ioConfig` object. E
 ```
 
 
-### Define the format of the data
+### 定义数据格式 {#define-the-format-of-the-data}
 
-Since our input data is represented as JSON strings, we'll use a `inputFormat` to `json` format:
+由于输入数据以 JSON 字符串表示，我们将 `inputFormat` 设为 `json` 格式：
 
 ```json
     "ioConfig" : {
@@ -502,24 +500,28 @@ Since our input data is represented as JSON strings, we'll use a `inputFormat` t
 }
 ```
 
-## Additional tuning
+## 其他调优 {#additional-tuning}
 
-Each ingestion task has a `tuningConfig` section that allows users to tune various ingestion parameters.
+每个摄取任务都有一个 `tuningConfig` 部分，用户可以通过它调优各种摄取参数。
 
-As an example, let's add a `tuningConfig` that sets a target segment size for the native batch ingestion task:
+例如，我们为原生批量摄取任务添加一个设置目标段大小的 `tuningConfig`：
 
 ```json
     "tuningConfig" : {
       "type" : "index_parallel",
-      "maxRowsPerSegment" : 5000000
+      "partitionsSpec": {
+        "type": "dynamic",
+         "maxRowsPerSegment" : 5000000
+      }
     }
+         
 ```
 
-Note that each ingestion task has its own type of `tuningConfig`.
+注意，每种摄取任务都有自己的 `tuningConfig` 类型。
 
-## Final spec
+## 最终规范 {#final-spec}
 
-We've finished defining the ingestion spec, it should now look like the following:
+我们已经完成了摄取规范的定义，它现在应该如下所示：
 
 ```json
 {
@@ -567,40 +569,39 @@ We've finished defining the ingestion spec, it should now look like the followin
     },
     "tuningConfig" : {
       "type" : "index_parallel",
-      "maxRowsPerSegment" : 5000000
+      "partitionsSpec": {
+        "type": "dynamic",
+         "maxRowsPerSegment" : 5000000
+      }
     }
   }
 }
 ```
 
-## Submit the task and query the data
+## 提交任务并查询数据 {#submit-the-task-and-query-the-data}
 
-From the apache-druid-apache-druid-0.21.1 package root, run the following command:
-
-```bash
-bin/post-index-task --file quickstart/ingestion-tutorial-index.json --url http://localhost:8081
-```
-
-After the script completes, we will query the data.
-
-Let's run `bin/dsql` and issue a `select * from "ingestion-tutorial";` query to see what data was ingested.
+在 `apache-druid-39.0.0` 软件包根目录下，运行以下命令创建名为 `ingestion tutorial` 的数据源：
 
 ```bash
-$ bin/dsql
-Welcome to dsql, the command-line client for Druid SQL.
-Type "\h" for help.
-dsql> select * from "ingestion-tutorial";
-
-┌──────────────────────────┬───────┬──────┬───────┬─────────┬─────────┬─────────┬──────────┬─────────┬─────────┐
-│ __time                   │ bytes │ cost │ count │ dstIP   │ dstPort │ packets │ protocol │ srcIP   │ srcPort │
-├──────────────────────────┼───────┼──────┼───────┼─────────┼─────────┼─────────┼──────────┼─────────┼─────────┤
-│ 2018-01-01T01:01:00.000Z │  6000 │  4.9 │     3 │ 2.2.2.2 │    3000 │      60 │ 6        │ 1.1.1.1 │    2000 │
-│ 2018-01-01T01:02:00.000Z │  9000 │ 18.1 │     2 │ 2.2.2.2 │    7000 │      90 │ 6        │ 1.1.1.1 │    5000 │
-│ 2018-01-01T01:03:00.000Z │  6000 │  4.3 │     1 │ 2.2.2.2 │    7000 │      60 │ 6        │ 1.1.1.1 │    5000 │
-│ 2018-01-01T02:33:00.000Z │ 30000 │ 56.9 │     2 │ 8.8.8.8 │    5000 │     300 │ 17       │ 7.7.7.7 │    4000 │
-│ 2018-01-01T02:35:00.000Z │ 30000 │ 46.3 │     1 │ 8.8.8.8 │    5000 │     300 │ 17       │ 7.7.7.7 │    4000 │
-└──────────────────────────┴───────┴──────┴───────┴─────────┴─────────┴─────────┴──────────┴─────────┴─────────┘
-Retrieved 5 rows in 0.12s.
-
-dsql>
+curl -X POST http://localhost:8081/druid/indexer/v1/task \
+  -H "Content-Type: application/json" \
+  -d @quickstart/ingestion-tutorial-index.json
 ```
+
+摄取完成后，我们来查询数据。
+
+在 Web 控制台的 **Query**（查询）视图中打开一个新标签页，运行以下查询查看已摄取的数据：
+
+```sql
+select * from "ingestion-tutorial"
+```
+
+返回结果如下：
+
+| `__time` | `bytes` | `cost` | `count` | `dstIP` | `dstPort` | `packets` | `protocol` | `srcIP` | `srcPort` |
+| -- | -- | -- | -- | -- | -- | -- | -- | -- | -- |
+| `2018-01-01T01:01:00.000Z` | `6000` | `4.9` | `3` | `2.2.2.2` | `3000` | `60` | `6` | `1.1.1.1` | `2000` |
+| `2018-01-01T01:02:00.000Z` |  `9000` | `18.1` | `2` | `2.2.2.2` | `7000` | `90` | `6` | `1.1.1.1` | `5000` |
+| `2018-01-01T01:03:00.000Z` | `6000` |  `4.3` | `1` | `2.2.2.2` | `7000` | `60` | `6` | `1.1.1.1` | `5000` |
+| `2018-01-01T02:33:00.000Z` | `30000` | `56.9` | `2` | `8.8.8.8` | `5000` | `300` | `17` | `7.7.7.7` | `4000` |
+| `2018-01-01T02:35:00.000Z` | `30000` | `46.3` | `1` | `8.8.8.8` | `5000` | `300` | `17` | `7.7.7.7` | `4000` |

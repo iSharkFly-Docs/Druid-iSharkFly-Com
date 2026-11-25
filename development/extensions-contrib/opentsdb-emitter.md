@@ -1,6 +1,6 @@
 ---
-id: opentsdb-emitter
 title: "OpenTSDB Emitter"
+untranslated: true
 ---
 
 <!--
@@ -22,8 +22,9 @@ title: "OpenTSDB Emitter"
   ~ under the License.
   -->
 
+# OpenTSDB Emitter
 
-To use this Apache Druid extension, make sure to [include](../../development/extensions.md#loading-extensions) `opentsdb-emitter` extension.
+To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `opentsdb-emitter` in the extensions load list.
 
 ## Introduction
 

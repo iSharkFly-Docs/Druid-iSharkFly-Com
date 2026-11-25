@@ -1,7 +1,6 @@
 ---
-id: tutorial-compaction
-title: "Tutorial: Compacting segments"
-sidebar_label: "Compacting segments"
+title: "压缩段"
+sidebar_label: "压缩段"
 ---
 
 <!--
@@ -23,41 +22,52 @@ sidebar_label: "Compacting segments"
   ~ under the License.
   -->
 
+# 压缩段
 
-This tutorial demonstrates how to compact existing segments into fewer but larger segments.
+本教程演示如何在 Apache&circledR; Druid 中将现有的段压缩（compaction）成数量更少但体积更大的段。
 
-Because there is some per-segment memory and processing overhead, it can sometimes be beneficial to reduce the total number of segments.
-Please check [Segment size optimization](../operations/segment-optimization.md) for details.
+在查询处理过程中，每个段都会带来一定的内存和处理开销。
+因此，减少段的总数通常是有益的。
+详情请参阅[段大小优化](../operations/segment-optimization.md)。
 
-For this tutorial, we'll assume you've already downloaded Apache Druid as described in
-the [single-machine quickstart](index.html) and have it running on your local machine.
+## 前提条件 {#prerequisites}
 
-It will also be helpful to have finished [Tutorial: Loading a file](../tutorials/tutorial-batch.md) and [Tutorial: Querying data](../tutorials/tutorial-query.md).
+本教程假设你已经按照[单机快速入门](index.md)下载了 Apache Druid，
+并已在本地机器上运行。
 
-## Load the initial data
+如果还没有完成，建议先完成以下教程：
+- [教程：加载文件](../tutorials/tutorial-batch.md)
+- [教程：查询数据](../tutorials/tutorial-query.md)
 
-For this tutorial, we'll be using the Wikipedia edits sample data, with an ingestion task spec that will create 1-3 segments per hour in the input data.
+## 加载初始数据 {#load-the-initial-data}
 
-The ingestion spec can be found at `quickstart/tutorial/compaction-init-index.json`. Let's submit that spec, which will create a datasource called `compaction-tutorial`:
+本教程使用 Druid 发行版中自带的 Wikipedia 编辑示例数据。
+加载初始数据时，你将使用一个摄取规范，以 `HOUR` 段粒度加载批量数据，并且每小时创建一到三个段。
+
+你可以在 `quickstart/tutorial/compaction-init-index.json` 查看该摄取规范。
+按如下方式将该规范提交给 Druid Overlord API，创建一个名为 `compaction-tutorial` 的数据源：
 
 ```bash
-bin/post-index-task --file quickstart/tutorial/compaction-init-index.json --url http://localhost:8081
+curl -X POST http://localhost:8081/druid/indexer/v1/task \
+  -H "Content-Type: application/json" \
+  -d @quickstart/tutorial/compaction-init-index.json
 ```
 
-> Please note that `maxRowsPerSegment` in the ingestion spec is set to 1000. This is to generate multiple segments per hour and _NOT_ recommended in production.
-> It's 5000000 by default and may need to be adjusted to make your segments optimized.
+:::info
+ 为了演示，教程摄取规范中的 `maxRowsPerSegment` 被设置为 1000，以便每小时生成多个段。请不要在生产环境中使用该规范。
+:::
 
-After the ingestion completes, go to [http://localhost:8888/unified-console.html#datasources](http://localhost:8888/unified-console.html#datasources) in a browser to see the new datasource in the Druid Console.
+摄取完成后，在浏览器中打开 [http://localhost:8888/unified-console.html#datasources](http://localhost:8888/unified-console.html#datasources)，即可在 Web 控制台中看到新的数据源。
 
-![compaction-tutorial datasource](../assets/tutorial-compaction-01.png "compaction-tutorial datasource")
+![compaction-tutorial 数据源](../assets/tutorial-compaction-01.png "compaction-tutorial datasource")
 
-Click the `51 segments` link next to "Fully Available" for the `compaction-tutorial` datasource to view information about the datasource's segments:
+在 `compaction-tutorial` 数据源的 **Availability** 列中，点击 **51 segments** 链接，查看该数据源的段信息。
 
-There will be 51 segments for this datasource, 1-3 segments per hour in the input data:
+该数据源由 51 个段组成，输入数据中每小时有一到三个段：
 
-![Original segments](../assets/tutorial-compaction-02.png "Original segments")
+![原始段](../assets/tutorial-compaction-02.png "Original segments")
 
-Running a COUNT(*) query on this datasource shows that there are 39,244 rows:
+对数据源运行 COUNT 查询，确认共有 39,244 行：
 
 ```bash
 dsql> select count(*) from "compaction-tutorial";
@@ -69,11 +79,10 @@ dsql> select count(*) from "compaction-tutorial";
 Retrieved 1 row in 1.38s.
 ```
 
-## Compact the data
+## 压缩数据 {#compact-the-data}
 
-Let's now compact these 51 small segments.
-
-We have included a compaction task spec for this tutorial datasource at `quickstart/tutorial/compaction-keep-granularity.json`:
+现在我们来压缩这 51 个小段，并保持 `HOUR` 段粒度不变。
+Druid 发行版在 `quickstart/tutorial/compaction-keep-granularity.json` 中为本教程的数据源提供了一个压缩任务规范：
 
 ```json
 {
@@ -82,37 +91,43 @@ We have included a compaction task spec for this tutorial datasource at `quickst
   "interval": "2015-09-12/2015-09-13",
   "tuningConfig" : {
     "type" : "index_parallel",
-    "maxRowsPerSegment" : 5000000,
+    "partitionsSpec": {
+        "type": "dynamic"
+    },
     "maxRowsInMemory" : 25000
   }
 }
 ```
 
-This will compact all segments for the interval `2015-09-12/2015-09-13` in the `compaction-tutorial` datasource.
+该任务会压缩 `compaction-tutorial` 数据源中 `2015-09-12/2015-09-13` 间隔内的所有段。
 
-The parameters in the `tuningConfig` control how many segments will be present in the compacted set of segments.
+`tuningConfig` 中的参数控制每个压缩后段中的最大行数，从而影响压缩结果中段的数量。
 
-In this tutorial example, only one compacted segment will be created per hour, as each hour has less rows than the 5000000 `maxRowsPerSegment` (note that the total number of rows is 39244).
+该数据源只有 39,244 行。39,244 低于[动态分区](../ingestion/native-batch.md#dynamic-partitioning)中 `maxRowsPerSegment` 的默认上限 5,000,000。因此，Druid 每小时只会创建一个压缩后的段。
 
-Let's submit this task now:
+现在提交压缩任务：
 
 ```bash
-bin/post-index-task --file quickstart/tutorial/compaction-keep-granularity.json --url http://localhost:8081
+curl -X POST http://localhost:8081/druid/indexer/v1/task \
+  -H "Content-Type: application/json" \
+  -d @quickstart/tutorial/compaction-keep-granularity.json
 ```
 
-After the task finishes, refresh the [segments view](http://localhost:8888/unified-console.html#segments).
+任务完成后，刷新[段视图](http://localhost:8888/unified-console.html#segments)。
 
-The original 51 segments will eventually be marked as "unused" by the Coordinator and removed, with the new compacted segments remaining.
+随着时间推移，Coordinator 会将原来的 51 个段标记为未使用（unused），随后将其移除，最终只保留新的压缩后的段。
 
-By default, the Druid Coordinator will not mark segments as unused until the Coordinator process has been up for at least 15 minutes, so you may see the old segment set and the new compacted set at the same time in the Druid Console, with 75 total segments:
+默认情况下，Coordinator 至少运行 15 分钟后才会将段标记为未使用。
+在此期间，你可能会看到总共 75 个段，包括旧的段集合和新的压缩后段集合：
 
-![Compacted segments intermediate state 1](../assets/tutorial-compaction-03.png "Compacted segments intermediate state 1")
+![压缩后段的中间状态 1](../assets/tutorial-compaction-03.png "Compacted segments intermediate state 1")
 
-![Compacted segments intermediate state 2](../assets/tutorial-compaction-04.png "Compacted segments intermediate state 2")
+![压缩后段的中间状态 2](../assets/tutorial-compaction-04.png "Compacted segments intermediate state 2")
 
-The new compacted segments have a more recent version than the original segments, so even when both sets of segments are shown in the Druid Console, queries will only read from the new compacted segments.
+新的压缩后段的版本比原始段更新。
+尽管 Web 控制台会同时显示两组段，但查询只会读取新的压缩后段。
 
-Let's try running a COUNT(*) on `compaction-tutorial` again, where the row count should still be 39,244:
+再次对 `compaction-tutorial` 运行 COUNT 查询，确认行数仍为 39,244：
 
 ```bash
 dsql> select count(*) from "compaction-tutorial";
@@ -124,50 +139,58 @@ dsql> select count(*) from "compaction-tutorial";
 Retrieved 1 row in 1.30s.
 ```
 
-After the Coordinator has been running for at least 15 minutes, the [segments view](http://localhost:8888/unified-console.html#segments) should show there are 24 segments, one per hour:
+Coordinator 运行至少 15 分钟后，段视图中只会显示新的 24 个段，每小时一个：
 
-![Compacted segments hourly granularity 1](../assets/tutorial-compaction-05.png "Compacted segments hourly granularity 1")
+![按小时粒度压缩后的段 1](../assets/tutorial-compaction-05.png "Compacted segments hourly granularity 1")
 
-![Compacted segments hourly granularity 2](../assets/tutorial-compaction-06.png "Compacted segments hourly granularity 2")
+![按小时粒度压缩后的段 2](../assets/tutorial-compaction-06.png "Compacted segments hourly granularity 2")
 
-## Compact the data with new segment granularity
+## 使用新的段粒度压缩数据 {#compact-the-data-with-new-segment-granularity}
 
-The compaction task can also produce compacted segments with a granularity different from the granularity of the input segments.
+你也可以在压缩任务中修改段粒度，使压缩后的段采用与输入段不同的粒度。
 
-We have included a compaction task spec that will create DAY granularity segments at `quickstart/tutorial/compaction-day-granularity.json`:
+Druid 发行版在 `quickstart/tutorial/compaction-day-granularity.json` 中提供了一个用于创建 `DAY` 粒度段的压缩任务规范：
 
 ```json
 {
   "type": "compact",
   "dataSource": "compaction-tutorial",
   "interval": "2015-09-12/2015-09-13",
-  "segmentGranularity": "DAY",
   "tuningConfig" : {
     "type" : "index_parallel",
-    "maxRowsPerSegment" : 5000000,
+    "partitionsSpec": {
+        "type": "dynamic"
+    },
     "maxRowsInMemory" : 25000,
     "forceExtendableShardSpecs" : true
+  },
+  "granularitySpec" : {
+    "segmentGranularity" : "DAY",
+    "queryGranularity" : "none"
   }
 }
 ```
 
-Note that `segmentGranularity` is set to `DAY` in this compaction task spec.
+注意，在该压缩任务规范中，`segmentGranularity` 被设置为 `DAY`。
 
-Let's submit this task now:
+现在提交该任务：
 
 ```bash
-bin/post-index-task --file quickstart/tutorial/compaction-day-granularity.json --url http://localhost:8081
+curl -X POST http://localhost:8081/druid/indexer/v1/task \
+  -H "Content-Type: application/json" \
+  -d @quickstart/tutorial/compaction-day-granularity.json
 ```
 
-It will take a bit of time before the Coordinator marks the old input segments as unused, so you may see an intermediate state with 25 total segments. Eventually, there will only be one DAY granularity segment:
+Coordinator 需要一段时间才会把旧的输入段标记为未使用，因此你可能会看到一个总共有 25 个段的中间状态。最终只会剩下一个 DAY 粒度的段：
 
-![Compacted segments day granularity 1](../assets/tutorial-compaction-07.png "Compacted segments day granularity 1")
+![按天粒度压缩后的段 1](../assets/tutorial-compaction-07.png "Compacted segments day granularity 1")
 
-![Compacted segments day granularity 2](../assets/tutorial-compaction-08.png "Compacted segments day granularity 2")
+![按天粒度压缩后的段 2](../assets/tutorial-compaction-08.png "Compacted segments day granularity 2")
+
+## 了解更多 {#learn-more}
+
+本教程演示了如何使用压缩任务规范手动压缩段，以及如何按需修改段的段粒度。
 
 
-## Further reading
-
-[Task documentation](../ingestion/tasks.md)
-
-[Segment optimization](../operations/segment-optimization.md)
+- 更多详情请参阅[压缩](../data-management/compaction.md)。
+- 要了解压缩的好处，请参阅[段优化](../operations/segment-optimization.md)。

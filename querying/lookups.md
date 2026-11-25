@@ -1,28 +1,65 @@
-<!-- toc -->
-## Lookups
+---
+title: "Lookups"
+untranslated: true
+---
 
-> [!WARNING]
-> Lookups是一个 [实验性的特性](../development/experimental.md)
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one
+  ~ or more contributor license agreements.  See the NOTICE file
+  ~ distributed with this work for additional information
+  ~ regarding copyright ownership.  The ASF licenses this file
+  ~ to you under the Apache License, Version 2.0 (the
+  ~ "License"); you may not use this file except in compliance
+  ~ with the License.  You may obtain a copy of the License at
+  ~
+  ~   http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing,
+  ~ software distributed under the License is distributed on an
+  ~ "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+  ~ KIND, either express or implied.  See the License for the
+  ~ specific language governing permissions and limitations
+  ~ under the License.
+  -->
 
-Lookups是Apache Druid中的一个概念，在Druid中维度值(可选地)被新值替换，从而允许类似join的功能。在Druid中应用Lookup类似于在数据仓库中的联接维度表。有关详细信息，请参见 [维度说明](querydimensions.md)。在这些文档中，"key"是指要匹配的维度值，"value"是指其替换的目标值。所以如果你想把 `appid-12345` 映射到`Super Mega Awesome App`，那么键应该是 `appid-12345`，值就是 `Super Mega Awesome App`。
+# Lookups
 
-值得注意的是，Lookups不仅支持键一对一映射到唯一值（如国家代码和国家名称）的场景，还支持多个ID映射到同一个值的场景，例如多个应用程序ID映射到一个客户经理。当Lookup是一对一的时候，Druid能够在查询时应用额外的优化；有关更多详细信息，请参阅下面的 [查询执行](#查询执行)。
+Lookups are a concept in Apache&circledR; Druid where dimension values are (optionally) replaced with new values, allowing join-like
+functionality. Applying lookups in Druid is similar to joining a dimension table in a data warehouse. See
+[dimension specs](./dimensionspecs.md) for more information. For the purpose of these documents, a "key"
+refers to a dimension value to match, and a "value" refers to its replacement. So if you wanted to map
+`appid-12345` to `Super Mega Awesome App` then the key would be `appid-12345` and the value would be
+`Super Mega Awesome App`.
 
-Lookups没有历史记录，总是使用当前的数据。这意味着，如果特定应用程序id的首席客户经理发生更改，并且您发出了一个查询，其中存储了应用程序id与客户经理之间的关系，则无论您查询的时间范围如何，它都将返回该应用程序id的当前客户经理。
+It is worth noting that lookups support not just use cases where keys map one-to-one to unique values, such as country
+code and country name, but also support use cases where multiple IDs map to the same value, e.g. multiple app-ids
+mapping to a single account manager. When lookups are one-to-one, Druid is able to apply additional
+[query rewrites](#query-rewrites); see below for more details.
 
-如果您需要进行对数据时间范围敏感的Lookups，那么目前在查询时不支持这样的场景，并且这些数据属于原始的非规范化数据中，以便在Druid中使用。
+Lookups do not have history. They always use the current data. This means that if the chief account manager for a
+particular app-id changes, and you issue a query with a lookup to store the app-id to account manager relationship,
+it will return the current account manager for that app-id REGARDLESS of the time range over which you query.
 
-在所有服务器上，Lookup通常都预加载在内存中。但是，对于非常小的Lookup（大约几十到几百个条目）也可以使用"map"Lookup类型在原生查询时内联传递。有关详细信息，请参见 [维度说明](querydimensions.md)。
+If you require data time range sensitive lookups, such a use case is not currently supported dynamically at query time,
+and such data belongs in the raw denormalized data for use in Druid.
 
-其他的Lookup类型在扩展中是可用的，例如：
-* 来自本地文件、远程URI或JDBC的全局缓存Lookup，使用 [lookups-cached-global扩展](../configuration/core-ext/lookups-cached-global.md)
-* 来自Kafka Topic的全局缓存Lookup，使用 [ kafka-extraction-namespace扩展](../configuration/core-ext/kafka-extraction-namespace.md)
+Lookups are generally preloaded in-memory on all servers. But very small lookups (on the order of a few dozen to a few
+hundred entries) can also be passed inline in native queries time using the "map" lookup type. Refer to the
+[dimension specs](./dimensionspecs.md) documentation for details.
 
+Other lookup types are available as extensions, including:
 
+- Globally cached lookups from local files, remote URIs, or JDBC through [lookups-cached-global](./lookups-cached-global.md).
+- Globally cached lookups from a Kafka topic through [kafka-extraction-namespace](./kafka-extraction-namespace.md).
 
-### 查询符号
+:::info
+[Multi-value dimensions](multi-value-dimensions.md) (MVDs) are not supported as keys in lookups. For example, to map the MVD `["A", "B", "C"]` to the value `x` in your lookup, flatten the MVD and map each element of the MVD to the value. Your lookup will have separate key-value pairs for each element of the MVD: `"A": "x"`, `"B": "x"`, and `"C": "x"`.
+:::
 
-在[Druid SQL](druidsql.md) 中，Lookups可以使用 [`LOOKUP`函数](druidsql.md#字符串函数) 来进行查询，例如：
+Query Syntax
+------------
+
+In [Druid SQL](sql.md), lookups can be queried using the [`LOOKUP` function](sql-scalar.md#string-functions), for example:
 
 ```sql
 SELECT
@@ -32,7 +69,12 @@ FROM sales
 GROUP BY 1
 ```
 
-也可以使用 [JOIN运算符](datasource.md#join):
+The `LOOKUP` function also accepts a third argument called `replaceMissingValueWith` as a constant string. If the lookup
+does not contain a value for the provided key, then the `LOOKUP` function returns this `replaceMissingValueWith` value
+rather than `NULL`, just like `COALESCE`. For example, `LOOKUP(store, 'store_to_country', 'NA')` is equivalent to
+`COALESCE(LOOKUP(store, 'store_to_country'), 'NA')`.
+
+Lookups can be queried using the [JOIN operator](datasource.md#join):
 
 ```sql
 SELECT
@@ -44,344 +86,219 @@ FROM
 GROUP BY 1
 ```
 
-在原生查询中，lookups可以使用 [维度规范或者提取函数](querydimensions.md)
+:::info
+The `LOOKUP` function has automatic [query rewrites](#query-rewrites) available that the `JOIN` approach does not,
+including [reverse lookups](#reverse-lookup) and [pulling up through `GROUP BY`](#pull-up). If these rewrites are
+important for you, consider using the `LOOKUP` function instead of `JOIN`.
+:::
 
-### 查询执行
+In native queries, lookups can be queried with [dimension specs or extraction functions](dimensionspecs.md).
 
-当执行涉及Lookup函数（如SQL中的 `LOOKUP` 函数）的聚合查询时，Druid可以决定在扫描和聚合行时应用它们，或者在聚合完成后应用它们。在聚合完成后应用Lookup更为有效，所以如果可以的话，Druid会这样做。Druid通过检查Lookup是否标记为"injective"来决定这一点。一般来说，您应该为任何自然的一对一的Lookup设置此属性，以使得Druid尽可能快地运行查询。
+Query Rewrites
+--------------
+Druid can perform two automatic query rewrites when using the `LOOKUP` function: [reverse lookups](#reverse-lookup) and
+[pulling up through `GROUP BY`](#pull-up). These rewrites and their requirements are described in the following
+sections.
 
-"injective"(内部映射式)Lookup应该包括*所有*可能出现在数据集中的键，还应该将所有键映射到*唯一值*。这一点很重要，因为非内部映射式Lookup可能将不同的键映射到同一个值，在聚合过程中必须考虑到这一点，以免查询结果包含两个应该聚合为一个的结果值。
+### Reverse lookup
 
-以下Lookup为内部映射式（假设它包含了数据中所有可能的键）：
+When `LOOKUP` function calls appear in the `WHERE` clause of a query, Druid reverses them [when possible](#table).
+For example, if the lookup table `sku_to_name` contains the mapping `'WB00013' => 'WhizBang Sprocket'`, then Druid
+automatically rewrites this query:
+
+```sql
+SELECT
+  LOOKUP(sku, 'sku_to_name') AS name,
+  SUM(revenue)
+FROM sales
+WHERE LOOKUP(sku, 'sku_to_name') = 'WhizBang Sprocket'
+GROUP BY LOOKUP(sku, 'sku_to_name')
 ```
-1 -> Foo
-2 -> Bar
-3 -> Billy
+
+Into this:
+
+```sql
+SELECT
+  LOOKUP(sku, 'sku_to_name') AS name,
+  SUM(revenue)
+FROM sales
+WHERE sku = 'WB00013'
+GROUP BY LOOKUP(sku, 'sku_to_name')
 ```
 
-但是以下的并不是，因为"2"和"3"映射到同一个键：
+The difference is that in the latter case, data servers do not need to apply the `LOOKUP` function while filtering, and
+can make more efficient use of indexes for `sku`.
 
+<a name="table">The following table</a> contains examples of when it is possible to reverse calls to `LOOKUP` while in
+Druid's default null handling mode. The list of examples is illustrative, albeit not exhaustive.
+
+|SQL|Reversible?|
+|---|-----------|
+|`LOOKUP(sku, 'sku_to_name') = 'WhizBang Sprocket'`|Yes|
+|`LOOKUP(sku, 'sku_to_name') IS NOT DISTINCT FROM 'WhizBang Sprocket'`|Yes, for non-null literals|
+|`LOOKUP(sku, 'sku_to_name') <> 'WhizBang Sprocket'`|No, unless `sku_to_name` is [injective](#injective-lookups)|
+|`LOOKUP(sku, 'sku_to_name') IS DISTINCT FROM 'WhizBang Sprocket'`|Yes, for non-null literals|
+|`LOOKUP(sku, 'sku_to_name') = 'WhizBang Sprocket' IS NOT TRUE`|Yes|
+|`LOOKUP(sku, 'sku_to_name') IN ('WhizBang Sprocket', 'WhizBang Chain')`|Yes|
+|`LOOKUP(sku, 'sku_to_name') NOT IN ('WhizBang Sprocket', 'WhizBang Chain')`|No, unless `sku_to_name` is [injective](#injective-lookups)|
+|`LOOKUP(sku, 'sku_to_name') IN ('WhizBang Sprocket', 'WhizBang Chain') IS NOT TRUE`|Yes|
+|`LOOKUP(sku, 'sku_to_name') IS NULL`|No|
+|`LOOKUP(sku, 'sku_to_name') IS NOT NULL`|No|
+|`LOOKUP(UPPER(sku), 'sku_to_name') = 'WhizBang Sprocket'`|Yes, to `UPPER(sku) = [key for 'WhizBang Sprocket']` (the `UPPER` function remains)|
+|`COALESCE(LOOKUP(sku, 'sku_to_name'), 'N/A') = 'WhizBang Sprocket'`|Yes, but see next item for `= 'N/A'`|
+|`COALESCE(LOOKUP(sku, 'sku_to_name'), 'N/A') = 'N/A'`|No, unless `sku_to_name` is [injective](#injective-lookups), which allows Druid to ignore the `COALESCE`|
+|`COALESCE(LOOKUP(sku, 'sku_to_name'), 'N/A') = 'WhizBang Sprocket' IS NOT TRUE`|Yes|
+|`COALESCE(LOOKUP(sku, 'sku_to_name'), 'N/A') <> 'WhizBang Sprocket'`|Yes, but see next item for `<> 'N/A'`|
+|`COALESCE(LOOKUP(sku, 'sku_to_name'), 'N/A') <> 'N/A'`|No, unless `sku_to_name` is [injective](#injective-lookups), which allows Druid to ignore the `COALESCE`|
+|`COALESCE(LOOKUP(sku, 'sku_to_name'), sku) = 'WhizBang Sprocket'`|No, `COALESCE` is only reversible when the second argument is a constant|
+|`LOWER(LOOKUP(sku, 'sku_to_name')) = 'whizbang sprocket'`|No, functions other than `COALESCE` are not reversible|
+|`MV_CONTAINS(LOOKUP(sku, 'sku_to_name'), 'WhizBang Sprocket')`|Yes|
+|`NOT MV_CONTAINS(LOOKUP(sku, 'sku_to_name'), 'WhizBang Sprocket')`|No, unless `sku_to_name` is [injective](#injective-lookups)|
+|`MV_OVERLAP(LOOKUP(sku, 'sku_to_name'), ARRAY['WhizBang Sprocket'])`|Yes|
+|`NOT MV_OVERLAP(LOOKUP(sku, 'sku_to_name'), ARRAY['WhizBang Sprocket'])`|No, unless `sku_to_name` is [injective](#injective-lookups)|
+
+You can see the difference in the native query that is generated during SQL planning, which you
+can retrieve with [`EXPLAIN PLAN FOR`](sql.md#explain-plan). When a lookup is reversed in this way, the `lookup`
+function disappears and is replaced by a simpler filter, typically of type `equals` or `in`.
+
+Lookups are not reversed if the number of matching keys exceeds the [`sqlReverseLookupThreshold`](sql-query-context.md)
+or [`inSubQueryThreshold`](sql-query-context.md) for the query.
+
+This rewrite adds some planning time that may become noticeable for larger lookups, especially if many keys map to the
+same value. You can see the impact on planning time in the `sqlQuery/planningTimeMs` metric. You can also measure the
+time taken by `EXPLAIN PLAN FOR`, which plans the query but does not execute it.
+
+This rewrite can be disabled by setting [`sqlReverseLookup: false`](sql-query-context.md) in your query context.
+
+### Pull up
+
+Lookups marked as [_injective_](#injective-lookups) can be pulled up through a `GROUP BY`. For example, if the lookup
+`sku_to_name` is injective, Druid automatically rewrites this query:
+
+```sql
+SELECT
+  LOOKUP(sku, 'sku_to_name') AS name,
+  SUM(revenue)
+FROM sales
+GROUP BY LOOKUP(sku, 'sku_to_name')
 ```
-1 -> Foo
-2 -> Bar
-3 -> Bar
+
+Into this:
+
+```sql
+SELECT
+  LOOKUP(sku, 'sku_to_name') AS name,
+  SUM(revenue)
+FROM sales
+GROUP BY sku
 ```
 
-可以通过在Druid配置中指定 `"injective" : true` 来告诉Druid该Lookup为内部映射式。Druid并不会自动的检测。
+The difference is that the `LOOKUP` function is not applied until after the `GROUP BY` is finished, which speeds up
+the `GROUP BY`.
 
-> [!WARNING]
-> 目前，当Lookup是 [Join数据源](datasource.md#join) 的输入时，不会触发内射查找优化。它只在直接使用查找函数时使用，而不使用联接运算符。
+You can see the difference in the native query that is generated during SQL planning, which you
+can retrieve with [`EXPLAIN PLAN FOR`](sql.md#explain-plan). When a lookup is pulled up in this way, the `lookup`
+function call typically moves from the `virtualColumns` or `dimensions` section of a native query into the
+`postAggregations`.
 
-### 动态配置
+This rewrite can be disabled by setting [`sqlPullUpLookup: false`](sql-query-context.md) in your query context.
 
-> [!WARNING]
-> 动态Lookup配置是一个 [实验特性](../development/experimental.md), 不再支持静态配置。下面的文档说明了集群范围的配置，该配置可以通过Coordinator进行访问。配置通过服务器的"tier"概念传播。"tier"被定义为一个应该接收一组Lookup的服务集合。例如，您可以让所有Historical都是 `_default`，而Peon是它们所负责的数据源的各个层的一部分。Lookups的tier完全独立于Historical tiers。
+### Injective lookups
 
-这些配置都可以通过以下URI模板来使用JSON获取到：
+Injective lookups are eligible for the largest set of query rewrites. Injective lookups must satisfy the following
+"one-to-one lookup" properties:
+
+- All values in the lookup table must be unique. That is, no two keys can map to the same value.
+- The lookup table must have a key-value pair defined for every input that the `LOOKUP` function call may
+  encounter. For example, when calling `LOOKUP(sku, 'sku_to_name')`, the `sku_to_name` lookup table must have a key
+  for all possible `sku`.
+- Injective lookup tables are not required to have keys for `null`, since `LOOKUP` of `null` is always `null` itself.
+
+To determine whether a lookup is injective, Druid relies on an `injective` property that you can set in the
+[lookup definition](./lookups-cached-global.md). In general, you should set
+`injective: true` for any lookup that satisfies the required properties, to allow Druid to run your queries as fast as
+possible.
+
+Druid does not verify whether lookups satisfy these required properties. Druid may return incorrect query results
+if you set `injective: true` for a lookup table that is not actually a one-to-one lookup.
+
+Dynamic Configuration
+---------------------
+
+The following documents the behavior of the cluster-wide config which is accessible through the Coordinator.
+The configuration is propagated through the concept of "tier" of servers.
+A "tier" is defined as a group of services which should receive a set of lookups.
+For example, you might have all Historicals be part of `__default`, and Peons be part of individual tiers for the datasources they are tasked with.
+The tiers for lookups are completely independent of Historical tiers.
+
+These configs are accessed using JSON through the following URI template
 
 ```
 http://<COORDINATOR_IP>:<PORT>/druid/coordinator/v1/lookups/config/{tier}/{id}
 ```
 
-假设下面的所有URI都预先被添加到了 `http://<COORDINATOR_IP>:<PORT>`
+All URIs below are assumed to have `http://<COORDINATOR_IP>:<PORT>` prepended.
 
-如果您此前**从未**配置过lookups，**必须**首先通过POST请求发送一个Json Object `{}` 到 `/druid/coordinator/v1/lookups/config` 来进行初始化。
+If you have NEVER configured lookups before, you MUST post an empty json object `{}` to `/druid/coordinator/v1/lookups/config` to initialize the configuration.
 
-该接口可能返回以下几个结果：
+These endpoints will return one of the following results:
 
-* 资源不存在的时返回404
-* 请求格式存在问题时返回400
-* 请求(`POST` 和 `DELETE`)被异步接收返回202
-* 请求(仅针对 `GET`)成功返回200
+* 404 if the resource is not found
+* 400 if there is a problem in the formatting of the request
+* 202 if the request was accepted asynchronously (`POST` and `DELETE`)
+* 200 if the request succeeded (`GET` only)
 
-### 配置传播行为
-配置由Coordinator传播到查询服务进程（Broker / Router / Peon / Historical）。查询服务进程有一个内部API，用于管理进程上的Lookup，这些查询由Coordinator使用。Coordinator定期检查是否有任何进程需要加载/删除Lookup并适当地更新它们。
+## Configuration propagation behavior
+The configuration is propagated to the query serving processes (Broker / Router / Peon / Historical) by the Coordinator.
+The query serving processes have an internal API for managing lookups on the process and those are used by the Coordinator.
+The Coordinator periodically checks if any of the processes need to load/drop lookups and updates them appropriately.
 
-请注意，一个查询服务进程只能同时处理两个同步的Lookup配置传播请求。该限制是为了防止Lookup处理消耗过多的服务器HTTP连接。
+Please note that only 2 simultaneous lookup configuration propagation requests can be concurrently handled by a single query serving process. This limit is applied to prevent lookup handling from consuming too many server HTTP connections.
 
-### 配置Lookups的API
-#### 批量更新Lookup
+## API
+See [Lookups API](../api-reference/lookups-api.md) for reference on configuring lookups and lookup status. 
 
-Lookups可以通过发送一个POST请求到 `/druid/coordinator/v1/lookups/config` 进行批量更新， 数据格式为：
+## Configuration
 
-```json
-{
-    "<tierName>": {
-        "<lookupName>": {
-          "version": "<version>",
-          "lookupExtractorFactory": {
-            "type": "<someExtractorFactoryType>",
-            "<someExtractorField>": "<someExtractorValue>"
-          }
-        }
-    }
-}
+See [Lookups Dynamic Configuration](../configuration/index.md#lookups-dynamic-configuration) for Coordinator configuration.
+
+To configure a Broker / Router / Historical / Peon to announce itself as part of a lookup tier, use following properties.
+
+|Property | Description | Default |
+|---------|-------------|---------|
+|`druid.lookup.lookupTier`| The tier for **lookups** for this process. This is independent of other tiers.|`__default`|
+|`druid.lookup.lookupTierIsDatasource`|For some things like indexing service tasks, the datasource is passed in the runtime properties of a task. This option fetches the tierName from the same value as the datasource for the task. It is suggested to only use this as Peon options for the indexing service, if at all. If true, `druid.lookup.lookupTier` MUST NOT be specified|`"false"`|
+
+To configure the behavior of the dynamic configuration manager, use the following properties on the Coordinator:
+
+|Property|Description|Default|
+|--------|-----------|-------|
+|`druid.manager.lookups.hostTimeout`|Timeout (in ms) PER HOST for processing request|`2000`(2 seconds)|
+|`druid.manager.lookups.allHostTimeout`|Timeout (in ms) to finish lookup management on all the processes.|`900000`(15 mins)|
+|`druid.manager.lookups.period`|How long to pause between management cycles|`120000`(2 mins)|
+|`druid.manager.lookups.threadPoolSize`|Number of service processes that can be managed concurrently|`10`|
+
+## Saving configuration across restarts
+
+It is possible to save the configuration across restarts such that a process will not have to wait for Coordinator action to re-populate its lookups. To do this the following property is set:
+
+|Property|Description|Default|
+|--------|-----------|-------|
+|`druid.lookup.snapshotWorkingDir`|Working path used to store snapshot of current lookup configuration, leaving this property null will disable snapshot/bootstrap utility|null|
+|`druid.lookup.enableLookupSyncOnStartup`|Enable the lookup synchronization process with Coordinator on startup. The queryable processes will fetch and load the lookups from the Coordinator instead of waiting for the Coordinator to load the lookups for them. Users may opt to disable this option if there are no lookups configured in the cluster.|true|
+|`druid.lookup.numLookupLoadingThreads`|Number of threads for loading the lookups in parallel on startup. This thread pool is destroyed once startup is done. It is not kept during the lifetime of the JVM|Available Processors / 2|
+|`druid.lookup.coordinatorFetchRetries`|How many times to retry to fetch the lookup bean list from Coordinator, during the sync on startup.|3|
+|`druid.lookup.lookupStartRetries`|How many times to retry to start each lookup, either during the sync on startup, or during the runtime.|3|
+|`druid.lookup.coordinatorRetryDelay`|How long to delay (in millis) between retries to fetch lookup list from the Coordinator during the sync on startup.|60_000|
+
+## Introspect a Lookup
+
+The Broker provides an API for lookup introspection if the lookup type implements a `LookupIntrospectHandler`.
+
+A `GET` request to `/druid/v1/lookups/introspect/{lookupId}` will return the map of complete values.
+
+ex: `GET /druid/v1/lookups/introspect/nato-phonetic`
 ```
-
-请注意，"version"是用户指定的任意字符串，当更新现有Lookup时，用户需要指定一个字典级别更高的版本。
-
-例如，配置可能看起来像：
-
-```json
-{
-  "__default": {
-    "country_code": {
-      "version": "v0",
-      "lookupExtractorFactory": {
-        "type": "map",
-        "map": {
-          "77483": "United States"
-        }
-      }
-    },
-    "site_id": {
-      "version": "v0",
-      "lookupExtractorFactory": {
-        "type": "cachedNamespace",
-        "extractionNamespace": {
-          "type": "jdbc",
-          "connectorConfig": {
-            "createTables": true,
-            "connectURI": "jdbc:mysql:\/\/localhost:3306\/druid",
-            "user": "druid",
-            "password": "diurd"
-          },
-          "table": "lookupTable",
-          "keyColumn": "country_id",
-          "valueColumn": "country_name",
-          "tsColumn": "timeColumn"
-        },
-        "firstCacheTimeout": 120000,
-        "injective": true
-      }
-    },
-    "site_id_customer1": {
-      "version": "v0",
-      "lookupExtractorFactory": {
-        "type": "map",
-        "map": {
-          "847632": "Internal Use Only"
-        }
-      }
-    },
-    "site_id_customer2": {
-      "version": "v0",
-      "lookupExtractorFactory": {
-        "type": "map",
-        "map": {
-          "AHF77": "Home"
-        }
-      }
-    }
-  },
-  "realtime_customer1": {
-    "country_code": {
-      "version": "v0",
-      "lookupExtractorFactory": {
-        "type": "map",
-        "map": {
-          "77483": "United States"
-        }
-      }
-    },
-    "site_id_customer1": {
-      "version": "v0",
-      "lookupExtractorFactory": {
-        "type": "map",
-        "map": {
-          "847632": "Internal Use Only"
-        }
-      }
-    }
-  },
-  "realtime_customer2": {
-    "country_code": {
-      "version": "v0",
-      "lookupExtractorFactory": {
-        "type": "map",
-        "map": {
-          "77483": "United States"
-        }
-      }
-    },
-    "site_id_customer2": {
-      "version": "v0",
-      "lookupExtractorFactory": {
-        "type": "map",
-        "map": {
-          "AHF77": "Home"
-        }
-      }
-    }
-  }
-}
-```
-
-map中所有的条目都将会更新，没有条目被删除。
-
-#### 更新Lookup
-
-通过发送一个 `POST` 请求到 `/druid/coordinator/v1/lookups/config/{tier}/{id}`，可以根据特定的 `lookupExtractorFactory` 来更新Lookup。
-
-例如，一个POST `/druid/coordinator/v1/lookups/config/realtime_customer1/site_id_customer1` 可能包含以下信息：
-
-```json
-{
-  "version": "v1",
-  "lookupExtractorFactory": {
-    "type": "map",
-    "map": {
-      "847632": "Internal Use Only"
-    }
-  }
-}
-```
-
-该操作会使用上边定义的配置来更新 `realtime_customer1` 的 `site_id_customer1` Lookup
-
-#### 获取所有Lookups
-
-对 `/druid/coordinator/v1/lookups/config/all` 的 `GET` 请求会返回所有tier的已知Lookups
-
-#### 获取Lookup
-
-对 `/druid/coordinator/v1/lookups/config/{tier}/{id}` 的 `GET` 请求会返回一个特定的Lookup
-
-针对前边的例子，`GET` 请求 `/druid/coordinator/v1/lookups/config/realtime_customer2/site_id_customer2` 会返回：
-
-```json
-{
-  "version": "v1",
-  "lookupExtractorFactory": {
-    "type": "map",
-    "map": {
-      "AHF77": "Home"
-    }
-  }
-}
-```
-
-#### 删除Lookup
-
-对 `/druid/coordinator/v1/lookups/config/{tier}/{id}` 的 `DELETE`  请求会删除掉集群中的Lookup，如果该Lookup是该tier的最有一个，则tier也被删除
-
-#### 删除tier
-
-对 `/druid/coordinator/v1/lookups/config/{tier}` 的 `DELETE` 请求会删除掉集群中的指定tier
-
-#### 列出所有tier名称
-
-对 `/druid/coordinator/v1/lookups/config` 的 `GET`请求将返回动态配置中所有已知的tier名称列表， 在请求中加上 `discover=true`参数（即 `/druid/coordinator/v1/lookups/config?discover=true`）可以查找集群中除动态配置中已知tier之外当前活动的tier列表
-
-#### 列出所有Lookup名称
-
-对 `/druid/coordinator/v1/lookups/config/{tier}` 的 `GET` 请求将返回该tier的所有已知Lookup的名称。
-
-这些接口可用于获取已配置的Lookup的传播状态，以使用Historical之类的查找来处理进程。
-
-### Lookup状态的API
-#### 列出所有Lookups的加载状态
-
-`GET /druid/coordinator/v1/lookups/status`,参数 `detailed` 是一个可选的查询参数
-
-#### 列出一个tier中的Lookups的加载状态
-
-`GET /druid/coordinator/v1/lookups/status/{tier}`,参数 `detailed` 是一个可选的查询参数
-
-#### 列出单个Lookup的加载状态
-
-`GET /druid/coordinator/v1/lookups/status/{tier}/{lookup}`,参数 `detailed` 是一个可选的查询参数
-
-#### 列出所有进程的Lookup状态
-
-`GET /druid/coordinator/v1/lookups/nodeStatus`, 参数 `discover`为可选的查询参数，用来发现tiers或者已列出tier的Lookup
-
-#### 列出某个tier中进程的Lookup状态
-
-`GET /druid/coordinator/v1/lookups/nodeStatus/{tier}`
-
-#### 列出单一进程中Lookup的状态
-
-`GET /druid/coordinator/v1/lookups/nodeStatus/{tier}/{host:port}`
-
-### 内部API
-
-在Peon、Router、Broker和Historical进程中都可以消费到Lookup配置。 `/druid/listen/v1/lookups` 是一个内部API，这些进程都使用该API进行 list/load/drop 它们的Lookups。它们遵循与集群范围动态配置相同的返回值约定。以下接口可用于调试目的，但不能用于其他目的。
-
-#### 获取Lookups
-
-在一个进程上对 `/druid/listen/v1/lookups` 的 `GET` 请求将返回当前进程上活跃的lookup的一个json map。
-
-```json
-{
-  "site_id_customer2": {
-    "version": "v1",
-    "lookupExtractorFactory": {
-      "type": "map",
-      "map": {
-        "AHF77": "Home"
-      }
-    }
-  }
-}
-```
-
-#### 获取Lookup
-
-在一个进程上对 `/druid/listen/v1/lookups/some_lookup_name` 的 `GET` 请求将返回由 `some_lookup_name` 标识的LookupExtractorFactory。
-
-```json
-{
-  "version": "v1",
-  "lookupExtractorFactory": {
-    "type": "map",
-    "map": {
-      "AHF77": "Home"
-    }
-  }
-}
-```
-
-### 配置
-
-可以查看Coordinator配置中的 [Lookups动态配置](../configuration/human-readable-byte.md#coordinator)
-
-使用以下属性来配置Broker/Router/Historical/Peon来宣告它自身作为一个lookup tier的部分。
-
-| 属性 | 描述 | 默认值 |
-|-|-|-|
-| `druid.lookup.lookupTier` | 该进程上lookups的tier。 独立于其他tier | `__default` |
-| `druid.lookup.lookupTierIsDatasource` | 对于索引服务任务之类的某些操作，数据源是在任务的运行时属性中传递的。此选项从与任务的数据源相同的值中获取tier名称。建议只将其用作索引服务的Peon可选项（如果有的话）。如果为true，则 `druid.lookup.lookupTier`必须指定。 | `false`|
-
-在Coordinator上使用以下属性来配置动态配置管理器的行为：
-
-| 属性 | 描述 | 默认值 |
-|-|-|-|
-| `druid.manager.lookups.hostTimeout` | 每台主机处理请求的超时时间，毫秒单位 | `2000`(2s) |
-| `druid.manager.lookups.allHostTimeout` | 在所有进程上完成Lookup管理的超时时间，毫秒单位 | `900000`(15mins) |
-| `druid.manager.lookups.period` | 管理周期中可以暂停多久 | `120000`(2mins) |
-| `druid.manager.lookups.threadPoolSize` | 可以并行的管理的服务进程数量 | `10` |
-
-### 重启时保存配置
-
-可以在重新启动时保存配置，这样进程就不必等待Coordinator操作来重新填充其Lookup。为此，将设置以下属性：
-
-| 属性 | 描述 | 默认值 |
-|-|-|-|
-| `druid.lookup.snapshotWorkingDir` | 用于存储当前Lookup配置的快照的工作路径，将此属性留空将禁用快照/引导实用程序 | null |
-| `druid.lookup.enableLookupSyncOnStartup` | 启动时使用Coordinator启用Lookup同步进程。可查询进程将从Coordinator获取并加载Lookup，而不是等待Coordinator加载Lookup。如果集群中没有配置Lookup，用户可以选择禁用此选项。 | true |
-| `druid.lookup.numLookupLoadingThreads` | 启动时并行加载Lookup的线程数。启动完成后，此线程池将被销毁。它不会在JVM的生命周期内保留 | 可用的处理器/2 |
-| `druid.lookup.coordinatorFetchRetries` | 在启动时同步期间，重试从Coordinator获取Lookup bean列表的次数。| 3 |
-| `druid.lookup.lookupStartRetries` | 在启动时同步期间或运行时，重试启动每个Lookup的次数。| 3 |
-| `druid.lookup.coordinatorRetryDelay` | 启动时同步期间从Coordinator获取Lookups列表的重试之间延迟的时间（毫秒）。 | 60000 |
-
-### Lookup反射
-
-如果lookup类型实现了 `LookupIntrospectHandler`接口，Broker提供了一个Lookup反射的API。
-
-对 `/druid/v1/lookups/introspect/{lookupId}` 发送一个 `GET` 请求将返回完整值的map，例如：`GET /druid/v1/lookups/introspect/nato-phoneti`:
-
-```json
 {
     "A": "Alfa",
     "B": "Bravo",
@@ -391,10 +308,13 @@ map中所有的条目都将会更新，没有条目被删除。
     "Z": "Zulu",
     "-": "Dash"
 }
-```
-key的列表可以通过 `GET /druid/v1/lookups/introspect/{lookupId}/keys` 来获取到，例如：`GET /druid/v1/lookups/introspect/nato-phonetic/keys`
 
-```json
+```
+
+The list of keys can be retrieved via `GET` to `/druid/v1/lookups/introspect/{lookupId}/keys"`
+
+ex: `GET /druid/v1/lookups/introspect/nato-phonetic/keys`
+```
 [
     "A",
     "B",
@@ -406,9 +326,10 @@ key的列表可以通过 `GET /druid/v1/lookups/introspect/{lookupId}/keys` 来�
 ]
 ```
 
-values的列表可以通过 `GET /druid/v1/lookups/introspect/{lookupId}/values` 来获取到。例如： `GET /druid/v1/lookups/introspect/nato-phonetic/values` 
+A `GET` request to `/druid/v1/lookups/introspect/{lookupId}/values"` will return the list of values.
 
-```json
+ex: `GET /druid/v1/lookups/introspect/nato-phonetic/values`
+```
 [
     "Alfa",
     "Bravo",

@@ -1,6 +1,6 @@
 ---
-id: examples
 title: "Extension Examples"
+untranslated: true
 ---
 
 <!--
@@ -22,5 +22,6 @@ title: "Extension Examples"
   ~ under the License.
   -->
 
+# Extension Examples
 
-This extension was removed in Apache Druid 0.16.0. In prior versions, the extension provided obsolete facilities to ingest data from the Twitter 'Spritzer' data stream as well as the Wikipedia changes IRC channel.
+This extension was removed in Apache&circledR; Druid 0.16.0. In prior versions, the extension provided obsolete facilities to ingest data from the Twitter 'Spritzer' data stream as well as the Wikipedia changes IRC channel.

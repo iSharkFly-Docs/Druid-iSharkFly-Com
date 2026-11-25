@@ -1,5 +1,4 @@
 ---
-id: tranquility
 title: "Tranquility"
 ---
 
@@ -22,15 +21,11 @@ title: "Tranquility"
   ~ under the License.
   -->
 
-[Tranquility](https://github.com/druid-io/tranquility/) is a separately distributed package for pushing
-streams to Druid in real-time. 
+# Tranquility
 
-Tranquility has not been built against a version of Druid later than Druid 0.9.2
-release. It may still work with the latest Druid servers, but not all features and functionality will be available
-due to limitations of older Druid APIs on the Tranquility side.
+[Tranquility](https://github.com/druid-io/tranquility/) 曾是一个单独发布的软件包，用于将数据流实时推送到 Druid。
+它与较新版本的 Druid 不兼容。
 
-For new projects that require streaming ingestion, we recommend using Druid's native support for
-[Apache Kafka](../development/extensions-core/kafka-ingestion.md) or
-[Amazon Kinesis](../development/extensions-core/kinesis-ingestion.md).
-
-For more details, check out the [Tranquility GitHub page](https://github.com/druid-io/tranquility/).
+对于需要流式摄取的新项目，我们建议使用 Druid 对
+[Apache Kafka](../ingestion/kafka-ingestion.md) 或
+[Amazon Kinesis](../ingestion/kinesis-ingestion.md) 的原生支持。

@@ -1,6 +1,6 @@
 ---
-id: http-compression
 title: "HTTP compression"
+untranslated: true
 ---
 
 <!--
@@ -22,8 +22,9 @@ title: "HTTP compression"
   ~ under the License.
   -->
 
+# HTTP compression
 
-Apache Druid supports http request decompression and response compression, to use this, http request header `Content-Encoding:gzip` and  `Accept-Encoding:gzip` is needed to be set.
+Apache&circledR; Druid supports http request decompression and response compression, to use this, http request header `Content-Encoding:gzip` and  `Accept-Encoding:gzip` is needed to be set.
 
 |Property|Description|Default|
 |--------|-----------|-------|
