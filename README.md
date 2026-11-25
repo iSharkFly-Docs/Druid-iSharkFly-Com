@@ -12,15 +12,15 @@ node .vitepress/node_modules/vitepress/bin/vitepress.js dev .
 
 中文页面放在仓库根目录，左侧目录在 `.vitepress/sidebar.mts` 中维护。
 
-英文原文放在 `en/` 目录（访问路径 `/en/`），来自 Apache Druid 官方仓库的 0.21.1 版本，请不要手工修改，需要更新时重新导入：
+英文原文放在 `en/` 目录（访问路径 `/en/`），来自 Apache Druid 官方仓库的 39.0.0 版本（不翻译），请不要手工修改，需要更新时把下面的版本号换成新版本后重新导入：
 
 ```bash
-git clone --depth 1 --branch druid-0.21.1 --filter=blob:none --sparse https://github.com/apache/druid.git ../druid-src
+git clone --depth 1 --branch druid-39.0.0 --filter=blob:none --sparse https://github.com/apache/druid.git ../druid-src
 git -C ../druid-src sparse-checkout set docs website
 node scripts/import-en.mjs ../druid-src
 ```
 
-导入脚本会同时生成英文侧边栏 `.vitepress/generated/en-sidebar.json`。
+导入脚本会同时生成英文侧边栏 `.vitepress/generated/en-sidebar.json`，以及语言切换用的页面移动对照表 `.vitepress/generated/en-moved.json`（中文翻译基于 0.21.1，部分页面在新版中换了位置）。
 
 ---
 

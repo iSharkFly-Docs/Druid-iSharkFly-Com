@@ -1,5 +1,6 @@
 ---
-title: "Peons"
+title: "Peon service"
+sidebar_label: "Peon"
 ---
 
 <!--
@@ -21,22 +22,24 @@ title: "Peons"
   ~ under the License.
   -->
 
-# Peons
+# Peon service
 
-### Configuration
+The Peon service is a task execution engine spawned by the Middle Manager. Each Peon runs a separate JVM and is responsible for executing a single task. Peons always run on the same host as the Middle Manager that spawned them.
 
-For Apache Druid Peon Configuration, see [Peon Query Configuration](../configuration/index.md#peon-query-configuration) and [Additional Peon Configuration](../configuration/index.md#additional-peon-configuration).
+## Configuration
 
-### HTTP endpoints
+For Apache&circledR; Druid Peon configuration, see [Peon Query Configuration](../configuration/index.md#peon-query-configuration) and [Additional Peon Configuration](../configuration/index.md#additional-peon-configuration).
 
-For a list of API endpoints supported by the Peon, please see the [Peon API reference](../operations/api-reference.md#peon).
+For basic tuning guidance for Middle Manager tasks, see [Basic cluster tuning](../operations/basic-cluster-tuning.md#task-configurations).
 
-Peons run a single task in a single JVM. MiddleManager is responsible for creating Peons for running tasks.
-Peons should rarely (if ever for testing purposes) be run on their own.
+## HTTP endpoints
 
-### Running
+Peons run a single task in a single JVM. The Middle Manager is responsible for creating Peons for running tasks.
+Peons should rarely run on their own.
 
-The Peon should very rarely ever be run independent of the MiddleManager unless for development purposes.
+## Running
+
+The Peon should seldom run separately from the Middle Manager, except for development purposes.
 
 ```
 org.apache.druid.cli.Main internal peon <task_file> <status_file>

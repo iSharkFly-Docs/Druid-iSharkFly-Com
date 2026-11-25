@@ -1,195 +1,457 @@
 [
   {
+    "text": "Introduction to Apache Druid",
+    "link": "/en/design/"
+  },
+  {
     "text": "Getting started",
     "collapsed": false,
     "items": [
-      {
-        "text": "Introduction to Apache Druid",
-        "link": "/en/design/"
-      },
-      {
-        "text": "Quickstart",
-        "link": "/en/tutorials/"
-      },
-      {
-        "text": "Docker",
-        "link": "/en/tutorials/docker"
-      },
       {
         "text": "Single server deployment",
         "link": "/en/operations/single-server"
       },
       {
+        "text": "Run with Docker",
+        "link": "/en/tutorials/docker"
+      },
+      {
         "text": "Clustered deployment",
         "link": "/en/tutorials/cluster"
+      },
+      {
+        "text": "Ingestion tutorials",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Load files using SQL",
+            "link": "/en/tutorials/tutorial-msq-extern"
+          },
+          {
+            "text": "Load from Apache Kafka",
+            "link": "/en/tutorials/tutorial-kafka"
+          },
+          {
+            "text": "Aggregate data with rollup",
+            "link": "/en/tutorials/tutorial-rollup"
+          },
+          {
+            "text": "Write an ingestion spec",
+            "link": "/en/tutorials/tutorial-ingestion-spec"
+          },
+          {
+            "text": "Transform input data",
+            "link": "/en/tutorials/tutorial-transform"
+          },
+          {
+            "text": "Convert ingestion spec to SQL",
+            "link": "/en/tutorials/tutorial-msq-convert-spec"
+          }
+        ]
+      },
+      {
+        "text": "Data management tutorials",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Configure data retention",
+            "link": "/en/tutorials/tutorial-retention"
+          },
+          {
+            "text": "Append data",
+            "link": "/en/tutorials/tutorial-append-data"
+          },
+          {
+            "text": "Update data",
+            "link": "/en/tutorials/tutorial-update-data"
+          },
+          {
+            "text": "Compact segments",
+            "link": "/en/tutorials/tutorial-compaction"
+          },
+          {
+            "text": "Deleting data",
+            "link": "/en/tutorials/tutorial-delete-data"
+          },
+          {
+            "text": "Query for latest data",
+            "link": "/en/tutorials/tutorial-latest-by"
+          }
+        ]
+      },
+      {
+        "text": "Querying tutorials",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Query data",
+            "link": "/en/tutorials/tutorial-query"
+          },
+          {
+            "text": "Get to know Query view",
+            "link": "/en/tutorials/tutorial-sql-query-view"
+          },
+          {
+            "text": "Unnesting arrays",
+            "link": "/en/tutorials/tutorial-unnest-arrays"
+          },
+          {
+            "text": "Query from deep storage",
+            "link": "/en/tutorials/tutorial-query-deep-storage"
+          },
+          {
+            "text": "Query for latest data",
+            "link": "/en/tutorials/tutorial-latest-by"
+          },
+          {
+            "text": "Export results",
+            "link": "/en/tutorials/tutorial-extern"
+          }
+        ]
+      },
+      {
+        "text": "Theta sketches tutorial",
+        "link": "/en/tutorials/tutorial-sketches-theta"
+      },
+      {
+        "text": "JDBC connector tutorial",
+        "link": "/en/tutorials/tutorial-jdbc"
+      },
+      {
+        "text": "Other tutorials",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Kerberized HDFS deep storage",
+            "link": "/en/tutorials/tutorial-kerberos-hadoop"
+          }
+        ]
       }
-    ]
-  },
-  {
-    "text": "Tutorials",
-    "collapsed": false,
-    "items": [
-      {
-        "text": "Loading files natively",
-        "link": "/en/tutorials/tutorial-batch"
-      },
-      {
-        "text": "Load from Apache Kafka",
-        "link": "/en/tutorials/tutorial-kafka"
-      },
-      {
-        "text": "Load from Apache Hadoop",
-        "link": "/en/tutorials/tutorial-batch-hadoop"
-      },
-      {
-        "text": "Querying data",
-        "link": "/en/tutorials/tutorial-query"
-      },
-      {
-        "text": "Roll-up",
-        "link": "/en/tutorials/tutorial-rollup"
-      },
-      {
-        "text": "Configuring data retention",
-        "link": "/en/tutorials/tutorial-retention"
-      },
-      {
-        "text": "Updating existing data",
-        "link": "/en/tutorials/tutorial-update-data"
-      },
-      {
-        "text": "Compacting segments",
-        "link": "/en/tutorials/tutorial-compaction"
-      },
-      {
-        "text": "Deleting data",
-        "link": "/en/tutorials/tutorial-delete-data"
-      },
-      {
-        "text": "Writing an ingestion spec",
-        "link": "/en/tutorials/tutorial-ingestion-spec"
-      },
-      {
-        "text": "Transforming input data",
-        "link": "/en/tutorials/tutorial-transform-spec"
-      },
-      {
-        "text": "Kerberized HDFS deep storage",
-        "link": "/en/tutorials/tutorial-kerberos-hadoop"
-      }
-    ]
+    ],
+    "link": "/en/tutorials/"
   },
   {
     "text": "Design",
-    "collapsed": true,
+    "collapsed": false,
     "items": [
       {
-        "text": "Design",
+        "text": "Architecture",
         "link": "/en/design/architecture"
+      },
+      {
+        "text": "Services",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Coordinator",
+            "link": "/en/design/coordinator"
+          },
+          {
+            "text": "Overlord",
+            "link": "/en/design/overlord"
+          },
+          {
+            "text": "Broker",
+            "link": "/en/design/broker"
+          },
+          {
+            "text": "Router",
+            "link": "/en/design/router"
+          },
+          {
+            "text": "Historical",
+            "link": "/en/design/historical"
+          },
+          {
+            "text": "Middle Manager",
+            "link": "/en/design/middlemanager"
+          },
+          {
+            "text": "Peon",
+            "link": "/en/design/peons"
+          },
+          {
+            "text": "Indexer",
+            "link": "/en/design/indexer"
+          }
+        ]
+      },
+      {
+        "text": "Storage",
+        "link": "/en/design/storage"
       },
       {
         "text": "Segments",
         "link": "/en/design/segments"
       },
       {
-        "text": "Processes and servers",
-        "link": "/en/design/processes"
-      },
-      {
         "text": "Deep storage",
-        "link": "/en/dependencies/deep-storage"
+        "link": "/en/design/deep-storage"
       },
       {
         "text": "Metadata storage",
-        "link": "/en/dependencies/metadata-storage"
+        "link": "/en/design/metadata-storage"
       },
       {
         "text": "ZooKeeper",
-        "link": "/en/dependencies/zookeeper"
+        "link": "/en/design/zookeeper"
       }
     ]
   },
   {
     "text": "Ingestion",
-    "collapsed": true,
+    "collapsed": false,
     "items": [
       {
-        "text": "Ingestion",
-        "link": "/en/ingestion/"
+        "text": "Ingestion concepts",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Source input formats",
+            "link": "/en/ingestion/data-formats"
+          },
+          {
+            "text": "Input sources",
+            "link": "/en/ingestion/input-sources"
+          },
+          {
+            "text": "Schema model",
+            "link": "/en/ingestion/schema-model"
+          },
+          {
+            "text": "Rollup",
+            "link": "/en/ingestion/rollup"
+          },
+          {
+            "text": "Partitioning",
+            "link": "/en/ingestion/partitioning"
+          },
+          {
+            "text": "Task reference",
+            "link": "/en/ingestion/tasks"
+          }
+        ]
       },
       {
-        "text": "Data formats",
-        "link": "/en/ingestion/data-formats"
+        "text": "SQL-based batch",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "SQL-based ingestion",
+            "link": "/en/multi-stage-query/"
+          },
+          {
+            "text": "Key concepts",
+            "link": "/en/multi-stage-query/concepts"
+          },
+          {
+            "text": "Security",
+            "link": "/en/multi-stage-query/security"
+          },
+          {
+            "text": "Examples",
+            "link": "/en/multi-stage-query/examples"
+          },
+          {
+            "text": "Reference",
+            "link": "/en/multi-stage-query/reference"
+          },
+          {
+            "text": "Known issues",
+            "link": "/en/multi-stage-query/known-issues"
+          }
+        ]
+      },
+      {
+        "text": "Streaming",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Streaming ingestion",
+            "link": "/en/ingestion/streaming"
+          },
+          {
+            "text": "Supervisor",
+            "link": "/en/ingestion/supervisor"
+          },
+          {
+            "text": "Apache Kafka ingestion",
+            "link": "/en/ingestion/kafka-ingestion"
+          },
+          {
+            "text": "Amazon Kinesis ingestion",
+            "link": "/en/ingestion/kinesis-ingestion"
+          }
+        ]
+      },
+      {
+        "text": "Classic batch",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "JSON-based batch",
+            "link": "/en/ingestion/native-batch"
+          }
+        ]
+      },
+      {
+        "text": "Ingestion spec reference",
+        "link": "/en/ingestion/ingestion-spec"
       },
       {
         "text": "Schema design tips",
         "link": "/en/ingestion/schema-design"
       },
       {
-        "text": "Data management",
-        "link": "/en/ingestion/data-management"
-      },
-      {
-        "text": "Stream ingestion",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Apache Kafka",
-            "link": "/en/development/extensions-core/kafka-ingestion"
-          },
-          {
-            "text": "Amazon Kinesis",
-            "link": "/en/development/extensions-core/kinesis-ingestion"
-          },
-          {
-            "text": "Tranquility",
-            "link": "/en/ingestion/tranquility"
-          },
-          {
-            "text": "Realtime Process",
-            "link": "/en/ingestion/standalone-realtime"
-          }
-        ]
-      },
-      {
-        "text": "Batch ingestion",
-        "collapsed": true,
-        "items": [
-          {
-            "text": "Native batch",
-            "link": "/en/ingestion/native-batch"
-          },
-          {
-            "text": "Hadoop-based",
-            "link": "/en/ingestion/hadoop"
-          }
-        ]
-      },
-      {
-        "text": "Task reference",
-        "link": "/en/ingestion/tasks"
+        "text": "Concurrent append and replace",
+        "link": "/en/ingestion/concurrent-append-replace"
       },
       {
         "text": "Troubleshooting FAQ",
         "link": "/en/ingestion/faq"
       }
-    ]
+    ],
+    "link": "/en/ingestion/"
+  },
+  {
+    "text": "Data management",
+    "collapsed": false,
+    "items": [
+      {
+        "text": "Data updates",
+        "link": "/en/data-management/update"
+      },
+      {
+        "text": "Data deletion",
+        "link": "/en/data-management/delete"
+      },
+      {
+        "text": "Schema changes",
+        "link": "/en/data-management/schema-changes"
+      },
+      {
+        "text": "Compaction",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Automatic compaction",
+            "link": "/en/data-management/automatic-compaction"
+          },
+          {
+            "text": "Manual compaction",
+            "link": "/en/data-management/manual-compaction"
+          },
+          {
+            "text": "Cascading reindexing",
+            "link": "/en/data-management/cascading-reindexing"
+          }
+        ],
+        "link": "/en/data-management/compaction"
+      }
+    ],
+    "link": "/en/data-management/"
   },
   {
     "text": "Querying",
-    "collapsed": true,
+    "collapsed": false,
     "items": [
       {
         "text": "Druid SQL",
-        "link": "/en/querying/sql"
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Overview and syntax",
+            "link": "/en/querying/sql"
+          },
+          {
+            "text": "All functions",
+            "link": "/en/querying/sql-functions"
+          },
+          {
+            "text": "Tips for writing good queries",
+            "link": "/en/querying/tips-good-queries"
+          },
+          {
+            "text": "Query from deep storage",
+            "link": "/en/querying/query-from-deep-storage"
+          },
+          {
+            "text": "SQL data types",
+            "link": "/en/querying/sql-data-types"
+          },
+          {
+            "text": "Operators",
+            "link": "/en/querying/sql-operators"
+          },
+          {
+            "text": "Scalar functions",
+            "link": "/en/querying/sql-scalar"
+          },
+          {
+            "text": "Aggregation functions",
+            "link": "/en/querying/sql-aggregations"
+          },
+          {
+            "text": "Window functions",
+            "link": "/en/querying/sql-window-functions"
+          },
+          {
+            "text": "Array functions",
+            "link": "/en/querying/sql-array-functions"
+          },
+          {
+            "text": "Multi-value string functions",
+            "link": "/en/querying/sql-multivalue-string-functions"
+          },
+          {
+            "text": "JSON functions",
+            "link": "/en/querying/sql-json-functions"
+          },
+          {
+            "text": "SQL query context",
+            "link": "/en/querying/sql-query-context"
+          },
+          {
+            "text": "SQL metadata tables",
+            "link": "/en/querying/sql-metadata-tables"
+          },
+          {
+            "text": "SQL query translation",
+            "link": "/en/querying/sql-translation"
+          },
+          {
+            "text": "JDBC driver",
+            "link": "/en/querying/sql-jdbc"
+          },
+          {
+            "text": "Avatica JDBC driver",
+            "link": "/en/querying/sql-jdbc-avatica"
+          }
+        ]
       },
       {
         "text": "Native queries",
         "link": "/en/querying/querying"
       },
       {
+        "text": "Query processing",
+        "link": "/en/querying/query-processing"
+      },
+      {
+        "text": "Projections",
+        "link": "/en/querying/projections"
+      },
+      {
         "text": "Query execution",
         "link": "/en/querying/query-execution"
+      },
+      {
+        "text": "Dart engine",
+        "link": "/en/querying/dart"
+      },
+      {
+        "text": "Troubleshooting",
+        "link": "/en/querying/troubleshooting"
       },
       {
         "text": "Concepts",
@@ -205,11 +467,30 @@
           },
           {
             "text": "Lookups",
+            "collapsed": true,
+            "items": [
+              {
+                "text": "Globally Cached Lookups",
+                "link": "/en/querying/lookups-cached-global"
+              },
+              {
+                "text": "Apache Kafka Lookups",
+                "link": "/en/querying/kafka-extraction-namespace"
+              }
+            ],
             "link": "/en/querying/lookups"
           },
           {
             "text": "Multi-value dimensions",
             "link": "/en/querying/multi-value-dimensions"
+          },
+          {
+            "text": "Arrays",
+            "link": "/en/querying/arrays"
+          },
+          {
+            "text": "Nested columns",
+            "link": "/en/querying/nested-columns"
           },
           {
             "text": "Multitenancy",
@@ -220,8 +501,16 @@
             "link": "/en/querying/caching"
           },
           {
-            "text": "Context parameters",
+            "text": "Using query caching",
+            "link": "/en/querying/using-caching"
+          },
+          {
+            "text": "Set query context",
             "link": "/en/querying/query-context"
+          },
+          {
+            "text": "Query context reference",
+            "link": "/en/querying/query-context-reference"
           }
         ]
       },
@@ -289,7 +578,7 @@
           },
           {
             "text": "Expressions",
-            "link": "/en/misc/math-expr"
+            "link": "/en/querying/math-expr"
           },
           {
             "text": "Having filters (groupBy)",
@@ -313,41 +602,107 @@
           },
           {
             "text": "Spatial filters",
-            "link": "/en/development/geo"
+            "link": "/en/querying/geo"
           }
         ]
       }
     ]
   },
   {
-    "text": "Configuration",
-    "collapsed": true,
+    "text": "API reference",
+    "collapsed": false,
     "items": [
       {
-        "text": "Configuration reference",
-        "link": "/en/configuration/"
-      },
+        "text": "HTTP APIs",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Druid SQL",
+            "link": "/en/api-reference/sql-api"
+          },
+          {
+            "text": "SQL-based ingestion",
+            "link": "/en/api-reference/sql-ingestion-api"
+          },
+          {
+            "text": "JSON querying",
+            "link": "/en/api-reference/json-querying-api"
+          },
+          {
+            "text": "Tasks",
+            "link": "/en/api-reference/tasks-api"
+          },
+          {
+            "text": "Supervisors",
+            "link": "/en/api-reference/supervisor-api"
+          },
+          {
+            "text": "Retention rules",
+            "link": "/en/api-reference/retention-rules-api"
+          },
+          {
+            "text": "Data management",
+            "link": "/en/api-reference/data-management-api"
+          },
+          {
+            "text": "Automatic compaction",
+            "link": "/en/api-reference/automatic-compaction-api"
+          },
+          {
+            "text": "Lookups",
+            "link": "/en/api-reference/lookups-api"
+          },
+          {
+            "text": "Service status",
+            "link": "/en/api-reference/service-status-api"
+          },
+          {
+            "text": "Dynamic configuration",
+            "link": "/en/api-reference/dynamic-configuration-api"
+          },
+          {
+            "text": "Legacy metadata",
+            "link": "/en/api-reference/legacy-metadata-api"
+          }
+        ]
+      }
+    ],
+    "link": "/en/api-reference/api-reference"
+  },
+  {
+    "text": "Configuration",
+    "collapsed": false,
+    "items": [
       {
         "text": "Extensions",
-        "link": "/en/development/extensions"
+        "link": "/en/configuration/extensions"
       },
       {
         "text": "Logging",
         "link": "/en/configuration/logging"
       }
-    ]
+    ],
+    "link": "/en/configuration/"
   },
   {
     "text": "Operations",
-    "collapsed": true,
+    "collapsed": false,
     "items": [
       {
-        "text": "Web console",
-        "link": "/en/operations/druid-console"
+        "text": "Automatic compaction",
+        "link": "/en/api-reference/automatic-compaction-api"
       },
       {
-        "text": "Getting started with Apache Druid",
-        "link": "/en/operations/getting-started"
+        "text": "Web console",
+        "link": "/en/operations/web-console"
+      },
+      {
+        "text": "Java runtime",
+        "link": "/en/operations/java"
+      },
+      {
+        "text": "Durable storage",
+        "link": "/en/operations/durable-storage"
       },
       {
         "text": "Security",
@@ -370,8 +725,8 @@
             "link": "/en/operations/password-provider"
           },
           {
-            "text": "Authentication and Authorization",
-            "link": "/en/design/auth"
+            "text": "Dynamic Config Providers",
+            "link": "/en/operations/dynamic-config-provider"
           },
           {
             "text": "TLS support",
@@ -388,18 +743,40 @@
             "link": "/en/operations/basic-cluster-tuning"
           },
           {
-            "text": "Segment Size Optimization",
+            "text": "Segment size optimization",
             "link": "/en/operations/segment-optimization"
+          },
+          {
+            "text": "Mixed workloads",
+            "link": "/en/operations/mixed-workloads"
           },
           {
             "text": "HTTP compression",
             "link": "/en/operations/http-compression"
+          },
+          {
+            "text": "Automated metadata cleanup",
+            "link": "/en/operations/clean-metadata-store"
           }
         ]
       },
       {
-        "text": "API reference",
-        "link": "/en/operations/api-reference"
+        "text": "Monitoring",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Request logging",
+            "link": "/en/operations/request-logging"
+          },
+          {
+            "text": "Metrics",
+            "link": "/en/operations/metrics"
+          },
+          {
+            "text": "Alerts",
+            "link": "/en/operations/alerts"
+          }
+        ]
       },
       {
         "text": "High availability",
@@ -410,29 +787,17 @@
         "link": "/en/operations/rolling-updates"
       },
       {
-        "text": "Retaining or automatically dropping data",
+        "text": "Using rules to drop and retain data",
         "link": "/en/operations/rule-configuration"
       },
       {
-        "text": "Metrics",
-        "link": "/en/operations/metrics"
-      },
-      {
-        "text": "Alerts",
-        "link": "/en/operations/alerts"
-      },
-      {
-        "text": "Working with different versions of Apache Hadoop",
-        "link": "/en/operations/other-hadoop"
+        "text": "Migrate from firehose",
+        "link": "/en/operations/migrate-from-firehose-ingestion"
       },
       {
         "text": "Misc",
         "collapsed": true,
         "items": [
-          {
-            "text": "Legacy Management UIs",
-            "link": "/en/operations/management-uis"
-          },
           {
             "text": "dump-segment tool",
             "link": "/en/operations/dump-segment"
@@ -460,10 +825,6 @@
           {
             "text": "Metadata Migration",
             "link": "/en/operations/metadata-migration"
-          },
-          {
-            "text": "Content for build.sbt",
-            "link": "/en/operations/use_sbt_to_build_fat_jar"
           }
         ]
       }
@@ -471,12 +832,8 @@
   },
   {
     "text": "Development",
-    "collapsed": true,
+    "collapsed": false,
     "items": [
-      {
-        "text": "Developing on Druid",
-        "link": "/en/development/overview"
-      },
       {
         "text": "Creating extensions",
         "link": "/en/development/modules"
@@ -494,19 +851,55 @@
         "link": "/en/development/versioning"
       },
       {
+        "text": "Contribute to Druid docs",
+        "link": "/en/development/docs-contribute"
+      },
+      {
         "text": "Experimental features",
         "link": "/en/development/experimental"
+      }
+    ],
+    "link": "/en/development/overview"
+  },
+  {
+    "text": "Release info",
+    "collapsed": false,
+    "items": [
+      {
+        "text": "Release notes",
+        "link": "/en/release-info/release-notes"
+      },
+      {
+        "text": "Upgrade notes",
+        "link": "/en/release-info/upgrade-notes"
+      },
+      {
+        "text": "Migration guides",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "MVDs to arrays",
+            "link": "/en/release-info/migr-mvd-array"
+          },
+          {
+            "text": "Front-coded dictionaries",
+            "link": "/en/release-info/migr-front-coded-dict"
+          },
+          {
+            "text": "Subquery limit",
+            "link": "/en/release-info/migr-subquery-limit"
+          },
+          {
+            "text": "SQL compliant mode",
+            "link": "/en/release-info/migr-ansi-sql-null"
+          }
+        ],
+        "link": "/en/release-info/migration-guide"
       }
     ]
   },
   {
-    "text": "Misc",
-    "collapsed": true,
-    "items": [
-      {
-        "text": "Papers",
-        "link": "/en/misc/papers-and-talks"
-      }
-    ]
+    "text": "Papers",
+    "link": "/en/misc/papers-and-talks"
   }
 ]
