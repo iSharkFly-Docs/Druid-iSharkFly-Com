@@ -53,15 +53,17 @@ Most of the coordination logic for (real-time) ingestion is in the Druid indexin
 
 ## Real-time Ingestion
 
-Druid loads data through `FirehoseFactory.java` classes. Firehoses often wrap other firehoses, where, similar to the design of the
-query runners, each firehose adds a layer of logic, and the persist and hand-off logic is in `RealtimePlumber.java`.
+Druid streaming tasks are based on the 'seekable stream' classes such as `SeekableStreamSupervisor.java`,
+`SeekableStreamIndexTask.java`, and `SeekableStreamIndexTaskRunner.java`. The data processing happens through
+`StreamAppenderator.java`, and the persist and hand-off logic is in `StreamAppenderatorDriver.java`.
 
-## Hadoop-based Batch Ingestion
+## Native Batch Ingestion
 
-The two main Hadoop indexing classes are `HadoopDruidDetermineConfigurationJob.java` for the job to determine how many Druid
-segments to create, and `HadoopDruidIndexerJob.java`, which creates Druid segments.
-
-At some point in the future, we may move the Hadoop ingestion code out of core Druid.
+Druid native batch ingestion main task types are based on `AbstractBatchTask.java` and `AbstractBatchSubtask.java`.
+Parallel processing uses `ParallelIndexSupervisorTask.java`, which spawns subtasks to perform various operations such
+as data analysis and partitioning depending on the task specification. Segment generation happens in
+`SinglePhaseSubTask.java`, `PartialHashSegmentGenerateTask.java`, or `PartialRangeSegmentGenerateTask.java` through
+`BatchAppenderator`, and the persist and hand-off logic is in `BatchAppenderatorDriver.java`.
 
 ## Internal UIs
 
@@ -72,5 +74,5 @@ At some point in the future, we will likely move the internal UI code out of cor
 ## Client libraries
 
 We welcome contributions for new client libraries to interact with Druid. See the
-[Community and third-party libraries](https://druid.apache.org/libraries.md) page for links to existing client
+[Community and third-party libraries](https://druid.apache.org/libraries.html) page for links to existing client
 libraries.

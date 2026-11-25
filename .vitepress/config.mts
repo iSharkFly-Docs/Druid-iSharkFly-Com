@@ -13,6 +13,15 @@ if (!fs.existsSync(enSidebarFile))
   throw new Error('Run "node scripts/import-en.mjs <druid-repo>" first. The file .vitepress/generated/en-sidebar.json is missing.');
 const enSidebar: DefaultTheme.SidebarItem[] = JSON.parse(fs.readFileSync(enSidebarFile, 'utf8'));
 
+// 中文基于旧版本，部分页面在新版英文中换了位置：中文页面 -> 英文页面
+const enMovedFile = path.join(rootDir, '.vitepress', 'generated', 'en-moved.json');
+const zhToEn: Record<string, string> = fs.existsSync(enMovedFile) ? JSON.parse(fs.readFileSync(enMovedFile, 'utf8')) : {};
+// 反向（英文 -> 中文）只保留一对一的映射
+const enTargets = Object.values(zhToEn);
+const enToZh = Object.fromEntries(Object.entries(zhToEn)
+  .filter(([, en]) => enTargets.indexOf(en) === enTargets.lastIndexOf(en))
+  .map(([zh, en]) => [en, zh]));
+
 const EXCLUDED_DIRS = ['.git', '.vitepress', '.idea', 'node_modules', 'scripts', 'assets', 'img'];
 const EXCLUDED_FILES = ['SUMMARY.md', '_sidebar.md'];
 
@@ -68,11 +77,13 @@ const zhNav: DefaultTheme.NavItem[] = [
 
 const enNav: DefaultTheme.NavItem[] = [
   { text: 'Home', link: `${EN_PREFIX}/` },
-  { text: 'Getting started', link: `${EN_PREFIX}/design/`, activeMatch: `^${EN_PREFIX}/(design|tutorials)/` },
-  { text: 'Ingestion', link: `${EN_PREFIX}/ingestion/`, activeMatch: `^${EN_PREFIX}/ingestion/` },
+  { text: 'Getting started', link: `${EN_PREFIX}/tutorials/`, activeMatch: `^${EN_PREFIX}/tutorials/` },
+  { text: 'Design', link: `${EN_PREFIX}/design/architecture`, activeMatch: `^${EN_PREFIX}/design/` },
+  { text: 'Ingestion', link: `${EN_PREFIX}/ingestion/`, activeMatch: `^${EN_PREFIX}/(ingestion|data-management)/` },
   { text: 'Querying', link: `${EN_PREFIX}/querying/sql`, activeMatch: `^${EN_PREFIX}/querying/` },
+  { text: 'API', link: `${EN_PREFIX}/api-reference/api-reference`, activeMatch: `^${EN_PREFIX}/api-reference/` },
   { text: 'Configuration', link: `${EN_PREFIX}/configuration/`, activeMatch: `^${EN_PREFIX}/configuration/` },
-  { text: 'Operations', link: `${EN_PREFIX}/operations/druid-console`, activeMatch: `^${EN_PREFIX}/operations/` },
+  { text: 'Operations', link: `${EN_PREFIX}/operations/web-console`, activeMatch: `^${EN_PREFIX}/operations/` },
   { text: 'Development', link: `${EN_PREFIX}/development/overview`, activeMatch: `^${EN_PREFIX}/development/` },
 ];
 
@@ -184,6 +195,7 @@ export default defineConfig({
     languageSwitcher: {
       enPrefix: EN_PREFIX,
       pages: pagesByLanguage,
+      moved: { en: zhToEn, zh: enToZh },
     },
   } as DefaultTheme.Config,
   vite: {

@@ -1,19 +1,21 @@
 // 从 Apache Druid 官方仓库导入英文原文文档到 en/ 目录，并生成英文侧边栏。
 //
 // 用法：
-//   git clone --depth 1 --branch druid-0.21.1 --filter=blob:none --sparse https://github.com/apache/druid.git <dir>
+//   git clone --depth 1 --branch druid-39.0.0 --filter=blob:none --sparse https://github.com/apache/druid.git <dir>
 //   git -C <dir> sparse-checkout set docs website
-//   node scripts/import-en.mjs <dir>
+//   node scripts/import-en.mjs <dir> [version]
+//
+// version 省略时从 <dir> 当前所在的 git tag（druid-x.y.z）读取。
 //
 // 生成内容：
 //   en/**                                  英文页面（会先清空 en/）
 //   .vitepress/generated/en-sidebar.json   英文侧边栏（来自 website/sidebars.json）
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DRUID_VERSION = '0.21.1';
 const SITE_ORIGIN = 'https://druid.apache.org';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -29,6 +31,20 @@ const srcDocs = path.resolve(srcRepo, 'docs');
 const sidebarsFile = path.resolve(srcRepo, 'website', 'sidebars.json');
 for (const p of [srcDocs, sidebarsFile])
   if (!fs.existsSync(p)) throw new Error(`Not found: ${p}`);
+
+function detectVersion() {
+  try {
+    // 同一个提交可能同时有 druid-x.y.z 和 druid-x.y.z-rcN，优先取正式版本
+    const versions = execFileSync('git', ['-C', srcRepo, 'tag', '--points-at', 'HEAD'], { encoding: 'utf8' })
+      .split(/\r?\n/).map(t => t.trim().match(/^druid-(.+)$/)?.[1]).filter(Boolean);
+    return versions.find(v => !v.includes('-')) ?? versions[0];
+  } catch {
+    return undefined;
+  }
+}
+const DRUID_VERSION = process.argv[3] || detectVersion();
+if (!DRUID_VERSION)
+  throw new Error('Cannot detect the Druid version from the git tag. Pass it as the second argument.');
 
 const toPosix = p => p.split(path.sep).join('/');
 const sha1 = file => crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex');
@@ -97,6 +113,7 @@ function rewriteLinks(body, pageRel) {
 const HTML_TAGS = new Set(('a abbr b blockquote br caption center code col colgroup dd del details div dl dt em ' +
   'figcaption figure h1 h2 h3 h4 h5 h6 hr i img ins kbd li ol p pre q s small span strong sub summary sup ' +
   'table tbody td tfoot th thead tr tt u ul').split(' '));
+const COMPONENTS = new Set(['Tabs', 'TabItem']);
 function escapeStrayTags(body) {
   const parts = body.split(/(^ {0,3}(?:```|~~~)[^\n]*\n[\s\S]*?^ {0,3}(?:```|~~~)[ \t]*$)/m);
   return parts.map((part, i) => {
@@ -104,12 +121,67 @@ function escapeStrayTags(body) {
     return part.split(/(`+[^`\n]*?`+)/).map((seg, j) => {
       if (j % 2 === 1) return seg; // inline code
       return seg.replace(/<(\/?)([A-Za-z][\w.:-]*)([^<>]*)>/g, (m, slash, name) =>
-        HTML_TAGS.has(name.toLowerCase()) ? m : m.replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+        HTML_TAGS.has(name.toLowerCase()) || COMPONENTS.has(name) ? m : m.replace(/</g, '&lt;').replace(/>/g, '&gt;'));
     }).join('');
   }).join('');
 }
 
-// 官方原文中会导致 VitePress 编译失败的个别写法
+// 逐行遍历，标记每一行是否在代码块中
+function eachLine(body, fn) {
+  let fence = null;
+  return body.split('\n').map((line, i, lines) => {
+    const m = line.match(/^\s*(`{3,}|~{3,})/);
+    if (m) {
+      if (!fence) fence = m[1];
+      else if (m[1][0] === fence[0] && m[1].length >= fence.length) fence = null;
+      return line;
+    }
+    return fence ? line : fn(line, i, lines);
+  });
+}
+
+// Docusaurus 的 <Tabs><TabItem value label> 转成主题中的 <Tabs :tabs="[...]">（组件来自 Angular-iSharkFly-Com）
+function convertTabs(body) {
+  const attr = (attrs, name) => {
+    const m = attrs.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`));
+    return m ? (m[1] ?? m[2]) : undefined;
+  };
+  const stack = [];
+  const closed = [];
+  const lines = eachLine(body, (line, i) => {
+    if (/^\s*<Tabs\b[^>]*>\s*$/.test(line)) {
+      stack.push({ index: i, tabs: [], defaultValue: undefined });
+    } else if (/^\s*<TabItem\b/.test(line) && stack.length) {
+      const attrs = line.match(/<TabItem\b([^>]*)>/)?.[1] ?? '';
+      const value = attr(attrs, 'value');
+      const top = stack[stack.length - 1];
+      top.tabs.push({ label: attr(attrs, 'label') ?? value, value });
+      if (/\bdefault\b(?!\s*=)/.test(attrs.replace(/"[^"]*"|'[^']*'/g, ''))) top.defaultValue = value;
+      return line.replace(/<TabItem\b[^>]*>/, `<TabItem value="${value}">`);
+    } else if (/^\s*<\/Tabs>\s*$/.test(line) && stack.length) {
+      const top = stack.pop();
+      closed.push(top);
+    }
+    return line;
+  });
+  if (stack.length) throw new Error('Unclosed <Tabs>');
+  for (const { index, tabs, defaultValue } of closed) {
+    const json = JSON.stringify(tabs).replace(/'/g, '\\u0027');
+    const indent = lines[index].match(/^\s*/)[0];
+    lines[index] = `${indent}<Tabs :tabs='${json}'${defaultValue ? ` default-value="${defaultValue}"` : ''}>`;
+  }
+  return lines.join('\n');
+}
+
+// MDX 写法：import 语句、Docusaurus 专有的提示框类型
+function convertMdx(body) {
+  return eachLine(body, line => line
+    .replace(/^import \w+ from '@(?:theme|docusaurus)\/[^']+';?\s*$/, '')
+    .replace(/^(\s*):::caution\b/, '$1:::warning')
+    .replace(/^(\s*):::note\b/, '$1:::info')).join('\n');
+}
+
+// 官方原文中会导致 VitePress 编译失败的个别写法（换版本后不再匹配的只给出提示）
 const KNOWN_FIXES = {
   // `{ ... }` 会被 markdown-it-attrs 当成属性
   'development/extensions-core/test-stats.md': [
@@ -119,16 +191,27 @@ const KNOWN_FIXES = {
   'querying/sql.md': [
     ['<code>timestamp_expr { + &#124; - } <interval_expr><code>', '<code>timestamp_expr { + &#124; - } &lt;interval_expr&gt;</code>'],
   ],
+  // Docusaurus 的 <BrowserOnly> 跳转页，改成普通链接
+  'tutorials/tutorial-jdbc.md': [
+    [/Redirecting you to the Druid JDBC driver documentation\.\.\.\s*<BrowserOnly>[\s\S]*?<\/BrowserOnly>/,
+      'This page has moved to the [Druid JDBC driver documentation](../querying/sql-jdbc.md).'],
+  ],
 };
 
 function convertPage(src, pageRel) {
   for (const [from, to] of KNOWN_FIXES[pageRel] ?? []) {
-    if (!src.includes(from)) throw new Error(`Known fix no longer matches in ${pageRel}: ${from}`);
+    const matches = typeof from === 'string' ? src.includes(from) : from.test(src);
+    if (!matches) {
+      console.warn(`[known fix skipped] ${pageRel}: ${from}`);
+      continue;
+    }
     src = src.replace(from, to);
   }
   const { data, body: rawBody } = splitFrontmatter(src.replace(/\r\n/g, '\n'));
   const title = data.title || path.posix.basename(pageRel, '.md');
   let body = rawBody.replace(/\{\{DRUIDVERSION\}\}/g, DRUID_VERSION);
+  body = convertMdx(body);
+  body = convertTabs(body);
   body = rewriteLinks(body, pageRel);
   body = escapeStrayTags(body);
 
@@ -145,11 +228,15 @@ function convertPage(src, pageRel) {
 // ---------- 导入 ----------
 fs.rmSync(outDir, { recursive: true, force: true });
 const titles = {};
+const idToPage = {}; // Docusaurus 文档 id（目录 + frontmatter id）-> 文件路径（不含 .md）
 const files = walk(srcDocs);
 const pages = files.filter(f => f.endsWith('.md'));
 
 for (const rel of pages) {
   const src = fs.readFileSync(path.join(srcDocs, rel), 'utf8');
+  const page = rel.replace(/\.md$/, '');
+  const docId = splitFrontmatter(src).data.id?.trim();
+  idToPage[docId ? path.posix.join(path.posix.dirname(page), docId) : page] = page;
   const out = convertPage(src, rel);
   const { data } = splitFrontmatter(out);
   titles[rel.replace(/\.md$/, '')] = data.sidebar_label || data.title;
@@ -168,21 +255,43 @@ for (const rel of files.filter(f => !f.endsWith('.md'))) {
 // ---------- 侧边栏 ----------
 const link = id => '/en/' + id.replace(/(^|\/)index$/, '$1');
 const item = id => {
-  if (!titles[id]) throw new Error(`sidebars.json references a missing page: ${id}`);
-  return { text: titles[id], link: link(id) };
+  const page = idToPage[id] ?? id;
+  if (!titles[page]) throw new Error(`sidebars.json references a missing page: ${id}`);
+  return { text: titles[page], link: link(page) };
 };
+// 支持两种 sidebars.json 格式：
+//   Docusaurus 1（0.x 版本）：{ "Category": ["id", { type: "subcategory", label, ids }] }
+//   Docusaurus 2+（新版本）：[ "id", { type: "category", label, link?: { type: "doc", id }, items } ]
+function convertEntry(e, depth) {
+  if (typeof e === 'string') return item(e);
+  if (e.type === 'doc') return item(e.id);
+  if (e.type === 'link') return { text: e.label, link: e.href };
+  if (e.type === 'subcategory') return { text: e.label, collapsed: true, items: e.ids.map(item) };
+  if (e.type === 'category') {
+    const group = { text: e.label, collapsed: depth > 0, items: e.items.map(c => convertEntry(c, depth + 1)) };
+    if (e.link?.type === 'doc') group.link = item(e.link.id).link;
+    return group;
+  }
+  throw new Error(`Unsupported sidebar entry: ${JSON.stringify(e)}`);
+}
 const sidebars = JSON.parse(fs.readFileSync(sidebarsFile, 'utf8')).docs;
-const sidebar = Object.entries(sidebars)
-  .filter(([category]) => category !== 'Hidden')
-  .map(([category, entries], index) => ({
-    text: category,
-    collapsed: index > 1,
-    items: entries.map(e => typeof e === 'string'
-      ? item(e)
-      : { text: e.label, collapsed: true, items: e.ids.map(item) }),
-  }));
+const sidebar = Array.isArray(sidebars)
+  ? sidebars.map(e => convertEntry(e, 0))
+  : Object.entries(sidebars)
+    .filter(([category]) => category !== 'Hidden')
+    .map(([category, entries], index) => ({
+      text: category,
+      collapsed: index > 1,
+      items: entries.map(e => convertEntry(e, 1)),
+    }));
 
 // en/ 首页
+function homeList(items, depth) {
+  const pad = '  '.repeat(depth);
+  return items.flatMap(i => i.items
+    ? [`${pad}- ${i.link ? `[${i.text}](${i.link})` : i.text}`, ...homeList(i.items, depth + 1)]
+    : [`${pad}- [${i.text}](${i.link})`]);
+}
 const home = [
   '---',
   'title: "Apache Druid documentation"',
@@ -194,19 +303,69 @@ const home = [
   `[apache/druid](https://github.com/apache/druid/tree/druid-${DRUID_VERSION}/docs) repository.`,
   'The Chinese translation is available [here](/).',
   '',
-  ...sidebar.flatMap(group => [
-    `## ${group.text}`,
-    '',
-    ...group.items.flatMap(i => i.items
-      ? [`- ${i.text}`, ...i.items.map(c => `  - [${c.text}](${c.link})`)]
-      : [`- [${i.text}](${i.link})`]),
-    '',
-  ]),
+  ...sidebar.flatMap(group => group.items
+    ? [`## ${group.link ? `[${group.text}](${group.link})` : group.text}`, '', ...homeList(group.items, 0), '']
+    : [`- [${group.text}](${group.link})`, '']),
 ].join('\n');
 fs.writeFileSync(path.join(outDir, 'index.md'), home);
 
+// ---------- 移动过的页面：中文页面（基于旧版本）在英文中找不到同名页面时，语言切换按此跳转 ----------
+// 来源 1：官方 website/redirects.js（只当作数据解析，不执行）
+// 来源 2：英文中只有一个同名文件时，视为移动到了该位置
+function loadRedirects() {
+  const file = path.resolve(srcRepo, 'website', 'redirects.js');
+  if (!fs.existsSync(file)) return [];
+  const m = fs.readFileSync(file, 'utf8').match(/=\s*(\[[\s\S]*\])\s*;?\s*module\.exports/);
+  if (!m) {
+    console.warn('[redirects] website/redirects.js has an unexpected format, skipped');
+    return [];
+  }
+  try {
+    // 去掉 JS 数组/对象中的尾逗号后按 JSON 解析
+    return JSON.parse(m[1].replace(/,(\s*[\]}])/g, '$1'));
+  } catch (e) {
+    console.warn(`[redirects] cannot parse website/redirects.js, skipped: ${e.message}`);
+    return [];
+  }
+}
+const docPath = url => url.replace(/^\/docs\/[^/]+\//, '').replace(/\.html$/, '').replace(/\/$/, '');
+const enPageSet = new Set(Object.values(idToPage));
+const redirectMap = {};
+for (const { from, to } of loadRedirects())
+  for (const f of [].concat(from)) redirectMap[docPath(f)] = idToPage[docPath(to)] ?? docPath(to);
+const resolveMoved = page => {
+  for (let i = 0, p = page; i < 10 && p; i++, p = redirectMap[p] ?? redirectMap[`${p}/index`]) {
+    if (enPageSet.has(p)) return p;
+    if (enPageSet.has(`${p}/index`)) return `${p}/index`;
+  }
+  return undefined;
+};
+const byBasename = {};
+for (const p of enPageSet) (byBasename[path.posix.basename(p)] ??= []).push(p);
+
+const zhPages = [];
+(function collect(dir, rel) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) {
+      if (!rel && ['en', 'node_modules', 'scripts', 'assets', 'img'].includes(e.name) || e.name.startsWith('.')) continue;
+      collect(path.join(dir, e.name), `${rel}${e.name}/`);
+    } else if (e.name.endsWith('.md')) {
+      zhPages.push(rel + e.name.replace(/\.md$/, ''));
+    }
+  }
+})(rootDir, '');
+
+const moved = {};
+for (const page of zhPages.sort()) {
+  if (enPageSet.has(page)) continue;
+  const target = resolveMoved(page) ?? (byBasename[path.posix.basename(page)]?.length === 1 ? byBasename[path.posix.basename(page)][0] : undefined);
+  if (target) moved[`${page}.md`] = `${target}.md`;
+}
+
 fs.mkdirSync(generatedDir, { recursive: true });
 fs.writeFileSync(path.join(generatedDir, 'en-sidebar.json'), JSON.stringify(sidebar, null, 2) + '\n');
+fs.writeFileSync(path.join(generatedDir, 'en-moved.json'), JSON.stringify(moved, null, 2) + '\n');
 
-console.log(`Imported ${pages.length} pages to ${toPosix(path.relative(rootDir, outDir))}/`);
+console.log(`Imported ${pages.length} pages to ${toPosix(path.relative(rootDir, outDir))}/ (Druid ${DRUID_VERSION})`);
 console.log(`Assets: ${reused} reused from assets/, ${copied} copied to en/`);
+console.log(`Moved pages mapped for the language switcher: ${Object.keys(moved).length}`);
