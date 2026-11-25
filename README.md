@@ -10,17 +10,29 @@ npm install --prefix .vitepress --no-save --no-package-lock vitepress@1.6.3 vue@
 node .vitepress/node_modules/vitepress/bin/vitepress.js dev .
 ```
 
-中文页面放在仓库根目录，左侧目录在 `.vitepress/sidebar.mts` 中维护。
-
-英文原文放在 `en/` 目录（访问路径 `/en/`），来自 Apache Druid 官方仓库的 39.0.0 版本（不翻译），请不要手工修改，需要更新时把下面的版本号换成新版本后重新导入：
+英文原文放在 `en/` 目录（访问路径 `/en/`），来自 Apache Druid 官方仓库的 39.0.0 版本，请不要手工修改。需要更新时把下面的版本号换成新版本后重新导入：
 
 ```bash
 git clone --depth 1 --branch druid-39.0.0 --filter=blob:none --sparse https://github.com/apache/druid.git ../druid-src
 git -C ../druid-src sparse-checkout set docs website
 node scripts/import-en.mjs ../druid-src
+node scripts/sync-zh.mjs
 ```
 
-导入脚本会同时生成英文侧边栏 `.vitepress/generated/en-sidebar.json`，以及语言切换用的页面移动对照表 `.vitepress/generated/en-moved.json`（中文翻译基于 0.21.1，部分页面在新版中换了位置）。
+导入脚本同时生成英文侧边栏 `.vitepress/generated/en-sidebar.json`。
+
+### 中文翻译
+
+中文页面放在仓库根目录，与 `en/` 的目录结构一一对应（参照 Angular-iSharkFly-Com 的做法），侧边栏由英文侧边栏自动生成（`.vitepress/sidebar.mts`）。
+
+- 还没有翻译的页面是英文原文的副本，frontmatter 中带有 `untranslated: true`，页面顶部会提示“本页尚未翻译”。
+- 翻译某个页面：直接在根目录的对应文件中翻译，删除 `untranslated: true`，并按 `scripts/zh-glossary.md` 中的术语和规则翻译。
+- 翻译完成后运行：
+
+```bash
+node scripts/check-zh.mjs design/architecture.md   # 检查译文与英文的结构（标题、代码块、表格、链接等）是否一致
+node scripts/sync-zh.mjs                          # 给译文标题补上英文锚点，并刷新未翻译页面
+```
 
 ---
 
