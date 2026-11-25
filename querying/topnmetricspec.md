@@ -1,6 +1,5 @@
 ---
-title: "Sorting (topN)"
-untranslated: true
+title: "排序（topN）"
 ---
 
 <!--
@@ -22,25 +21,25 @@ untranslated: true
   ~ under the License.
   -->
 
-# Sorting (topN)
+# 排序（topN）
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes the native
- language. For information about sorting in SQL, refer to the [SQL documentation](sql.md#order-by).
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文档介绍的是原生查询语言。
+ 关于 SQL 中的排序，请参阅 [SQL 文档](sql.md#order-by)。
 :::
 
-In Apache&circledR; Druid, the topN metric spec specifies how topN values should be sorted.
+在 Apache&circledR; Druid 中，topN 指标规范（metric spec）用于指定 topN 值的排序方式。
 
-## Numeric TopNMetricSpec
+## 数值 TopNMetricSpec {#numeric-topnmetricspec}
 
-The simplest metric specification is a String value indicating the metric to sort topN results by. They are included in a topN query with:
+最简单的指标规范是一个字符串值，指明用于对 topN 结果排序的指标。在 topN 查询中按如下方式使用：
 
 ```json
 "metric": "<metric_name>"
 ```
 
-The metric field can also be given as a JSON object. The grammar for dimension values sorted by numeric value is shown below:
+metric 字段也可以是一个 JSON 对象。按数值对维度值排序的语法如下：
 
 ```json
 "metric": {
@@ -49,22 +48,22 @@ The metric field can also be given as a JSON object. The grammar for dimension v
 }
 ```
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|type|this indicates a numeric sort|yes|
-|metric|the actual metric field in which results will be sorted by|yes|
+|type|表示按数值排序|是|
+|metric|用于对结果排序的实际指标字段|是|
 
-## Dimension TopNMetricSpec
+## 维度 TopNMetricSpec {#dimension-topnmetricspec}
 
-This metric specification sorts TopN results by dimension value, using one of the sorting orders described here: [Sorting Orders](./sorting-orders.md)
+该指标规范按维度值对 TopN 结果排序，使用的排序顺序为[排序顺序](./sorting-orders.md)中介绍的其中一种。
 
-|property|type|description|required?|
+|属性|类型|描述|是否必需|
 |--------|----|-----------|---------|
-|type|String|this indicates a sort a dimension's values|yes, must be 'dimension'|
-|ordering|String|Specifies the sorting order. Can be one of the following values: "lexicographic", "alphanumeric", "numeric", "strlen". See [Sorting Orders](./sorting-orders.md) for more details.|no, default: "lexicographic"|
-|previousStop|String|the starting point of the sort. For example, if a previousStop value is 'b', all values before 'b' are discarded. This field can be used to paginate through all the dimension values.|no|
+|type|String|表示按维度值排序|是，必须为 'dimension'|
+|ordering|String|指定排序顺序。可以是以下值之一："lexicographic"、"alphanumeric"、"numeric"、"strlen"。详情请参阅[排序顺序](./sorting-orders.md)。|否，默认值："lexicographic"|
+|previousStop|String|排序的起点。例如，如果 previousStop 的值为 'b'，则 'b' 之前的所有值都会被丢弃。该字段可用于对所有维度值进行分页。|否|
 
-The following metricSpec uses lexicographic sorting.
+下面的 metricSpec 使用字典序（lexicographic）排序。
 
 ```json
 "metric": {
@@ -74,11 +73,11 @@ The following metricSpec uses lexicographic sorting.
 }
 ```
 
-Note that in earlier versions of Druid, the functionality provided by the DimensionTopNMetricSpec was handled by two separate spec types, Lexicographic and Alphanumeric (when only two sorting orders were supported). These spec types have been deprecated but are still usable.
+请注意，在早期版本的 Druid 中（当时只支持两种排序顺序），DimensionTopNMetricSpec 所提供的功能由 Lexicographic 和 Alphanumeric 两种独立的规范类型实现。这两种规范类型已被弃用，但仍然可以使用。
 
-## Inverted TopNMetricSpec
+## 反转 TopNMetricSpec {#inverted-topnmetricspec}
 
-Sort dimension values in inverted order, i.e inverts the order of the delegate metric spec. It can be used to sort the values in ascending order.
+以相反的顺序对维度值排序，即反转所委托的指标规范的顺序。可用于按升序对值进行排序。
 
 ```json
 "metric": {
@@ -87,7 +86,7 @@ Sort dimension values in inverted order, i.e inverts the order of the delegate m
 }
 ```
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|type|this indicates an inverted sort|yes|
-|metric|the delegate metric spec. |yes|
+|type|表示反转排序|是|
+|metric|被委托的指标规范。|是|

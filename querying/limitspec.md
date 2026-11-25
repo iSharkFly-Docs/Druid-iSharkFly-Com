@@ -1,6 +1,5 @@
 ---
-title: "Sorting and limiting (groupBy)"
-untranslated: true
+title: "排序与限制（groupBy）"
 ---
 
 <!--
@@ -22,19 +21,19 @@ untranslated: true
   ~ under the License.
   -->
 
-# Sorting and limiting (groupBy)
+# 排序与限制（groupBy）
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes the native
- language. For information about sorting in SQL, refer to the [SQL documentation](sql.md#order-by).
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文档介绍的是原生查询语言。
+ 关于 SQL 中的排序，请参阅 [SQL 文档](sql.md#order-by)。
 :::
 
-The limitSpec field provides the functionality to sort and limit the set of results from a groupBy query. If you group by a single dimension and are ordering by a single metric, we highly recommend using [TopN Queries](../querying/topnquery.md) instead. The performance will be substantially better. Available options are:
+limitSpec 字段用于对 groupBy 查询的结果集进行排序和限制。如果你只按单个维度分组并按单个指标排序，我们强烈建议改用 [TopN 查询](../querying/topnquery.md)，其性能会好得多。可用的选项如下：
 
-### DefaultLimitSpec
+### DefaultLimitSpec {#defaultlimitspec}
 
-The default limit spec takes a limit and the list of columns to do an orderBy operation over. The grammar is:
+默认的 limit spec 接受一个限制值，以及一个用于执行 orderBy 操作的列列表。语法如下：
 
 ```json
 {
@@ -45,21 +44,21 @@ The default limit spec takes a limit and the list of columns to do an orderBy op
 }
 ```
 
-The "limit" parameter is the maximum number of rows to return.
+"limit" 参数是要返回的最大行数。
 
-The "offset" parameter tells Druid to skip this many rows when returning results. If both "limit" and "offset" are
-provided, then "offset" will be applied first, followed by "limit". For example, a spec with limit 100 and offset 10
-will return 100 rows starting from row number 10. Internally, the query is executed by extending the limit by the offset
-and then discarding a number of rows equal to the offset. This means that raising the offset will increase resource
-usage by an amount similar to increasing the limit.
+"offset" 参数告诉 Druid 在返回结果时跳过多少行。如果同时提供了 "limit" 和 "offset"，
+则先应用 "offset"，再应用 "limit"。例如，limit 为 100、offset 为 10 的规范
+将从第 10 行开始返回 100 行。在内部，查询的执行方式是先将 limit 增加 offset 的数量，
+然后丢弃与 offset 相等数量的行。这意味着增大 offset 对资源使用量的影响
+与增大 limit 相当。
 
-Together, "limit" and "offset" can be used to implement pagination. However, note that if the underlying datasource is
-modified in between page fetches in ways that affect overall query results, then the different pages will not
-necessarily align with each other.
+"limit" 和 "offset" 结合使用可以实现分页。但请注意，如果在两次获取分页之间，底层数据源
+发生了影响整体查询结果的修改，那么不同页之间的结果
+不一定能够相互衔接。
 
-#### OrderByColumnSpec
+#### OrderByColumnSpec {#orderbycolumnspec}
 
-OrderByColumnSpecs indicate how to do order by operations. Each order-by condition can be a `jsonString` or a map of the following form:
+OrderByColumnSpec 指明如何执行排序操作。每个排序条件可以是一个 `jsonString`，也可以是如下形式的 map：
 
 ```json
 {
@@ -69,6 +68,6 @@ OrderByColumnSpecs indicate how to do order by operations. Each order-by conditi
 }
 ```
 
-If only the dimension is provided (as a JSON string), the default order-by is ascending with lexicographic sorting.
+如果只提供了维度（以 JSON 字符串的形式），则默认按升序、使用字典序（lexicographic）排序。
 
-See [Sorting Orders](./sorting-orders.md) for more information on the sorting orders specified by "dimensionOrder".
+关于 "dimensionOrder" 所指定的排序顺序的更多信息，请参阅[排序顺序](./sorting-orders.md)。

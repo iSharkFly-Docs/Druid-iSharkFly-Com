@@ -1,7 +1,6 @@
 ---
-title: "Scan queries"
+title: "Scan 查询"
 sidebar_label: "Scan"
-untranslated: true
 ---
 
 <!--
@@ -23,22 +22,21 @@ untranslated: true
   ~ under the License.
   -->
 
-# Scan queries
+# Scan 查询
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes a query
- type in the native language. For information about when Druid SQL will use this query type, refer to the
- [SQL documentation](sql-translation.md#query-types).
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文介绍的是原生查询语言中的一种查询类型。
+ 关于 Druid SQL 何时会使用这种查询类型，请参阅
+ [SQL 文档](sql-translation.md#query-types)。
 :::
 
-The Scan query returns raw Apache&circledR; Druid rows in streaming mode.  
+Scan 查询以流式方式返回 Apache&circledR; Druid 的原始行。
 
-In addition to straightforward usage where a Scan query is issued to the Broker, the Scan query can also be issued
-directly to Historical processes or streaming ingestion tasks. This can be useful if you want to retrieve large
-amounts of data in parallel.
+除了常规用法（将 Scan 查询发送给 Broker）之外，Scan 查询也可以直接发送给 Historical 进程或流式摄取任务。
+如果你需要并行获取大量数据，这会很有用。
 
-An example Scan query object is shown below:
+下面是一个 Scan 查询对象示例：
 
 ```json
  {
@@ -54,25 +52,25 @@ An example Scan query object is shown below:
  }
 ```
 
-The following are the main parameters for Scan queries:
+Scan 查询的主要参数如下：
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|queryType|This String should always be "scan"; this is the first thing Druid looks at to figure out how to interpret the query|yes|
-|dataSource|A String or Object defining the data source to query, very similar to a table in a relational database. See [DataSource](../querying/datasource.md) for more information.|yes|
-|intervals|A JSON Object representing ISO-8601 Intervals. This defines the time ranges to run the query over.|yes|
-|resultFormat|How the results are represented: list, compactedList or valueVector. Currently only `list` and `compactedList` are supported. Default is `list`|no|
-|filter|See [Filters](../querying/filters.md)|no|
-|columns|A String array of dimensions and metrics to scan. If left empty, all dimensions and metrics are returned.|no|
-|batchSize|The maximum number of rows buffered before being returned to the client. Default is `20480`|no|
-|limit|How many rows to return. If not specified, all rows will be returned.|no|
-|offset|Skip this many rows when returning results. Skipped rows will still need to be generated internally and then discarded, meaning that raising offsets to high values can cause queries to use additional resources.<br /><br />Together, "limit" and "offset" can be used to implement pagination. However, note that if the underlying datasource is modified in between page fetches in ways that affect overall query results, then the different pages will not necessarily align with each other.|no|
-|order|The ordering of returned rows based on timestamp.  "ascending", "descending", and "none" (default) are supported.  Currently, "ascending" and "descending" are only supported for queries where the `__time` column is included in the `columns` field and the requirements outlined in the [time ordering](#time-ordering) section are met.|none|
-|context|An additional JSON Object which can be used to specify certain flags (see the `query context properties` section below).|no|
+|queryType|该字符串应始终为 "scan"；Druid 首先通过它来判断如何解析查询|是|
+|dataSource|定义要查询的数据源的字符串或对象，与关系型数据库中的表非常类似。更多信息参见 [DataSource](../querying/datasource.md)。|是|
+|intervals|表示 ISO-8601 时间间隔的 JSON 对象，定义查询运行的时间范围。|是|
+|resultFormat|结果的表示方式：list、compactedList 或 valueVector。目前仅支持 `list` 和 `compactedList`。默认为 `list`|否|
+|filter|参见[过滤器](../querying/filters.md)|否|
+|columns|要扫描的维度和指标的字符串数组。如果留空，则返回所有维度和指标。|否|
+|batchSize|返回给客户端之前缓冲的最大行数。默认为 `20480`|否|
+|limit|要返回的行数。如果不指定，则返回所有行。|否|
+|offset|返回结果时跳过的行数。被跳过的行仍然需要在内部生成后再丢弃，因此把 offset 设得很大会导致查询消耗额外的资源。<br /><br />结合使用 "limit" 和 "offset" 可以实现分页。但要注意，如果底层数据源在两次获取分页之间发生了影响整体查询结果的修改，不同分页之间就不一定能对齐。|否|
+|order|基于时间戳对返回行排序。支持 "ascending"、"descending" 和 "none"（默认）。目前，只有当 `columns` 字段中包含 `__time` 列，并且满足[时间排序](#time-ordering)一节所述的要求时，才支持 "ascending" 和 "descending"。|none|
+|context|附加的 JSON 对象，可用于指定某些标志（参见下文的 `query context properties` 一节）。|否|
 
-## Example results
+## 结果示例 {#example-results}
 
-The format of the result when resultFormat equals `list`:
+当 resultFormat 等于 `list` 时，结果格式如下：
 
 ```json
  [ {
@@ -120,7 +118,7 @@ The format of the result when resultFormat equals `list`:
 } ]
 ```
 
-The format of the result when resultFormat equals `compactedList`:
+当 resultFormat 等于 `compactedList` 时，结果格式如下：
 
 ```json
  [ {
@@ -155,54 +153,46 @@ The format of the result when resultFormat equals `compactedList`:
 } ]
 ```
 
-## Time ordering
+## 时间排序 {#time-ordering}
 
-The Scan query currently supports ordering based on timestamp.  Note that using time ordering will yield results that
-do not indicate which segment rows are from (`segmentId` will show up as `null`).  Furthermore, time ordering is only
-supported where the result set limit is less than `druid.query.scan.maxRowsQueuedForOrdering` rows **or** all segments
-scanned have fewer than `druid.query.scan.maxSegmentPartitionsOrderedInMemory` partitions.  Also, time ordering is not
-supported for queries issued directly to historicals unless a list of segments is specified.  The reasoning behind
-these limitations is that the implementation of time ordering uses two strategies that can consume too much heap memory
-if left unbounded.  These strategies (listed below) are chosen on a per-Historical basis depending on query result set
-limit and the number of segments being scanned.
+Scan 查询目前支持基于时间戳排序。注意，使用时间排序时，结果中不会标明各行来自哪个段（`segmentId` 会显示为 `null`）。
+此外，只有当结果集的 limit 小于 `druid.query.scan.maxRowsQueuedForOrdering` 行，**或者**所有被扫描的段的分区数都少于
+`druid.query.scan.maxSegmentPartitionsOrderedInMemory` 时，才支持时间排序。另外，对于直接发送给 Historical 的查询，
+除非指定了段列表，否则不支持时间排序。之所以有这些限制，是因为时间排序的实现使用了两种策略，如果不加限制，它们可能会消耗过多的堆内存。
+Druid 会根据查询结果集的 limit 和被扫描的段数量，在每个 Historical 上分别选择以下策略之一。
 
-1. Priority Queue: Each segment on a Historical is opened sequentially.  Every row is added to a bounded priority
-queue which is ordered by timestamp.  For every row above the result set limit, the row with the earliest (if descending)
-or latest (if ascending) timestamp will be dequeued.  After every row has been processed, the sorted contents of the
-priority queue are streamed back to the Broker(s) in batches.  Attempting to load too many rows into memory runs the
-risk of Historical nodes running out of memory.  The `druid.query.scan.maxRowsQueuedForOrdering` property protects
-from this by limiting the number of rows in the query result set when time ordering is used.
+1. 优先级队列（Priority Queue）：依次打开 Historical 上的每个段。每一行都会被加入一个按时间戳排序的有界优先级队列。
+超出结果集 limit 的每一行都会导致时间戳最早（降序时）或最晚（升序时）的那一行出队。处理完所有行之后，
+优先级队列中已排序的内容会分批以流式方式返回给 Broker。试图将过多的行加载到内存中，可能导致 Historical 节点内存不足。
+`druid.query.scan.maxRowsQueuedForOrdering` 属性通过在使用时间排序时限制查询结果集的行数来防止这种情况。
 
-2. N-Way Merge: For each segment, each partition is opened in parallel.  Since each partition's rows are already
-time-ordered, an n-way merge can be performed on the results from each partition.  This approach doesn't persist the entire
-result set in memory (like the Priority Queue) as it streams back batches as they are returned from the merge function.
-However, attempting to query too many partition could also result in high memory usage due to the need to open
-decompression and decoding buffers for each.  The `druid.query.scan.maxSegmentPartitionsOrderedInMemory` limit protects
-from this by capping the number of partitions opened at any times when time ordering is used.
+2. N 路归并（N-Way Merge）：对于每个段，并行打开它的每个分区。由于每个分区中的行已经按时间排序，
+因此可以对各分区的结果执行 n 路归并。这种方法不会把整个结果集保存在内存中（不像优先级队列那样），因为归并函数返回一批结果就流式返回一批。
+不过，查询过多的分区同样可能导致内存占用过高，因为需要为每个分区打开解压缩和解码缓冲区。
+`druid.query.scan.maxSegmentPartitionsOrderedInMemory` 限制通过在使用时间排序时限制任意时刻打开的分区数量来防止这种情况。
 
-Both `druid.query.scan.maxRowsQueuedForOrdering` and `druid.query.scan.maxSegmentPartitionsOrderedInMemory` are
-configurable and can be tuned based on hardware specs and number of dimensions being queried.  These config properties
-can also be overridden using the `maxRowsQueuedForOrdering` and `maxSegmentPartitionsOrderedInMemory` properties in
-the query context (see the Query Context Properties section).
+`druid.query.scan.maxRowsQueuedForOrdering` 和 `druid.query.scan.maxSegmentPartitionsOrderedInMemory` 都是可配置的，
+可以根据硬件规格和查询的维度数量进行调优。这些配置属性也可以在查询上下文中通过 `maxRowsQueuedForOrdering` 和
+`maxSegmentPartitionsOrderedInMemory` 属性覆盖（参见“查询上下文属性”一节）。
 
-## Configuration Properties
+## 配置属性 {#configuration-properties}
 
-Configuration properties:
+配置属性：
 
-|property|description|values|default|
+|属性|描述|取值|默认值|
 |--------|-----------|------|-------|
-|druid.query.scan.maxRowsQueuedForOrdering|The maximum number of rows returned when time ordering is used|An integer in [1, 2147483647]|100000|
-|druid.query.scan.maxSegmentPartitionsOrderedInMemory|The maximum number of segments scanned per historical when time ordering is used|An integer in [1, 2147483647]|50|
+|druid.query.scan.maxRowsQueuedForOrdering|使用时间排序时返回的最大行数|[1, 2147483647] 范围内的整数|100000|
+|druid.query.scan.maxSegmentPartitionsOrderedInMemory|使用时间排序时每个 Historical 扫描的最大段数|[1, 2147483647] 范围内的整数|50|
 
 
-## Query context properties
+## 查询上下文属性 {#query-context-properties}
 
-|property|description|values|default|
+|属性|描述|取值|默认值|
 |--------|-----------|------|-------|
-|maxRowsQueuedForOrdering|The maximum number of rows returned when time ordering is used. Overrides the identically named config.|An integer in [1, 2147483647]|`druid.query.scan.maxRowsQueuedForOrdering`| <!-- GENERATED QUERY CONTEXT PARAMETER: maxRowsQueuedForOrdering -->
-|maxSegmentPartitionsOrderedInMemory|The maximum number of segments scanned per historical when time ordering is used.  Overrides the identically named config.|An integer in [1, 2147483647]|`druid.query.scan.maxSegmentPartitionsOrderedInMemory`|
+|maxRowsQueuedForOrdering|使用时间排序时返回的最大行数。会覆盖同名配置。|[1, 2147483647] 范围内的整数|`druid.query.scan.maxRowsQueuedForOrdering`| <!-- GENERATED QUERY CONTEXT PARAMETER: maxRowsQueuedForOrdering -->
+|maxSegmentPartitionsOrderedInMemory|使用时间排序时每个 Historical 扫描的最大段数。会覆盖同名配置。|[1, 2147483647] 范围内的整数|`druid.query.scan.maxSegmentPartitionsOrderedInMemory`|
 
-Sample query context JSON object:
+查询上下文 JSON 对象示例：
 
 ```json
 {
@@ -211,6 +201,6 @@ Sample query context JSON object:
 }
 ```
 
-## Legacy mode
+## 旧版模式 {#legacy-mode}
 
-In older versions of Druid, the scan query supported a legacy mode designed for protocol compatibility with the former scan-query contrib extension from versions of Druid older than 0.11. This mode has been removed.
+在较早版本的 Druid 中，Scan 查询支持一种旧版模式（legacy mode），用于与 0.11 之前版本 Druid 中原有的 scan-query contrib 扩展保持协议兼容。该模式现已移除。

@@ -1,7 +1,6 @@
 ---
-title: "SQL queries using the Dart engine"
-sidebar_label: "Dart engine"
-untranslated: true
+title: "使用 Dart 引擎的 SQL 查询"
+sidebar_label: "Dart 引擎"
 ---
 
 
@@ -26,73 +25,73 @@ untranslated: true
   ~ under the License.
   -->
 
-# SQL queries using the Dart engine
+# 使用 Dart 引擎的 SQL 查询
 
-:::info[Experimental]
+:::info[实验性功能]
 
-Dart is experimental. Use it in situations where it fits your use case better than the native query engine. But be aware that Dart has not received as much testing as the other query engines.
+Dart 是实验性功能。在 Dart 比原生查询引擎更适合你的用例时可以使用它，但请注意，Dart 所经过的测试不如其他查询引擎充分。
 
 :::
 
 
-Dart is a query engine that runs SELECT queries on Brokers and Historicals instead of on tasks.
-It is a profile of MSQ in which Brokers act as controllers and the Historicals act as workers.
+Dart 是一种查询引擎，它在 Broker 和 Historical 上（而不是在任务上）运行 SELECT 查询。
+它是 MSQ 的一种配置形态：由 Broker 充当 controller，Historical 充当 worker。
 
-Use Dart as an alternative to the native query engine since it offers better parallelism, excelling at queries that involve:
+可以使用 Dart 替代原生查询引擎，因为它具有更好的并行能力，尤其擅长以下类型的查询：
 
-- Large joins, which Dart performs using parallel sort-merges.
-- High-cardinality exact groupBy operations.
-- High-cardinality exact count distinct.
+- 大型连接（join），Dart 使用并行的排序合并（sort-merge）来执行。
+- 高基数的精确 groupBy 操作。
+- 高基数的精确去重计数（count distinct）。
 
-When processing these kinds of queries, Dart can parallelize through the entire query, leading to better performance.
+处理这类查询时，Dart 可以在整个查询过程中并行执行，从而获得更好的性能。
 
-By default, Dart queries include results from published segments and realtime tasks.
+默认情况下，Dart 查询的结果包含来自已发布段和实时任务的数据。
 
-## Enable Dart
+## 启用 Dart {#enable-dart}
 
-To enable Dart, add the following line to your `_common/common.runtime.properties` files:
+要启用 Dart，请在 `_common/common.runtime.properties` 文件中添加以下行：
 
 ```
 druid.msq.dart.enabled = true
 ```
 
-### Configure resource consumption
+### 配置资源消耗 {#configure-resource-consumption}
 
-You can configure the Broker and the Historical to tune Dart's resource consumption. Since Brokers only act as controllers, they don't require substantial resources. Historicals, on the other hand, are processing the queries. More resources for Historicals can result in faster query processing.
+你可以配置 Broker 和 Historical 来调优 Dart 的资源消耗。由于 Broker 仅充当 controller，它们不需要大量资源。而 Historical 负责处理查询，为 Historical 提供更多资源可以加快查询处理速度。
 
-For Brokers, you can set the following configs:
+对于 Broker，可以设置以下配置：
 
-| Property name | Description | Default |
+| 属性 | 描述 | 默认值 |
 |---|---|---|
-| `druid.msq.dart.controller.concurrentQueries` | Maximum number of query controllers that can run concurrently on that Broker. Druid queues additional controllers. Queries can get stuck waiting for each other if the total value on Brokers exceeds the setting on a single Historical (`druid.msq.dart.worker.concurrentQueries` ).| 1 |
-| `druid.msq.dart.query.context.targetPartitionsPerWorker` |To parallelize queries as much as possible on each Historical, set this to the same value as `druid.processing.numThreads` on the Historicals. | 1 (Multithreading is turned off on Historicals) |
+| `druid.msq.dart.controller.concurrentQueries` | 该 Broker 上可以同时运行的查询 controller 的最大数量。多出的 controller 会由 Druid 排队等待。如果所有 Broker 上的总值超过单个 Historical 上的设置（`druid.msq.dart.worker.concurrentQueries`），查询可能会因相互等待而卡住。| 1 |
+| `druid.msq.dart.query.context.targetPartitionsPerWorker` |为了在每个 Historical 上尽可能并行执行查询，请将其设置为与 Historical 上的 `druid.processing.numThreads` 相同的值。 | 1（Historical 上关闭多线程） |
 
 
-For Historicals, you can set the following configs:
+对于 Historical，可以设置以下配置：
 
-| Property name | Description | Default Value |
+| 属性 | 描述 | 默认值 |
 |---|---|---|
-| `druid.msq.dart.worker.concurrentQueries` | Maximum number of query workers that can run concurrently on a Historical. We recommend leaving this config at the default value. If need to change this value, set it to a value equal to or larger than `druid.msq.dart.controller.concurrentQueries` on your Brokers. If you don't, queries can get stuck waiting for each other. Don't set it to a value higher than the number of merge buffers. | Equal to the number of merge buffers |
-| `druid.msq.dart.worker.heapFraction` | Maximum amount of heap available for use across all Dart queries as a decimal. | 0.35 (35% of heap) |
-| `druid.msq.dart.worker.segmentLoadAheadCount` | Number of segments a worker will prefetch ahead of processing them. This lets tiers with different hardware tune prefetch independently. It acts as a worker-local default: a value supplied in the query context (`segmentLoadAheadCount`) always takes precedence when it is set. Non-positive values are treated as unset. | Unset (uses twice the number of processing threads) |
+| `druid.msq.dart.worker.concurrentQueries` | 一个 Historical 上可以同时运行的查询 worker 的最大数量。建议保留该配置的默认值。如果需要修改，请将其设置为大于或等于 Broker 上 `druid.msq.dart.controller.concurrentQueries` 的值，否则查询可能会因相互等待而卡住。不要将其设置为大于合并缓冲区数量的值。 | 等于合并缓冲区的数量 |
+| `druid.msq.dart.worker.heapFraction` | 所有 Dart 查询可用的最大堆内存比例，以小数表示。 | 0.35（堆的 35%） |
+| `druid.msq.dart.worker.segmentLoadAheadCount` | worker 在处理段之前预取的段数量。这让使用不同硬件的 tier 可以各自独立调优预取。它作为 worker 本地的默认值：如果在查询上下文中设置了值（`segmentLoadAheadCount`），则始终以查询上下文中的值为准。非正数视为未设置。 | 未设置（使用处理线程数的两倍） |
 
 
-## Run a Dart query
+## 运行 Dart 查询 {#run-a-dart-query}
 
-Once enabled, you can use Dart in the Druid console or the SQL query API to issue queries.
+启用后，你可以在 Druid 控制台或通过 SQL 查询 API 使用 Dart 发起查询。
 
-### Druid console
+### Druid 控制台 {#druid-console}
 
-In the **Query** view, select **Engine: SQL (Dart)** from the engine selector menu.
+在 **Query** 视图中，从引擎选择菜单中选择 **Engine: SQL (Dart)**。
 
-### API
+### API {#api}
 
-Dart uses the SQL endpoint `/druid/v2/sql`. To use Dart, include the query context parameter `engine` and set it to `msq-dart`:
+Dart 使用 SQL 端点 `/druid/v2/sql`。要使用 Dart，请在查询上下文中包含参数 `engine` 并将其设置为 `msq-dart`：
 
-<Tabs :tabs='[{"label":"SET","value":"SET"},{"label":"Context block","value":"context_block"}]' default-value="SET">
+<Tabs :tabs='[{"label":"SET","value":"SET"},{"label":"context 块","value":"context_block"}]' default-value="SET">
 <TabItem value="SET">
 
-As part of your query using `SET engine = 'msq-dart'`:
+在查询中使用 `SET engine = 'msq-dart'`：
 
 ```json
 {
@@ -104,7 +103,7 @@ As part of your query using `SET engine = 'msq-dart'`:
 
 <TabItem value="context_block">
 
-As part of a `context` block: 
+在 `context` 块中设置：
 
 ```json
 {
@@ -119,29 +118,29 @@ As part of a `context` block:
   </TabItem>
   </Tabs>
 
-## Query context parameters
+## 查询上下文参数 {#query-context-parameters}
 
-You can use any SQL query context parameters to control Dart's behavior unless otherwise stated. Additionally, the following table lists the supported MSQ engine query context parameters that Dart supports:
+除非另有说明，你可以使用任何 SQL 查询上下文参数来控制 Dart 的行为。此外，下表列出了 Dart 支持的 MSQ 引擎查询上下文参数：
 
-| Parameter | Description | Default value |
+| 参数 | 描述 | 默认值 |
 |---|---|---|
-| `finalizeAggregations` | Determines the type of aggregation to return. If true, Druid finalizes the results of complex aggregations that directly appear in query results. If false, Druid returns the aggregation's intermediate type rather than finalized type. This parameter is useful during ingestion, where it enables storing sketches directly in Druid tables. For more information about aggregations, see [SQL aggregation functions](../querying/sql-aggregations.md). | `true` |
-| `includeSegmentSource` |  Controls the sources Druid queries for results in addition to the segments present on deep storage. Can be `NONE` or `REALTIME`. If set to `NONE`, only non-realtime (published and used) segments are downloaded from deep storage. If set to `REALTIME`, results are also included from realtime tasks.|  `REALTIME` |
-| `removeNullBytes` |The MSQ engine can't process null bytes in strings and throws `InvalidNullByteFault` if it encounters them in the source data. If the parameter is set to true, the MSQ engine removes the null bytes in string fields when reading the data. | `false` |
-|`maxConcurrentStages`|Number of stages that can run concurrently for a query. A higher number can potentially improve pipelining but results in less memory available for each stage.|2|
-|`maxNonLeafWorkers`|Number of workers to use for stages beyond the leaf stage.| 1 (Scatter-gather style)|
-| `sqlJoinAlgorithm` | Algorithm to use for JOIN. Use `broadcast` (the default) for broadcast hash join or `sortMerge` for sort-merge join. Affects all JOIN operations in the query. This is a hint to the MSQ engine and the actual joins in the query may proceed in a different way than specified. See [Joins](../multi-stage-query/reference.md#joins) for more details. | `broadcast` |
-|`targetPartitionsPerWorker`|Number of partitions Druid generates for each worker. This number controls how much parallelism can be maintained throughout a query.|1|
+| `finalizeAggregations` | 决定返回的聚合类型。如果为 true，Druid 会对直接出现在查询结果中的复杂聚合结果进行最终化（finalize）。如果为 false，Druid 返回聚合的中间类型，而不是最终类型。该参数在摄取时很有用，可以将 sketch 直接存储在 Druid 表中。关于聚合的更多信息，参见 [SQL 聚合函数](../querying/sql-aggregations.md)。 | `true` |
+| `includeSegmentSource` |  控制除了深度存储中的段之外，Druid 还从哪些来源查询结果。可以是 `NONE` 或 `REALTIME`。如果设置为 `NONE`，则只从深度存储下载非实时（已发布且已使用）的段。如果设置为 `REALTIME`，结果中还会包含来自实时任务的数据。|  `REALTIME` |
+| `removeNullBytes` |MSQ 引擎无法处理字符串中的空字节（null byte），如果在源数据中遇到空字节，会抛出 `InvalidNullByteFault`。如果该参数设置为 true，MSQ 引擎在读取数据时会移除字符串字段中的空字节。 | `false` |
+|`maxConcurrentStages`|一个查询中可以同时运行的阶段数。数值越大，越有可能改善流水线执行，但每个阶段可用的内存会减少。|2|
+|`maxNonLeafWorkers`|叶子阶段之后的各阶段使用的 worker 数量。| 1（scatter-gather 方式）|
+| `sqlJoinAlgorithm` | JOIN 使用的算法。使用 `broadcast`（默认）表示广播哈希连接，使用 `sortMerge` 表示排序合并连接。会影响查询中的所有 JOIN 操作。这只是给 MSQ 引擎的提示，查询中的实际连接可能以与指定方式不同的方式执行。更多信息参见[连接](../multi-stage-query/reference.md#joins)。 | `broadcast` |
+|`targetPartitionsPerWorker`|Druid 为每个 worker 生成的分区数。该数值决定了整个查询过程中能维持多大的并行度。|1|
 
 
-  ## Known issues and limitations
+  ## 已知问题与限制
 
-- Dart doesn't do the following:
-  - Verify that `druid.msq.dart.controller.concurrentQueries` is set properly. If set too high, queries can get stuck on each other.
-  - Use the query cache.
-  - Perform query prioritization or laning.
-- TopN queries are always exact. Approximate TopN queries (`useApproximateTopN`) aren't supported.
-- Dart doesn't support the [Avatica JDBC driver](sql-jdbc-avatica.md). Druid ignores the `engine` context parameter when it's passed through an Avatica connection. Use the [Druid JDBC driver](sql-jdbc.md) instead.
-- Realtime scans from the MSQ engine can't reliably read complex types. This can happen in situations such as if your data includes HLL Sketches for realtime data. Dart returns a `NullPointerException`. For more information, see [#18340](https://github.com/apache/druid/issues/18340).
-- The `NilStageOutputReader` can sometimes lead to a `NoClassDefFoundError`. For more information, see [#18336](https://github.com/apache/druid/pull/18336).
-- Broadcast joins with realtime data aren't supported. If the left table of a join has realtime data and you're doing a broadcast join, you must set `sqlJoinAlgorithm` to `sortMerge`.
+- Dart 不会执行以下操作：
+  - 校验 `druid.msq.dart.controller.concurrentQueries` 是否设置得当。如果设置得过高，查询可能会因相互等待而卡住。
+  - 使用查询缓存。
+  - 执行查询优先级划分或分道（laning）。
+- TopN 查询始终是精确的，不支持近似 TopN 查询（`useApproximateTopN`）。
+- Dart 不支持 [Avatica JDBC 驱动](sql-jdbc-avatica.md)。通过 Avatica 连接传递 `engine` 上下文参数时，Druid 会忽略它。请改用 [Druid JDBC 驱动](sql-jdbc.md)。
+- MSQ 引擎的实时扫描无法可靠地读取复杂类型。例如，当你的实时数据中包含 HLL Sketch 时就可能出现这种情况，Dart 会返回 `NullPointerException`。更多信息参见 [#18340](https://github.com/apache/druid/issues/18340)。
+- `NilStageOutputReader` 有时会导致 `NoClassDefFoundError`。更多信息参见 [#18336](https://github.com/apache/druid/pull/18336)。
+- 不支持对实时数据进行广播连接。如果连接的左表包含实时数据并且你使用的是广播连接，则必须将 `sqlJoinAlgorithm` 设置为 `sortMerge`。

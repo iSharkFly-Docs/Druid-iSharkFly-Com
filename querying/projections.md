@@ -1,7 +1,6 @@
 ---
-title: "Query projections"
-sidebar_label: "Projections"
-untranslated: true
+title: "查询投影"
+sidebar_label: "投影"
 ---
 
 
@@ -26,21 +25,21 @@ untranslated: true
   ~ under the License.
   -->
 
-# Query projections
+# 查询投影
 
-:::info[Experimental]
+:::info[实验性功能]
 
-Projections are experimental. We don't recommend them for production use.
+投影（projection）是实验性功能，不建议在生产环境中使用。
 
   :::
 
-Projections are a type of aggregation that is computed and stored as part of your datasource in a segment. When using rollups to pre-aggregate rows are based on a specific granularity, the source rows are no longer available. Projections, on the other hand, don't affect the source dimensions. They remain part of your datasource and are queryable.
+投影是一种聚合，它在段中作为数据源的一部分进行计算和存储。当使用 rollup 按特定粒度对行进行预聚合时，源行将不再可用。而投影不会影响源维度：源维度仍然是数据源的一部分，并且可以查询。
 
-The pre-aggregated data can speed up queries by reducing the number of rows that need to be processed for any shape that matches a projection. Thus, we recommend you build projections for commonly used queries. For example, you define the following projection in your datasource:
+对于与投影相匹配的任何查询形态，预聚合的数据可以减少需要处理的行数，从而加快查询。因此，我们建议为常用查询构建投影。例如，你在数据源中定义了如下投影：
 
 
 <details>
-<summary>Show the projection</summary>
+<summary>显示投影</summary>
 
 ```json
 
@@ -93,10 +92,10 @@ The pre-aggregated data can speed up queries by reducing the number of rows that
 
 </details>
 
-A query targeting the aggregated dimensions grouped in the same way uses the projection, for example:
+以相同方式分组、针对这些聚合维度的查询就会使用该投影，例如：
 
 <details>
-<summary>Show the query</summary>
+<summary>显示查询</summary>
 
 ```sql
 SELECT
@@ -115,39 +114,39 @@ GROUP BY
 
 </details>
 
-## Create a projection
+## 创建投影 {#create-a-projection}
 
-You can either create a projection as part of your ingestion or manually add them to an existing datasource. 
+你可以在摄取过程中创建投影，也可以手动将投影添加到现有数据源。
 
-You can create a projection:
+你可以在以下位置创建投影：
 
-- in the ingestion spec or query for your datasource
-- in the catalog for an existing datasource
-- in the compaction spec for an existing datasource
+- 数据源的摄取规范或查询中
+- 现有数据源的 catalog 中
+- 现有数据源的压缩规范中
 
-In addition to the columns in your datasource, a projection has three components:
+除了数据源中的列之外，投影还包含三个组成部分：
 
-- Virtual columns (`spec.projections.virtualColumns`) composed of multiple existing columns from your datasource. A projection can reference an existing column in your datasource or the virtual columns defined in this block.
-- Grouping columns (`spec.projections.groupingColumns`) to sort the projection. They must either already exist in your datasource or be defined in `virtualColumns` of your ingestion spec. The order in which you define your grouping columns dictates the sort order for in the projection. Sort order is always ascending.
-- Aggregators (`spec.projections.aggregators`) that define the columns you want to create projections for and the aggregator to use for that column. The columns must either already exist in your datasource or be defined in `virtualColumns`.
+- 虚拟列（`spec.projections.virtualColumns`），由数据源中的多个现有列组合而成。投影可以引用数据源中的现有列，也可以引用在此块中定义的虚拟列。
+- 分组列（`spec.projections.groupingColumns`），用于对投影进行排序。分组列必须已存在于数据源中，或者在摄取规范的 `virtualColumns` 中定义。分组列的定义顺序决定了投影中的排序顺序。排序始终为升序。
+- 聚合器（`spec.projections.aggregators`），定义要为哪些列创建投影以及对这些列使用的聚合器。这些列必须已存在于数据源中，或者在 `virtualColumns` 中定义。
 
-Note that any projection dimension you create becomes part of your datasource. You need to reingest the data to remove a projection from your datasource. Alternatively, you can use a query context parameter to avoid using projections for a specific query.
+注意，你创建的任何投影维度都会成为数据源的一部分。要从数据源中移除投影，需要重新摄取数据。或者，你也可以使用查询上下文参数让特定查询不使用投影。
 
-### Limitations
+### 限制 {#limitations}
 
-When creating a projection, keep the following limitations in mind:
+创建投影时，请注意以下限制：
 
-- If your projection includes source columns that are type `float`, you need to use double aggregations, like `doubleSum`,  in the projection.
-- The aggregator in your projection must match the aggregator in the query for a projection to get used. For example, the output type of the `cardinality` aggregator is different at ingestion time (string) and at query time (long)
-- Since the source columns for a projection are unaffected by a projection, storage requirements can increase.
+- 如果投影包含类型为 `float` 的源列，则需要在投影中使用 double 聚合，例如 `doubleSum`。
+- 投影中的聚合器必须与查询中的聚合器相匹配，投影才会被使用。例如，`cardinality` 聚合器的输出类型在摄取时（string）和查询时（long）是不同的。
+- 由于投影不会影响其源列，存储需求可能会增加。
 - 
 
-### As part of your ingestion
+### 在摄取时创建 {#as-part-of-your-ingestion}
 
-To create a projection at ingestion time, use the [`projectionsSpec` block in your ingestion spec](../ingestion/ingestion-spec.md#projections).
+要在摄取时创建投影，请使用[摄取规范中的 `projectionsSpec` 块](../ingestion/ingestion-spec.md#projections)。
 
 <details>
-<summary>Show the ingestion spec</summary>
+<summary>显示摄取规范</summary>
 
 ```json
 
@@ -155,16 +154,16 @@ To create a projection at ingestion time, use the [`projectionsSpec` block in yo
 
 </details>
 
-To create projections for SQL-based ingestion, you need to also have the [`druid-catalog`](../development/extensions-core/catalog.md) extension loaded.
+要为基于 SQL 的摄取创建投影，还需要加载 [`druid-catalog`](../development/extensions-core/catalog.md) 扩展。
 
-### Manually add a projection
+### 手动添加投影 {#manually-add-a-projection}
 
-You can define a projection for an existing datasource. We recommend using the [`druid-catalog`](../development/extensions-core/catalog.md) extension, but you can also define the projection in a compaction spec.
+你可以为现有数据源定义投影。我们建议使用 [`druid-catalog`](../development/extensions-core/catalog.md) 扩展，不过你也可以在压缩规范中定义投影。
 
-The following API call includes a payload with the `properties.projections` block that defines your projections:
+以下 API 调用的负载中包含定义投影的 `properties.projections` 块：
 
 <details>
-<summary>View the payload</summary>
+<summary>查看负载</summary>
 
 ```json {11,19,39} showLineNumbers
 {
@@ -233,21 +232,21 @@ The following API call includes a payload with the `properties.projections` bloc
 
 </details>
 
-In this example, Druid aggregates data into `distinct_user`, `sum_added`, and `sum_deleted` dimensions based on the aggregator that's specified and a source dimension. These aggregations are grouped by the columns you define in `groupingColumns`.
+在这个示例中，Druid 根据指定的聚合器和源维度，将数据聚合到 `distinct_user`、`sum_added` 和 `sum_deleted` 维度中。这些聚合按照你在 `groupingColumns` 中定义的列进行分组。
 
-## Use a projection 
+## 使用投影 {#use-a-projection}
 
-Druid automatically uses a projection if your query matches a projection you've defined. You can use the following query context parameters to override the default behavior for projections:
+如果查询与你定义的投影相匹配，Druid 会自动使用该投影。你可以使用以下查询上下文参数覆盖投影的默认行为：
 
-- `useProjection`: The name of a projection you defined. The query engine must use this specific projection. If the projection does not match the query, the query fails.
-- `forceProjections`: Set to `true` or `false`. Requires the query engine to use a projection. If no projection matches the query, the query fails. Defaults to `false`, which means that Druid uses a projection if there is one that matches your query. If there isn't, Druid processes the query as usual.
--  `noProjections`:  Set to `true` or `false`. The query engine won't use any projections.
+- `useProjection`：你定义的某个投影的名称。查询引擎必须使用这个指定的投影。如果该投影与查询不匹配，查询将失败。
+- `forceProjections`：设置为 `true` 或 `false`。要求查询引擎必须使用投影。如果没有与查询匹配的投影，查询将失败。默认为 `false`，即如果存在与查询匹配的投影，Druid 就使用它；如果不存在，Druid 照常处理查询。
+-  `noProjections`：设置为 `true` 或 `false`。查询引擎不会使用任何投影。
 
-## Compaction
+## 压缩 {#compaction}
 
-To use compaction on a datasource that includes projections, you need to set the spec type to catalog: `spec.type: catalog`:
+要对包含投影的数据源进行压缩，需要将规范类型设置为 catalog：`spec.type: catalog`：
 
-<Tabs :tabs='[{"label":"Coordinator duties","value":"Coordinator duties"},{"label":"Supervisors","value":"Supervisors"}]'>
+<Tabs :tabs='[{"label":"Coordinator 职责","value":"Coordinator duties"},{"label":"Supervisor","value":"Supervisors"}]'>
   <TabItem value="Coordinator duties">
 
   ```json
@@ -283,4 +282,3 @@ To use compaction on a datasource that includes projections, you need to set the
 
   </TabItem>
 </Tabs>
-

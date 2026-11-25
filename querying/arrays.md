@@ -1,6 +1,5 @@
 ---
-title: "Arrays"
-untranslated: true
+title: "数组"
 ---
 
 <!--
@@ -22,15 +21,14 @@ untranslated: true
   ~ under the License.
   -->
 
-# Arrays
+# 数组
 
-Apache&circledR; Druid supports SQL standard `ARRAY` typed columns for `VARCHAR`, `BIGINT`, and `DOUBLE` types (native types `ARRAY<STRING>`, `ARRAY<LONG>`, and `ARRAY<DOUBLE>`). Other more complicated ARRAY types must be stored in [nested columns](nested-columns.md). Druid ARRAY types are distinct from [multi-value dimension](multi-value-dimensions.md), which have significantly different behavior than standard arrays.
+Apache&circledR; Druid 支持 `VARCHAR`、`BIGINT` 和 `DOUBLE` 类型的 SQL 标准 `ARRAY` 类型列（对应的原生类型为 `ARRAY<STRING>`、`ARRAY<LONG>` 和 `ARRAY<DOUBLE>`）。其他更复杂的 ARRAY 类型必须存储在[嵌套列](nested-columns.md)中。Druid 的 ARRAY 类型不同于[多值维度](multi-value-dimensions.md)，后者的行为与标准数组有很大差异。
 
-This document describes inserting, filtering, and grouping behavior for `ARRAY` typed columns.
-Refer to the [Druid SQL data type documentation](sql-data-types.md#arrays) and [SQL array function reference](sql-array-functions.md) for additional details
-about the functions available to use with ARRAY columns and types in SQL.
+本文介绍 `ARRAY` 类型列的插入、过滤和分组行为。
+关于在 SQL 中处理 ARRAY 列和类型时可用的函数，更多细节请参阅 [Druid SQL 数据类型文档](sql-data-types.md#arrays)和 [SQL 数组函数参考](sql-array-functions.md)。
 
-The following sections describe inserting, filtering, and grouping behavior based on the following example data, which includes 3 array typed columns:
+下面各节基于以下示例数据介绍插入、过滤和分组行为，这些数据包含 3 个数组类型的列：
 
 ```json lines
 {"timestamp": "2023-01-01T00:00:00", "label": "row1", "arrayString": ["a", "b"],  "arrayLong":[1, null,3], "arrayDouble":[1.1, 2.2, null]}
@@ -40,14 +38,14 @@ The following sections describe inserting, filtering, and grouping behavior base
 {"timestamp": "2023-01-01T00:00:00", "label": "row5", "arrayString": null,        "arrayLong":[],          "arrayDouble":null}
 ```
 
-## Ingesting arrays
+## 摄取数组 {#ingesting-arrays}
 
-### Native batch and streaming ingestion
-When using native [batch](../ingestion/native-batch.md) or streaming ingestion such as with [Apache Kafka&circledR;](../ingestion/kafka-ingestion.md), arrays can be ingested using the [`"auto"`](../ingestion/ingestion-spec.md#dimension-objects) type dimension schema which is shared with [type-aware schema discovery](../ingestion/schema-design.md#type-aware-schema-discovery).
+### 原生批量摄取和流式摄取 {#native-batch-and-streaming-ingestion}
+使用原生[批量](../ingestion/native-batch.md)摄取或流式摄取（例如 [Apache Kafka&circledR;](../ingestion/kafka-ingestion.md)）时，可以使用 [`"auto"`](../ingestion/ingestion-spec.md#dimension-objects) 类型的维度 schema 摄取数组，[类型感知 schema 发现](../ingestion/schema-design.md#type-aware-schema-discovery)使用的也是这种维度 schema。
 
-When ingesting from TSV or CSV data, you can specify the array delimiters using the `listDelimiter` field in the `inputFormat`. JSON data must be formatted as a JSON array to be ingested as an array type. JSON data does not require `inputFormat` configuration.
+从 TSV 或 CSV 数据摄取时，可以使用 `inputFormat` 中的 `listDelimiter` 字段指定数组分隔符。JSON 数据必须格式化为 JSON 数组，才能作为数组类型摄取。JSON 数据不需要配置 `inputFormat`。
 
-The following shows an example `dimensionsSpec` for native ingestion of the data used in this document:
+下面是使用原生摄取导入本文示例数据时的 `dimensionsSpec` 示例：
 
 ```
 "dimensions": [
@@ -70,11 +68,11 @@ The following shows an example `dimensionsSpec` for native ingestion of the data
 ],
 ```
 
-### SQL-based ingestion
+### 基于 SQL 的摄取 {#sql-based-ingestion}
 
-Arrays can be inserted with [SQL-based ingestion](../multi-stage-query/index.md).
+数组可以通过[基于 SQL 的摄取](../multi-stage-query/index.md)插入。
 
-#### Examples
+#### 示例 {#examples}
 
 ```sql
 REPLACE INTO "array_example" OVERWRITE ALL
@@ -103,7 +101,7 @@ FROM "ext"
 PARTITIONED BY DAY
 ```
 
-Arrays can also be used as `GROUP BY` keys for rollup:
+数组也可以作为 `GROUP BY` 键用于 rollup：
 
 ```sql
 REPLACE INTO "array_example_rollup" OVERWRITE ALL
@@ -134,49 +132,49 @@ GROUP BY 1,2,3,4,5
 PARTITIONED BY DAY
 ```
 
-#### `arrayIngestMode`
+#### `arrayIngestMode` {#arrayingestmode}
 
-For seamless backwards compatible behavior with Druid versions older than 31, there is an `arrayIngestMode` query context flag.
+为了与 Druid 31 之前的版本保持无缝的向后兼容，提供了 `arrayIngestMode` 查询上下文标志。
 
-When `arrayIngestMode` is `array`, SQL ARRAY types are stored using Druid array columns. This is recommended for new
-tables and the default configuration for Druid 31 and newer.
+当 `arrayIngestMode` 为 `array` 时，SQL ARRAY 类型使用 Druid 数组列存储。这是新表的推荐设置，
+也是 Druid 31 及更高版本的默认配置。
 
-When `arrayIngestMode` is `mvd` (legacy), SQL `VARCHAR ARRAY` are implicitly wrapped in [`ARRAY_TO_MV`](sql-functions.md#array_to_mv).
-This causes them to be stored as [multi-value strings](multi-value-dimensions.md), using the same `STRING` column type
-as regular scalar strings. SQL `BIGINT ARRAY` and `DOUBLE ARRAY` cannot be loaded under `arrayIngestMode: mvd`. This
-mode is not recommended and will be removed in a future release, but provided for backwards compatibility.
+当 `arrayIngestMode` 为 `mvd`（旧版）时，SQL `VARCHAR ARRAY` 会被隐式地包裹在 [`ARRAY_TO_MV`](sql-functions.md#array_to_mv) 中。
+这会使它们存储为[多值字符串](multi-value-dimensions.md)，使用与普通标量字符串相同的 `STRING` 列类型。
+在 `arrayIngestMode: mvd` 下无法加载 SQL `BIGINT ARRAY` 和 `DOUBLE ARRAY`。
+不推荐使用该模式，它将在未来的版本中移除，目前仅为向后兼容而保留。
 
-The following table summarizes the differences in SQL ARRAY handling between `arrayIngestMode: array` and
-`arrayIngestMode: mvd`.
+下表总结了 `arrayIngestMode: array` 与
+`arrayIngestMode: mvd` 在处理 SQL ARRAY 时的区别。
 
-| SQL type | Stored type when `arrayIngestMode: array` (default) | Stored type when `arrayIngestMode: mvd` |
+| SQL 类型 | `arrayIngestMode: array`（默认）时的存储类型 | `arrayIngestMode: mvd` 时的存储类型 |
 |---|---|---|
-|`VARCHAR ARRAY`|`ARRAY<STRING>`|[multi-value `STRING`](multi-value-dimensions.md)|
-|`BIGINT ARRAY`|`ARRAY<LONG>`|not possible (validation error)|
-|`DOUBLE ARRAY`|`ARRAY<DOUBLE>`|not possible (validation error)|
+|`VARCHAR ARRAY`|`ARRAY<STRING>`|[多值 `STRING`](multi-value-dimensions.md)|
+|`BIGINT ARRAY`|`ARRAY<LONG>`|不支持（校验错误）|
+|`DOUBLE ARRAY`|`ARRAY<DOUBLE>`|不支持（校验错误）|
 
-In either mode, you can explicitly wrap string arrays in `ARRAY_TO_MV` to cause them to be stored as
-[multi-value strings](multi-value-dimensions.md).
+无论哪种模式，都可以显式地用 `ARRAY_TO_MV` 包裹字符串数组，使其存储为
+[多值字符串](multi-value-dimensions.md)。
 
-When validating a SQL INSERT or REPLACE statement that contains arrays, Druid checks whether the statement would lead
-to mixing string arrays and multi-value strings in the same column. If this condition is detected, the statement fails
-validation unless the column is named under the `skipTypeVerification` context parameter. This parameter can be either
-a comma-separated list of column names, or a JSON array in string form. This validation is done to prevent accidentally
-mixing arrays and multi-value strings in the same column.
+在校验包含数组的 SQL INSERT 或 REPLACE 语句时，Druid 会检查该语句是否会导致
+同一列中混合出现字符串数组和多值字符串。如果检测到这种情况，语句将无法通过校验，
+除非该列名出现在 `skipTypeVerification` 上下文参数中。该参数可以是
+以逗号分隔的列名列表，也可以是字符串形式的 JSON 数组。这项校验是为了防止意外地
+在同一列中混合数组和多值字符串。
 
-## Querying arrays
+## 查询数组 {#querying-arrays}
 
-### Filtering
+### 过滤 {#filtering}
 
-All query types, as well as [filtered aggregators](aggregations.md#filtered-aggregator), can filter on array typed columns. Filters follow these rules for array types:
+所有查询类型以及[过滤聚合器](aggregations.md#filtered-aggregator)都可以对数组类型的列进行过滤。过滤器对数组类型遵循以下规则：
 
-- All filters match against the entire array value for the row
-- Native value filters like [equality](filters.md#equality-filter) and [range](filters.md#range-filter) match on entire array values, as do SQL constructs that plan into these native filters
-- The [`IS NULL`](filters.md#null-filter) filter will match rows where the entire array value is null
-- [Array specific functions](sql-array-functions.md) like `ARRAY_CONTAINS` and `ARRAY_OVERLAP` follow the behavior specified by those functions
-- All other filters do not directly support ARRAY types and will result in a query error
+- 所有过滤器都针对行中的整个数组值进行匹配
+- [相等](filters.md#equality-filter)和[范围](filters.md#range-filter)等原生值过滤器会匹配整个数组值，被规划为这些原生过滤器的 SQL 结构也是如此
+- [`IS NULL`](filters.md#null-filter) 过滤器会匹配整个数组值为 null 的行
+- `ARRAY_CONTAINS` 和 `ARRAY_OVERLAP` 等[数组专用函数](sql-array-functions.md)遵循这些函数各自规定的行为
+- 其他所有过滤器都不直接支持 ARRAY 类型，使用时会导致查询错误
 
-#### Example: equality
+#### 示例：相等 {#example-equality}
 ```sql
 SELECT *
 FROM "array_example"
@@ -188,7 +186,7 @@ WHERE arrayLong = ARRAY[1,2,3]
 {"__time":"2023-01-01T00:00:00.000Z","label":"row4","arrayString":"[\"a\",\"b\"]","arrayLong":"[1,2,3]","arrayDouble":"[]"}
 ```
 
-#### Example: null
+#### 示例：null {#example-null}
 ```sql
 SELECT *
 FROM "array_example"
@@ -199,7 +197,7 @@ WHERE arrayLong IS NULL
 {"__time":"2023-01-01T00:00:00.000Z","label":"row2","arrayString":"[null,\"b\"]","arrayLong":null,"arrayDouble":"[999.0,null,5.5]"}
 ```
 
-#### Example: range
+#### 示例：范围 {#example-range}
 ```sql
 SELECT *
 FROM "array_example"
@@ -211,7 +209,7 @@ WHERE arrayString >= ARRAY['a','b']
 {"__time":"2023-01-01T00:00:00.000Z","label":"row4","arrayString":"[\"a\",\"b\"]","arrayLong":"[1,2,3]","arrayDouble":"[]"}
 ```
 
-#### Example: ARRAY_CONTAINS
+#### 示例：ARRAY_CONTAINS {#example-array-contains}
 ```sql
 SELECT *
 FROM "array_example"
@@ -223,17 +221,17 @@ WHERE ARRAY_CONTAINS(arrayString, 'a')
 {"__time":"2023-01-01T00:00:00.000Z","label":"row4","arrayString":"[\"a\",\"b\"]","arrayLong":"[1,2,3]","arrayDouble":"[]"}
 ```
 
-### Grouping
+### 分组 {#grouping}
 
-When grouping on an array with SQL or a native [groupBy query](groupbyquery.md), grouping follows standard SQL behavior and groups on the entire array as a single value. The [`UNNEST`](sql.md#unnest) function allows grouping on the individual array elements.
+使用 SQL 或原生 [groupBy 查询](groupbyquery.md)对数组进行分组时，分组遵循标准 SQL 行为，即把整个数组作为单个值进行分组。[`UNNEST`](sql.md#unnest) 函数可以对数组中的各个元素进行分组。
 
-#### Example: SQL grouping query with no filtering
+#### 示例：不带过滤的 SQL 分组查询 {#example-sql-grouping-query-with-no-filtering}
 ```sql
 SELECT label, arrayString
 FROM "array_example"
 GROUP BY 1,2
 ```
-results in:
+结果为：
 ```json lines
 {"label":"row1","arrayString":"[\"a\",\"b\"]"}
 {"label":"row2","arrayString":"[null,\"b\"]"}
@@ -242,7 +240,7 @@ results in:
 {"label":"row5","arrayString":null}
 ```
 
-#### Example: SQL grouping query with a filter
+#### 示例：带过滤器的 SQL 分组查询 {#example-sql-grouping-query-with-a-filter}
 ```sql
 SELECT label, arrayString
 FROM "array_example"
@@ -250,20 +248,20 @@ WHERE arrayLong = ARRAY[1,2,3]
 GROUP BY 1,2
 ```
 
-results:
+结果：
 ```json lines
 {"label":"row3","arrayString":"[]"}
 {"label":"row4","arrayString":"[\"a\",\"b\"]"}
 ```
 
-#### Example: UNNEST
+#### 示例：UNNEST {#example-unnest}
 ```sql
 SELECT label, strings
 FROM "array_example" CROSS JOIN UNNEST(arrayString) as u(strings)
 GROUP BY 1,2
 ```
 
-results:
+结果：
 ```json lines
 {"label":"row1","strings":"a"}
 {"label":"row1","strings":"b"}
@@ -273,16 +271,16 @@ results:
 {"label":"row4","strings":"b"}
 ```
 
-## Differences between arrays and multi-value dimensions
-Avoid confusing string arrays with [multi-value dimensions](multi-value-dimensions.md). Arrays and multi-value dimensions are stored in different column types, and query behavior is different. You can use the functions `MV_TO_ARRAY` and `ARRAY_TO_MV` to convert between the two if needed. In general, we recommend using arrays whenever possible, since they are a newer and more powerful feature and have SQL compliant behavior.
+## 数组与多值维度的区别 {#differences-between-arrays-and-multi-value-dimensions}
+不要将字符串数组与[多值维度](multi-value-dimensions.md)混淆。数组和多值维度存储在不同的列类型中，查询行为也不同。如有需要，可以使用函数 `MV_TO_ARRAY` 和 `ARRAY_TO_MV` 在两者之间转换。一般来说，我们建议尽可能使用数组，因为它是更新、更强大的功能，并且行为符合 SQL 标准。
 
-Use care during ingestion to ensure you get the type you want.
+摄取时要格外小心，确保得到你想要的类型。
 
-To get arrays when performing an ingestion using JSON ingestion specs, such as [native batch](../ingestion/native-batch.md) or streaming ingestion such as with [Apache Kafka](../ingestion/kafka-ingestion.md), use dimension type `auto` or enable `useSchemaDiscovery`. When performing a [SQL-based ingestion](../multi-stage-query/index.md), write a query that generates arrays. Arrays may contain strings or numbers.
+使用 JSON 摄取规范进行摄取时，例如[原生批量](../ingestion/native-batch.md)摄取或流式摄取（如 [Apache Kafka](../ingestion/kafka-ingestion.md)），要得到数组，请使用维度类型 `auto` 或启用 `useSchemaDiscovery`。执行[基于 SQL 的摄取](../multi-stage-query/index.md)时，编写生成数组的查询即可。数组可以包含字符串或数字。
 
-To get multi-value dimensions when performing an ingestion using JSON ingestion specs, use dimension type `string` and do not enable `useSchemaDiscovery`. When performing a [SQL-based ingestion](../multi-stage-query/index.md), wrap arrays in [`ARRAY_TO_MV`](multi-value-dimensions.md#sql-based-ingestion), which ensures you get multi-value dimensions. Multi-value dimensions can only contain strings.
+使用 JSON 摄取规范进行摄取时，要得到多值维度，请使用维度类型 `string`，并且不要启用 `useSchemaDiscovery`。执行[基于 SQL 的摄取](../multi-stage-query/index.md)时，用 [`ARRAY_TO_MV`](multi-value-dimensions.md#sql-based-ingestion) 包裹数组，这样可以确保得到多值维度。多值维度只能包含字符串。
 
-You can tell which type you have by checking the `INFORMATION_SCHEMA.COLUMNS` table, using a query like:
+可以通过查询 `INFORMATION_SCHEMA.COLUMNS` 表来判断列的类型，查询示例如下：
 
 ```sql
 SELECT COLUMN_NAME, DATA_TYPE
@@ -290,4 +288,4 @@ FROM INFORMATION_SCHEMA.COLUMNS
 WHERE TABLE_NAME = 'mytable'
 ```
 
-Arrays are type `ARRAY`, multi-value strings are type `VARCHAR`.
+数组的类型为 `ARRAY`，多值字符串的类型为 `VARCHAR`。

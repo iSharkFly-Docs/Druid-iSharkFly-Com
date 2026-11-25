@@ -1,6 +1,5 @@
 ---
-title: "Virtual columns"
-untranslated: true
+title: "虚拟列"
 ---
 
 <!--
@@ -22,22 +21,22 @@ untranslated: true
   ~ under the License.
   -->
 
-# Virtual columns
+# 虚拟列
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes the native
- language. For information about functions available in SQL, refer to the
- [SQL documentation](sql-scalar.md).
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文介绍的是原生查询语言。
+ 关于 SQL 中可用的函数，请参阅
+ [SQL 文档](sql-scalar.md)。
 :::
 
-Virtual columns are queryable column "views" created from a set of columns during a query.
+虚拟列是在查询期间基于一组列创建的、可查询的列“视图”。
 
-A virtual column can potentially draw from multiple underlying columns, although a virtual column always presents itself as a single column.
+虚拟列可以从多个底层列中取值，但它始终以单个列的形式呈现。
 
-Virtual columns can be referenced by their output names to be used as [dimensions](./dimensionspecs.md) or as inputs to [filters](./filters.md) and [aggregators](./aggregations.md).
+虚拟列可以通过其输出名称被引用，用作[维度](./dimensionspecs.md)，或者作为[过滤器](./filters.md)和[聚合器](./aggregations.md)的输入。
 
-Each Apache&circledR; Druid query can accept a list of virtual columns as a parameter. The following scan query is provided as an example:
+每个 Apache&circledR; Druid 查询都可以接受一个虚拟列列表作为参数。以下是一个 Scan 查询示例：
 
 ```
 {
@@ -65,14 +64,13 @@ Each Apache&circledR; Druid query can accept a list of virtual columns as a para
 ```
 
 
-## Virtual column types
+## 虚拟列类型 {#virtual-column-types}
 
-### Expression virtual column
+### 表达式虚拟列 {#expression-virtual-column}
 
-Expression virtual columns use Druid's native [expression](math-expr.md) system to allow defining query time
-transforms of inputs from one or more columns.
+表达式虚拟列使用 Druid 原生的[表达式](math-expr.md)系统，允许在查询时对来自一个或多个列的输入定义转换。
 
-The expression virtual column has the following syntax:
+表达式虚拟列的语法如下：
 
 ```json
 {
@@ -83,25 +81,22 @@ The expression virtual column has the following syntax:
 }
 ```
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|type|Must be `"expression"` to indicate that this is an expression virtual column.|yes|
-|name|The name of the virtual column.|yes|
-|expression|An [expression](math-expr.md) that takes a row as input and outputs a value for the virtual column.|yes|
-|outputType|The expression's output will be coerced to this type. Can be LONG, FLOAT, DOUBLE, STRING, ARRAY types, or COMPLEX types.|no, default is FLOAT|
+|type|必须为 `"expression"`，表示这是一个表达式虚拟列。|是|
+|name|虚拟列的名称。|是|
+|expression|一个[表达式](math-expr.md)，以一行作为输入，为虚拟列输出一个值。|是|
+|outputType|表达式的输出会被强制转换为此类型。可以是 LONG、FLOAT、DOUBLE、STRING、ARRAY 类型或 COMPLEX 类型。|否，默认为 FLOAT|
 
-### Nested field virtual column
+### 嵌套字段虚拟列 {#nested-field-virtual-column}
 
-The nested field virtual column is an optimized virtual column that can provide direct access into various paths of
-a `COMPLEX<json>` column, including using their indexes.
+嵌套字段虚拟列是一种经过优化的虚拟列，可以直接访问 `COMPLEX<json>` 列中的各个路径，包括使用这些路径的索引。
 
-This virtual column is used for the SQL operators `JSON_VALUE` (if `processFromRaw` is set to false) or `JSON_QUERY`
-(if `processFromRaw` is true), and accepts 'JSONPath' or 'jq' syntax string representations of paths, or a parsed
-list of "path parts" in order to determine what should be selected from the column.
+该虚拟列用于 SQL 运算符 `JSON_VALUE`（当 `processFromRaw` 设置为 false 时）或 `JSON_QUERY`（当 `processFromRaw` 为 true 时），
+接受以 'JSONPath' 或 'jq' 语法表示的路径字符串，或者已解析的“路径片段”（path part）列表，用于确定要从列中选择什么。
 
-You can define a nested field virtual column with any of the following equivalent syntaxes. The examples all produce
-the same output value, with each example showing a different way to specify how to access the nested value. The first
-is using JSONPath syntax `path`, the second with a jq `path`, and the third uses `pathParts`.
+你可以使用以下任意一种等价语法定义嵌套字段虚拟列。这些示例产生的输出值相同，每个示例展示了一种指定如何访问嵌套值的方式：
+第一个使用 JSONPath 语法的 `path`，第二个使用 jq 语法的 `path`，第三个使用 `pathParts`。
 
 ```json
     {
@@ -147,34 +142,32 @@ is using JSONPath syntax `path`, the second with a jq `path`, and the third uses
     }
 ```
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|type|Must be `"nested-field"` to indicate that this is a nested field virtual column.|yes|
-|columnName|The name of the `COMPLEX<json>` input column.|yes|
-|outputName|The name of the virtual column.|yes|
-|expectedType|The native Druid output type of the column, Druid will coerce output to this type if it does not match the underlying data. This can be `STRING`, `LONG`, `FLOAT`, `DOUBLE`, or `COMPLEX<json>`. Extracting `ARRAY` types is not yet supported.|no, default `STRING`|
-|pathParts|The parsed path parts used to locate the nested values. `path` will be translated into `pathParts` internally. One of `path` or `pathParts` must be set|no, if `path` is defined|
-|processFromRaw|If set to true, the virtual column will process the "raw" JSON data to extract values rather than using an optimized "literal" value selector. This option allows extracting non-literal values (such as nested JSON objects or arrays) as a `COMPLEX<json>` at the cost of much slower performance.|no, default false|
-|path|'JSONPath' (or 'jq') syntax path. One of `path` or `pathParts` must be set. |no, if `pathParts` is defined|
-|useJqSyntax|If true, parse `path` using 'jq' syntax instead of 'JSONPath'.|no, default is false|
+|type|必须为 `"nested-field"`，表示这是一个嵌套字段虚拟列。|是|
+|columnName|`COMPLEX<json>` 输入列的名称。|是|
+|outputName|虚拟列的名称。|是|
+|expectedType|该列的 Druid 原生输出类型。如果与底层数据不匹配，Druid 会将输出强制转换为此类型。可以是 `STRING`、`LONG`、`FLOAT`、`DOUBLE` 或 `COMPLEX<json>`。目前尚不支持提取 `ARRAY` 类型。|否，默认为 `STRING`|
+|pathParts|用于定位嵌套值的已解析路径片段。`path` 会在内部被转换为 `pathParts`。必须设置 `path` 或 `pathParts` 之一|如果定义了 `path`，则为否|
+|processFromRaw|如果设置为 true，虚拟列会处理“原始”JSON 数据来提取值，而不是使用经过优化的“字面量”值选择器。该选项允许以 `COMPLEX<json>` 的形式提取非字面量值（例如嵌套的 JSON 对象或数组），但代价是性能会慢很多。|否，默认为 false|
+|path|'JSONPath'（或 'jq'）语法的路径。必须设置 `path` 或 `pathParts` 之一。 |如果定义了 `pathParts`，则为否|
+|useJqSyntax|如果为 true，则使用 'jq' 语法而不是 'JSONPath' 语法解析 `path`。|否，默认为 false|
 
-#### Nested path part
+#### 嵌套路径片段 {#nested-path-part}
 
-Specify `pathParts` as an array of objects that describe each component of the path to traverse. Each object can take the following properties:
+将 `pathParts` 指定为一个对象数组，每个对象描述要遍历的路径中的一个组成部分。每个对象可以使用以下属性：
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|type|Must be 'field' or 'arrayElement'. Use `field` when accessing a specific field in a nested structure. Use `arrayElement` when accessing a specific integer position of an array (zero based).|yes|
-|field|The name of the 'field' in a 'field' `type` path part|yes, if `type` is 'field'|
-|index|The array element index if `type` is `arrayElement`|yes, if `type` is 'arrayElement'|
+|type|必须为 'field' 或 'arrayElement'。访问嵌套结构中的特定字段时使用 `field`；访问数组中特定的整数位置（从 0 开始）时使用 `arrayElement`。|是|
+|field|`type` 为 'field' 的路径片段中的字段名称|如果 `type` 为 'field'，则为是|
+|index|`type` 为 `arrayElement` 时的数组元素索引|如果 `type` 为 'arrayElement'，则为是|
 
-See [Nested columns](./nested-columns.md) for more information on ingesting and storing nested data.
+关于摄取和存储嵌套数据的更多信息，参见[嵌套列](./nested-columns.md)。
 
-### List filtered virtual column
+### 列表过滤虚拟列 {#list-filtered-virtual-column}
 
-This virtual column provides an alternative way to use
-['list filtered' dimension spec](./dimensionspecs.md#filtered-dimensionspecs) as a virtual column. It has optimized
-access to the underlying column value indexes that can provide a small performance improvement in some cases.
+该虚拟列提供了另一种方式，将[“列表过滤”维度规范](./dimensionspecs.md#filtered-dimensionspecs)作为虚拟列使用。它对底层列值索引的访问经过优化，在某些情况下可以带来小幅的性能提升。
 
 ```json
     {
@@ -186,10 +179,10 @@ access to the underlying column value indexes that can provide a small performan
     }
 ```
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|type|Must be `"mv-filtered"` to indicate that this is a list filtered virtual column.|yes|
-|name|The output name of the virtual column|yes|
-|delegate|The name of the multi-value STRING input column to filter|yes|
-|values|Set of STRING values to allow or deny|yes|
-|isAllowList|If true, the output of the virtual column will be limited to the set specified by `values`, else it will provide all values _except_ those specified.|No, default true|
+|type|必须为 `"mv-filtered"`，表示这是一个列表过滤虚拟列。|是|
+|name|虚拟列的输出名称|是|
+|delegate|要过滤的多值 STRING 输入列的名称|是|
+|values|要允许或拒绝的 STRING 值集合|是|
+|isAllowList|如果为 true，虚拟列的输出将限制在 `values` 指定的集合内；否则输出*除*指定值之外的所有值。|否，默认为 true|

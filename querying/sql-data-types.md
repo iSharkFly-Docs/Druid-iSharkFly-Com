@@ -1,7 +1,6 @@
 ---
-title: "SQL data types"
-sidebar_label: "SQL data types"
-untranslated: true
+title: "SQL 数据类型"
+sidebar_label: "SQL 数据类型"
 ---
 
 <!--
@@ -23,142 +22,140 @@ untranslated: true
   ~ under the License.
   -->
 
-# SQL data types
+# SQL 数据类型
 
 :::info
- Apache&circledR; Druid supports two query languages: Druid SQL and [native queries](querying.md).
- This document describes the SQL language.
+ Apache&circledR; Druid 支持两种查询语言：Druid SQL 和[原生查询](querying.md)。
+ 本文介绍的是 SQL 语言。
 :::
 
-Druid associates each column with a specific data type. This topic describes supported data types in [Druid SQL](./sql.md).
+Druid 会为每一列关联一个特定的数据类型。本文介绍 [Druid SQL](./sql.md) 支持的数据类型。
 
-## Standard types
+## 标准类型 {#standard-types}
 
-Druid natively supports the following basic column types:
+Druid 原生支持以下基本列类型：
 
-* LONG: 64-bit signed int
-* FLOAT: 32-bit float
-* DOUBLE: 64-bit float
-* STRING: UTF-8 encoded strings and string arrays
-* COMPLEX: non-standard data types, such as nested JSON, hyperUnique and approxHistogram, and DataSketches
-* ARRAY: arrays composed of any of these types
+* LONG：64 位有符号整数
+* FLOAT：32 位浮点数
+* DOUBLE：64 位浮点数
+* STRING：UTF-8 编码的字符串和字符串数组
+* COMPLEX：非标准数据类型，例如嵌套 JSON、hyperUnique、approxHistogram 以及 DataSketches
+* ARRAY：由上述任意类型组成的数组
 
-Druid treats timestamps (including the `__time` column) as LONG, with the value being the number of
-milliseconds since 1970-01-01 00:00:00 UTC, not counting leap seconds. Therefore, timestamps in Druid do not carry any
-timezone information. They only carry information about the exact moment in time they represent. See
-[Time functions](sql-scalar.md#date-and-time-functions) for more information about timestamp handling.
+Druid 将时间戳（包括 `__time` 列）视为 LONG，其值为自 1970-01-01 00:00:00 UTC 起经过的毫秒数，不计闰秒。
+因此，Druid 中的时间戳不携带任何时区信息，只表示它所代表的确切时刻。有关时间戳处理的更多信息，请参阅
+[时间函数](sql-scalar.md#date-and-time-functions)。
 
-The following table describes how Druid maps SQL types onto native types when running queries:
+下表说明了 Druid 在运行查询时如何将 SQL 类型映射为原生类型：
 
-|SQL type|Druid runtime type|Default value<sup>*</sup>|Notes|
+|SQL 类型|Druid 运行时类型|默认值<sup>*</sup>|说明|
 |--------|------------------|-------------|-----|
 |CHAR|STRING|`''`||
-|VARCHAR|STRING|`''`|Druid STRING columns are reported as VARCHAR. Can include [multi-value strings](#multi-value-strings) as well.|
-|DECIMAL|DOUBLE|`0.0`|DECIMAL uses floating point, not fixed point math|
-|FLOAT|FLOAT|`0.0`|Druid FLOAT columns are reported as FLOAT|
+|VARCHAR|STRING|`''`|Druid 的 STRING 列报告为 VARCHAR，也可以包含[多值字符串](#multi-value-strings)。|
+|DECIMAL|DOUBLE|`0.0`|DECIMAL 使用浮点运算，而不是定点运算|
+|FLOAT|FLOAT|`0.0`|Druid 的 FLOAT 列报告为 FLOAT|
 |REAL|DOUBLE|`0.0`||
-|DOUBLE|DOUBLE|`0.0`|Druid DOUBLE columns are reported as DOUBLE|
+|DOUBLE|DOUBLE|`0.0`|Druid 的 DOUBLE 列报告为 DOUBLE|
 |BOOLEAN|LONG|`false`||
 |TINYINT|LONG|`0`||
 |SMALLINT|LONG|`0`||
 |INTEGER|LONG|`0`||
-|BIGINT|LONG|`0`|Druid LONG columns (except `__time`) are reported as BIGINT. `LONG` is supported only as a `CAST` alias for `BIGINT`, for example `CAST(x AS LONG)`, matching the name Druid's native engine uses for this type.|
-|TIMESTAMP|LONG|`0`, meaning 1970-01-01 00:00:00 UTC|Druid's `__time` column is reported as TIMESTAMP. Casts between string and timestamp types assume standard SQL formatting, such as `2000-01-02 03:04:05`, not ISO 8601 formatting. For handling other formats, use one of the [time functions](sql-scalar.md#date-and-time-functions).|
-|DATE|LONG|`0`, meaning 1970-01-01|Casting TIMESTAMP to DATE rounds down the timestamp to the nearest day. Casts between string and date types assume standard SQL formatting&mdash;for example, `2000-01-02`. For handling other formats, use one of the [time functions](sql-scalar.md#date-and-time-functions).|
-|ARRAY|ARRAY|`NULL`|Druid native array types work as SQL arrays, and multi-value strings can be converted to arrays. See [Arrays](#arrays) for more information.|
-|OTHER|COMPLEX|none|May represent various Druid column types such as hyperUnique, approxHistogram, etc.|
+|BIGINT|LONG|`0`|Druid 的 LONG 列（`__time` 除外）报告为 BIGINT。`LONG` 仅作为 `BIGINT` 的 `CAST` 别名受支持，例如 `CAST(x AS LONG)`，与 Druid 原生引擎对该类型使用的名称一致。|
+|TIMESTAMP|LONG|`0`，表示 1970-01-01 00:00:00 UTC|Druid 的 `__time` 列报告为 TIMESTAMP。字符串与时间戳类型之间的转换采用标准 SQL 格式（例如 `2000-01-02 03:04:05`），而不是 ISO 8601 格式。如需处理其他格式，请使用某个[时间函数](sql-scalar.md#date-and-time-functions)。|
+|DATE|LONG|`0`，表示 1970-01-01|将 TIMESTAMP 转换为 DATE 时，时间戳会向下取整到最近的一天。字符串与日期类型之间的转换采用标准 SQL 格式&mdash;例如 `2000-01-02`。如需处理其他格式，请使用某个[时间函数](sql-scalar.md#date-and-time-functions)。|
+|ARRAY|ARRAY|`NULL`|Druid 原生数组类型可作为 SQL 数组使用，多值字符串也可以转换为数组。更多信息请参阅[数组](#arrays)。|
+|OTHER|COMPLEX|无|可表示多种 Druid 列类型，例如 hyperUnique、approxHistogram 等。|
 
 <sup>*</sup> 
-The default value is <code>NULL</code> for all types. 
+所有类型的默认值均为 <code>NULL</code>。 
 <br /><br />
-For casts between two SQL types, the behavior depends on the runtime type:
+对于两种 SQL 类型之间的转换，其行为取决于运行时类型：
 
-* Casts between two SQL types with the same Druid runtime type have no effect other than the exceptions noted in the table.
+* 如果两种 SQL 类型的 Druid 运行时类型相同，除表中注明的例外情况外，转换不会产生任何效果。
 
-* Casts between two SQL types that have different Druid runtime types generate a runtime cast in Druid.
+* 如果两种 SQL 类型的 Druid 运行时类型不同，Druid 会执行运行时转换。
 
-If a value cannot be cast to the target type, as in `CAST('foo' AS BIGINT)`, Druid a substitutes [NULL](#null-values).
+如果某个值无法转换为目标类型（例如 `CAST('foo' AS BIGINT)`），Druid 会以 [NULL](#null-values) 代替。
 
-## Arrays
+## 数组 {#arrays}
 
-Druid supports [`ARRAY` types](arrays.md), which behave as standard SQL arrays, where results are grouped by matching entire arrays. The [`UNNEST` operator](./sql.md#unnest) can be used to perform operations on individual array elements, translating each element into a separate row. 
+Druid 支持 [`ARRAY` 类型](arrays.md)，其行为与标准 SQL 数组一致，结果按完整数组的匹配进行分组。可以使用 [`UNNEST` 运算符](./sql.md#unnest)对单个数组元素执行操作，它会将每个元素转换为单独的一行。 
 
-`ARRAY` typed columns can be stored in segments with JSON-based ingestion using the 'auto' typed dimension schema shared with [schema auto-discovery](../ingestion/schema-design.md#schema-auto-discovery-for-dimensions) to detect and ingest arrays as ARRAY typed columns. For [SQL based ingestion](../multi-stage-query/index.md), the query context parameter `arrayIngestMode` must be specified as `"array"` to ingest ARRAY types. In Druid 28, the default mode for this parameter is `"mvd"` for backwards compatibility, which instead can only handle `ARRAY<STRING>` which it stores in [multi-value string columns](#multi-value-strings). 
+在基于 JSON 的摄取中，可以使用与 [schema 自动发现](../ingestion/schema-design.md#schema-auto-discovery-for-dimensions)共用的 'auto' 类型维度 schema，将数组检测并摄取为 ARRAY 类型的列，从而把 `ARRAY` 类型的列存储到段中。对于[基于 SQL 的摄取](../multi-stage-query/index.md)，必须将查询上下文参数 `arrayIngestMode` 设置为 `"array"` 才能摄取 ARRAY 类型。在 Druid 28 中，为了向后兼容，该参数的默认模式为 `"mvd"`，此模式只能处理 `ARRAY<STRING>`，并将其存储在[多值字符串列](#multi-value-strings)中。 
 
-You can convert multi-value dimensions to standard SQL arrays explicitly with `MV_TO_ARRAY` or implicitly using [array functions](./sql-array-functions.md). You can also use the array functions to construct arrays from multiple columns.
+可以使用 `MV_TO_ARRAY` 显式地将多值维度转换为标准 SQL 数组，也可以通过[数组函数](./sql-array-functions.md)进行隐式转换。数组函数还可以用于由多个列构造数组。
 
-Druid serializes `ARRAY` results as a JSON string of the array by default, which can be controlled by the context parameter
-[`sqlStringifyArrays`](sql-query-context.md). When set to `false` and using JSON [result formats](../api-reference/sql-api.md#responses), the arrays will instead be returned as regular JSON arrays instead of in stringified form.
+默认情况下，Druid 将 `ARRAY` 结果序列化为数组的 JSON 字符串，可以通过上下文参数
+[`sqlStringifyArrays`](sql-query-context.md) 控制这一行为。当该参数设置为 `false` 并使用 JSON [结果格式](../api-reference/sql-api.md#responses)时，数组将以普通 JSON 数组的形式返回，而不是字符串形式。
 
-## Multi-value strings
+## 多值字符串 {#multi-value-strings}
 
-Druid's native type system allows strings to have multiple values. These [multi-value string dimensions](multi-value-dimensions.md) are reported in SQL as type VARCHAR and can be
-syntactically used like any other VARCHAR. Regular string functions that refer to multi-value string dimensions are applied to all values for each row individually.
+Druid 的原生类型系统允许字符串拥有多个值。这些[多值字符串维度](multi-value-dimensions.md)在 SQL 中报告为 VARCHAR 类型，
+在语法上可以像其他任何 VARCHAR 一样使用。引用多值字符串维度的常规字符串函数会分别作用于每一行的所有值。
 
-You can treat multi-value string dimensions as arrays using special
-[multi-value string functions](sql-multivalue-string-functions.md), which perform powerful array-aware operations, but retain their VARCHAR type and behavior.
+可以使用专门的[多值字符串函数](sql-multivalue-string-functions.md)将多值字符串维度当作数组处理，
+这些函数能够执行强大的数组感知操作，同时保留其 VARCHAR 类型和行为。
 
-Grouping by multi-value dimensions observes the native Druid multi-value aggregation behavior, which is similar to an implicit SQL UNNEST. See [Grouping](multi-value-dimensions.md#grouping) for more information.
-
-:::info
-Because the SQL planner treats multi-value dimensions as VARCHAR, there are some inconsistencies between how they are handled in Druid SQL and in native queries. For instance, expressions involving multi-value dimensions may be incorrectly optimized by the Druid SQL planner. For example, `multi_val_dim = 'a' AND multi_val_dim = 'b'` is optimized to
-`false`, even though it is possible for a single row to have both `'a'` and `'b'` as values for `multi_val_dim`.
-
-The SQL behavior of multi-value dimensions may change in a future release to more closely align with their behavior in native queries, but the [multi-value string functions](./sql-multivalue-string-functions.md) should be able to provide nearly all possible native functionality.
-:::
-
-## Multi-value strings behavior
-
-The behavior of Druid [multi-value string dimensions](multi-value-dimensions.md) varies depending on the context of
-their usage.
-
-When used with standard VARCHAR functions which expect a single input value per row, such as CONCAT, Druid will map
-the function across all values in the row. If the row is null or empty, the function receives `NULL` as its input.
-
-When used with the explicit [multi-value string functions](./sql-multivalue-string-functions.md), Druid processes the
-row values as if they were ARRAY typed. Any operations which produce null and empty rows are distinguished as
-separate values (unlike implicit mapping behavior). These multi-value string functions, typically denoted with an `MV_`
-prefix, retain their VARCHAR type after the computation is complete. Note that Druid multi-value columns do _not_
-distinguish between empty and null rows. An empty row will never appear natively as input to a multi-valued function,
-but any multi-value function which manipulates the array form of the value may produce an empty array, which is handled
-separately while processing.
+按多值维度分组时遵循 Druid 原生的多值聚合行为，类似于隐式的 SQL UNNEST。更多信息请参阅[分组](multi-value-dimensions.md#grouping)。
 
 :::info
- Do not mix the usage of multi-value functions and normal scalar functions within the same expression, as the planner will be unable
- to determine how to properly process the value given its ambiguous usage. A multi-value string must be treated consistently within
- an expression.
+由于 SQL 规划器将多值维度视为 VARCHAR，因此 Druid SQL 与原生查询在处理多值维度时存在一些不一致。例如，涉及多值维度的表达式可能会被 Druid SQL 规划器错误地优化：`multi_val_dim = 'a' AND multi_val_dim = 'b'` 会被优化为
+`false`，尽管单行的 `multi_val_dim` 完全可能同时包含 `'a'` 和 `'b'` 两个值。
+
+在未来的版本中，多值维度的 SQL 行为可能会调整，以便与其在原生查询中的行为更加一致，不过[多值字符串函数](./sql-multivalue-string-functions.md)应当能够提供几乎所有的原生功能。
 :::
 
-When converted to ARRAY or used with [array functions](./sql-array-functions.md), multi-value strings behave as standard SQL arrays and can no longer
-be manipulated with non-array functions.
+## 多值字符串的行为 {#multi-value-strings-behavior}
 
-By default Druid serializes multi-value VARCHAR results as a JSON string of the array, if grouping was not applied on the value.
-If the value was grouped, due to the implicit UNNEST behavior, all results will always be standard single value
-VARCHAR. ARRAY typed results serialization is controlled with the context parameter [`sqlStringifyArrays`](sql-query-context.md). When set
-to `false` and using JSON [result formats](../api-reference/sql-api.md#responses), the arrays will instead be returned
-as regular JSON arrays instead of in stringified form.
+Druid [多值字符串维度](multi-value-dimensions.md)的行为因
+使用场景而异。
+
+当与标准 VARCHAR 函数（例如 CONCAT）一起使用时，由于这类函数期望每行只有一个输入值，Druid 会将
+函数映射到该行的所有值上。如果该行为 null 或为空，函数接收到的输入为 `NULL`。
+
+当与显式的[多值字符串函数](./sql-multivalue-string-functions.md)一起使用时，Druid 会将
+行值当作 ARRAY 类型来处理。任何产生 null 行和空行的操作都会将二者区分为
+不同的值（这一点与隐式映射行为不同）。这些多值字符串函数通常以 `MV_`
+为前缀，计算完成后仍保留其 VARCHAR 类型。请注意，Druid 多值列*不*
+区分空行和 null 行。空行永远不会以原生方式作为多值函数的输入出现，
+但任何操作值的数组形式的多值函数都可能产生空数组，这种情况在处理过程中会
+单独处理。
+
+:::info
+ 不要在同一个表达式中混用多值函数和普通标量函数，否则由于用法存在歧义，规划器将无法
+ 确定如何正确处理该值。在一个表达式中，必须以一致的方式处理多值字符串。
+:::
+
+当多值字符串被转换为 ARRAY 或与[数组函数](./sql-array-functions.md)一起使用时，其行为与标准 SQL 数组一致，并且不能再
+使用非数组函数进行操作。
+
+默认情况下，如果未对值进行分组，Druid 会将多值 VARCHAR 结果序列化为数组的 JSON 字符串。
+如果对值进行了分组，由于隐式的 UNNEST 行为，所有结果始终都是标准的单值
+VARCHAR。ARRAY 类型结果的序列化由上下文参数 [`sqlStringifyArrays`](sql-query-context.md) 控制。当该参数设置
+为 `false` 并使用 JSON [结果格式](../api-reference/sql-api.md#responses)时，数组将以
+普通 JSON 数组的形式返回，而不是字符串形式。
 
 
-## NULL values
+## NULL 值 {#null-values}
 
-By default, Druid treats NULL values similarly to the ANSI SQL standard.
+默认情况下，Druid 对 NULL 值的处理方式与 ANSI SQL 标准类似。
 
-For examples of null handling, see the [null handling tutorial](../tutorials/tutorial-sql-null.md).
+有关 null 处理的示例，请参阅 [null 处理教程](../tutorials/tutorial-sql-null.md)。
 
-## Boolean logic
+## 布尔逻辑 {#boolean-logic}
 
-Druid uses [SQL three-valued logic](https://en.wikipedia.org/wiki/Three-valued_logic#SQL) for filter processing and boolean expression evaluation.
+Druid 在过滤器处理和布尔表达式求值中使用 [SQL 三值逻辑](https://en.wikipedia.org/wiki/Three-valued_logic#SQL)。
 
-## Nested columns
+## 嵌套列 {#nested-columns}
 
-Druid supports storing nested data structures in segments using the native `COMPLEX<json>` type. See [Nested columns](./nested-columns.md) for more information.
+Druid 支持使用原生 `COMPLEX<json>` 类型在段中存储嵌套数据结构。更多信息请参阅[嵌套列](./nested-columns.md)。
 
-You can interact with nested data using [JSON functions](./sql-json-functions.md), which can extract nested values, parse from string, serialize to string, and create new `COMPLEX<json>` structures.
+可以使用 [JSON 函数](./sql-json-functions.md)处理嵌套数据，这些函数可以提取嵌套值、从字符串解析、序列化为字符串，以及创建新的 `COMPLEX<json>` 结构。
 
-COMPLEX types have limited functionality outside the specialized functions that use them, so their behavior is undefined when:
+除了使用 COMPLEX 类型的专用函数之外，COMPLEX 类型的功能十分有限，因此在以下情况下其行为是未定义的：
 
-* Grouping on complex values.
-* Filtering directly on complex values.
-* Used as inputs to aggregators without specialized handling for a specific complex type.
+* 对复杂值进行分组。
+* 直接对复杂值进行过滤。
+* 作为聚合器的输入，而该聚合器未针对特定复杂类型做专门处理。
 
-In many cases, functions are provided to translate COMPLEX value types to STRING, which serves as a workaround solution until COMPLEX type functionality can be improved.
+在许多情况下，Druid 提供了将 COMPLEX 值类型转换为 STRING 的函数，在 COMPLEX 类型的功能得到改进之前，可以以此作为变通方案。

@@ -1,8 +1,6 @@
 ---
-title: "Datasources"
-untranslated: true
+title: "数据源"
 ---
-
 
 
 
@@ -26,21 +24,17 @@ untranslated: true
   ~ under the License.
   -->
 
-# Datasources
+# 数据源
 
-Datasources in Apache&circledR; Druid are things that you can query. The most common kind of datasource is a table datasource,
-and in many contexts the word "datasource" implicitly refers to table datasources. This is especially true
-[during data ingestion](../ingestion/index.md), where ingestion is always creating or writing into a table
-datasource. But at query time, there are many other types of datasources available.
+Apache&circledR; Druid 中的数据源就是可以被查询的对象。最常见的数据源类型是表数据源（table datasource），在很多语境下，“数据源”一词默认指的就是表数据源。[数据摄取期间](../ingestion/index.md)尤其如此，因为摄取总是在创建或写入表数据源。但在查询时，还有许多其他类型的数据源可用。
 
-The word "datasource" is generally spelled `dataSource` (with a capital S) when it appears in API requests and
-responses.
+“datasource”一词出现在 API 请求和响应中时，通常拼写为 `dataSource`（S 为大写）。
 
-## Datasource type
+## 数据源类型 {#datasource-type}
 
-### `table`
+### `table` {#table}
 
-<Tabs :tabs='[{"label":"SQL","value":"1"},{"label":"Native","value":"2"}]'>
+<Tabs :tabs='[{"label":"SQL","value":"1"},{"label":"原生","value":"2"}]'>
 <TabItem value="1">
 
 ```sql
@@ -60,15 +54,11 @@ SELECT column1, column2 FROM "druid"."dataSourceName"
 </TabItem>
 </Tabs>
 
-The table datasource is the most common type. This is the kind of datasource you get when you perform
-[data ingestion](../ingestion/index.md). They are split up into segments, distributed around the cluster,
-and queried in parallel.
+表数据源是最常见的类型。执行[数据摄取](../ingestion/index.md)后得到的就是这类数据源。它们被拆分为多个段，分布在集群各处，并被并行查询。
 
-In [Druid SQL](sql.md#from), table datasources reside in the `druid` schema. This is the default schema, so table
-datasources can be referenced as either `druid.dataSourceName` or simply `dataSourceName`.
+在 [Druid SQL](sql.md#from) 中，表数据源位于 `druid` schema 下。这是默认 schema，因此表数据源既可以用 `druid.dataSourceName` 引用，也可以直接用 `dataSourceName` 引用。
 
-In native queries, table datasources can be referenced using their names as strings (as in the example above), or by
-using JSON objects of the form:
+在原生查询中，可以使用表数据源的名称字符串来引用它（如上例所示），也可以使用以下形式的 JSON 对象：
 
 ```json
 "dataSource": {
@@ -77,12 +67,12 @@ using JSON objects of the form:
 }
 ```
 
-To see a list of all table datasources, use the SQL query
-`SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'druid'`.
+要查看所有表数据源的列表，可以使用 SQL 查询
+`SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'druid'`。
 
-### `lookup`
+### `lookup` {#lookup}
 
-<Tabs :tabs='[{"label":"SQL","value":"3"},{"label":"Native","value":"4"}]'>
+<Tabs :tabs='[{"label":"SQL","value":"3"},{"label":"原生","value":"4"}]'>
 <TabItem value="3">
 
 ```sql
@@ -105,30 +95,23 @@ SELECT k, v FROM lookup.countries
 </TabItem>
 </Tabs>
 
-Lookup datasources correspond to Druid's key-value [lookup](lookups.md) objects. In [Druid SQL](sql.md#from),
-they reside in the `lookup` schema. They are preloaded in memory on all servers, so they can be accessed rapidly.
-They can be joined onto regular tables using the [join operator](#join).
+lookup 数据源对应 Druid 的键值型 [lookup](lookups.md) 对象。在 [Druid SQL](sql.md#from) 中，它们位于 `lookup` schema 下。lookup 数据源预先加载到所有服务器的内存中，因此访问速度很快。可以使用 [join 运算符](#join)将它们与普通表连接。
 
-Lookup datasources are key-value oriented and always have exactly two columns: `k` (the key) and `v` (the value), and
-both are always strings.
+lookup 数据源面向键值，始终恰好有两列：`k`（键）和 `v`（值），并且两列都始终是字符串。
 
-To see a list of all lookup datasources, use the SQL query
-`SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'lookup'`.
+要查看所有 lookup 数据源的列表，可以使用 SQL 查询
+`SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'lookup'`。
 
 :::info
- Performance tip: Lookups can be joined with a base table either using an explicit [join](#join), or by using the
- SQL [`LOOKUP` function](sql-scalar.md#string-functions).
- However, the join operator must evaluate the condition on each row, whereas the
- `LOOKUP` function can defer evaluation until after an aggregation phase. This means that the `LOOKUP` function is
- usually faster than joining to a lookup datasource.
+ 性能提示：lookup 既可以通过显式的 [join](#join) 与基础表连接，也可以通过 SQL 的 [`LOOKUP` 函数](sql-scalar.md#string-functions)与基础表连接。
+ 不过，join 运算符必须对每一行计算连接条件，而 `LOOKUP` 函数可以将计算推迟到聚合阶段之后。这意味着 `LOOKUP` 函数通常比与 lookup 数据源进行 join 更快。
 :::
 
-Refer to the [Query execution](query-execution.md#table) page for more details on how queries are executed when you
-use table datasources.
+关于使用表数据源时查询如何执行的更多详情，请参阅[查询执行](query-execution.md#table)页面。
 
-### `union`
+### `union` {#union}
 
-<Tabs :tabs='[{"label":"SQL","value":"5"},{"label":"Native","value":"6"}]'>
+<Tabs :tabs='[{"label":"SQL","value":"5"},{"label":"原生","value":"6"}]'>
 <TabItem value="5">
 
 ```sql
@@ -158,25 +141,17 @@ FROM (
 </TabItem>
 </Tabs>
 
-Unions allow you to treat two or more tables as a single datasource. In SQL, this is done with the UNION ALL operator
-applied directly to tables, called a ["table-level union"](sql.md#table-level). In native queries, this is done with a
-"union" datasource.
+union 可以让你把两个或多个表当作单个数据源处理。在 SQL 中，这通过直接对表应用 UNION ALL 运算符来实现，称为[“表级 union”](sql.md#table-level)。在原生查询中，则通过“union”数据源来实现。
 
-With SQL [table-level unions](sql.md#table-level) the same number of columns must be selected from each table, matched up
-by position, and those columns must either have the same types, or types that can be implicitly cast to each other (such
-as different numeric types). For this reason, it is more robust to write your queries to select specific columns.
+使用 SQL [表级 union](sql.md#table-level) 时，必须从每个表中选择相同数量的列，这些列按位置一一对应，并且类型必须相同，或者可以相互隐式转换（例如不同的数值类型）。因此，在查询中选择具体的列会更加稳妥。
 
-With the native union datasource, the tables being unioned do not need to have identical schemas. If they do not fully
-match up, then columns that exist in one table but not another will be treated as if they contained all null values in
-the tables where they do not exist.
+使用原生 union 数据源时，被合并的表不需要具有完全相同的 schema。如果它们不完全匹配，那么只存在于某个表中的列，在不包含该列的表中会被视为全部为 null 值。
 
-With SQL table-level unions, each table can be filtered, and can have expressions and column aliases applied, but features
-like JOIN, GROUP BY, ORDER BY, and so on cannot be used within the union.
+使用 SQL 表级 union 时，每个表都可以被过滤，也可以应用表达式和列别名，但在 union 内部不能使用 JOIN、GROUP BY、ORDER BY 等功能。
 
-Refer to the [Query execution](query-execution.md#union) page for more details on how queries are executed when you
-use union datasources.
+关于使用 union 数据源时查询如何执行的更多详情，请参阅[查询执行](query-execution.md#union)页面。
 
-#### Dynamic table append
+#### 动态表追加 {#dynamic-table-append}
 
 <Tabs :tabs='[{"label":"SQL","value":"sql"}]'>
 <TabItem value="sql">
@@ -188,13 +163,13 @@ FROM TABLE(APPEND('table1','table2','table3'))
 </TabItem>
 </Tabs>
 
-Perform dynamic table appends in SQL using `TABLE(APPEND(...))`. This simplifies SQL syntax to match columns by name from multiple tables. The native query syntax remains the same as for native union datasources.
-Suppose you have three tables:
-* `table1` has `column1`
-* `table2` has `column2`
-* `table3` has `column1`, `column2`, `column3`
+在 SQL 中可以使用 `TABLE(APPEND(...))` 进行动态表追加。这种写法简化了 SQL 语法，可以按列名匹配多个表中的列。原生查询的语法与原生 union 数据源相同。
+假设你有三个表：
+* `table1` 包含 `column1`
+* `table2` 包含 `column2`
+* `table3` 包含 `column1`、`column2`、`column3`
 
-You can create a union view of all the tables by using [table-level union](sql.md#table-level):
+你可以使用[表级 union](sql.md#table-level) 为所有表创建一个合并视图：
 ```sql
 SELECT * from (
   SELECT column1,NULL AS column2,NULL AS column3 FROM table1
@@ -205,18 +180,18 @@ SELECT * from (
 ) t
 ```
 
-However depending on the size of the table's schema it might be quite complicated to do that; `TABLE(APPEND('table1','table2','table3'))` represents the same in a more compact form.
+但是，根据表 schema 的规模，这样写可能会相当复杂；而 `TABLE(APPEND('table1','table2','table3'))` 能以更紧凑的形式表达同样的含义。
 
 :::info
-Only tables defined in the catalog are supported in `TABLE(APPEND())` - due to that; common table expressions result in `table not found` errors for queries like:
+`TABLE(APPEND())` 只支持在 catalog 中定义的表；因此，对于如下查询，公共表表达式（CTE）会导致 `table not found` 错误：
 ```sql
 WITH cte_table AS (SELECT * from TABLE1) SELECT * FROM TABLE(APPEND('cte_table'))
 ```
 :::
 
-### `inline`
+### `inline` {#inline}
 
-<Tabs :tabs='[{"label":"SQL","value":"sql"},{"label":"Native","value":"native"}]'>
+<Tabs :tabs='[{"label":"SQL","value":"sql"},{"label":"原生","value":"native"}]'>
 <TabItem value="sql">
 
 ```sql
@@ -245,23 +220,17 @@ SELECT * from (VALUES ('United States', 'San Francisco'),
 </TabItem>
 </Tabs>
 
-Inline datasources allow you to query a small amount of data that is embedded in the query itself. They are useful when
-you want to write a query on a small amount of data without loading it first. They are also useful as inputs into a
-[join](#join). Druid also uses them internally to handle subqueries that need to be inlined on the Broker. See the
-[`query` datasource](#query) documentation for more details.
+inline 数据源让你可以查询嵌入在查询本身中的少量数据。当你想对少量数据编写查询而又不想先加载这些数据时，它非常有用。它也适合用作 [join](#join) 的输入。Druid 内部也使用 inline 数据源来处理需要在 Broker 上内联的子查询。更多详情请参阅 [`query` 数据源](#query)文档。
 
-There are two fields in an inline datasource: an array of `columnNames` and an array of `rows`. Each row is an array
-that must be exactly as long as the list of `columnNames`. The first element in each row corresponds to the first
-column in `columnNames`, and so on.
+inline 数据源包含两个字段：`columnNames` 数组和 `rows` 数组。每一行都是一个数组，其长度必须与 `columnNames` 列表完全相同。每一行的第一个元素对应 `columnNames` 中的第一列，依此类推。
 
-Inline datasources are not available in Druid SQL.
+Druid SQL 不支持 inline 数据源。
 
-Refer to the [Query execution](query-execution.md#inline) page for more details on how queries are executed when you
-use inline datasources.
+关于使用 inline 数据源时查询如何执行的更多详情，请参阅[查询执行](query-execution.md#inline)页面。
 
-### `query`
+### `query` {#query}
 
-<Tabs :tabs='[{"label":"SQL","value":"8"},{"label":"Native","value":"9"}]'>
+<Tabs :tabs='[{"label":"SQL","value":"8"},{"label":"原生","value":"9"}]'>
 <TabItem value="8">
 
 ```sql
@@ -304,23 +273,19 @@ FROM
 </TabItem>
 </Tabs>
 
-Query datasources allow you to issue subqueries. In native queries, they can appear anywhere that accepts a
-`dataSource` (except underneath a `union`). In SQL, they can appear in the following places, always surrounded by parentheses:
+query 数据源让你可以发起子查询。在原生查询中，它可以出现在任何接受 `dataSource` 的位置（`union` 下除外）。在 SQL 中，它可以出现在以下位置，并且始终用括号括起来：
 
-- The FROM clause: `FROM (<subquery>)`.
-- As inputs to a JOIN: `<table-or-subquery-1> t1 INNER JOIN <table-or-subquery-2> t2 ON t1.<col1> = t2.<col2>`.
-- In the WHERE clause: `WHERE <column> { IN | NOT IN } (<subquery>)`. These are translated to joins by the SQL planner.
+- FROM 子句：`FROM (<subquery>)`。
+- 作为 JOIN 的输入：`<table-or-subquery-1> t1 INNER JOIN <table-or-subquery-2> t2 ON t1.<col1> = t2.<col2>`。
+- 在 WHERE 子句中：`WHERE <column> { IN | NOT IN } (<subquery>)`。SQL 规划器会将其转换为 join。
 
 :::info
- Performance tip: In most cases, subquery results are fully buffered in memory on the Broker and then further
- processing occurs on the Broker itself. This means that subqueries with large result sets can cause performance
- bottlenecks or run into memory usage limits on the Broker. See the [Query execution](query-execution.md#query)
- page for more details on how subqueries are executed and what limits will apply.
+ 性能提示：在大多数情况下，子查询结果会完整地缓存在 Broker 的内存中，然后在 Broker 上做进一步处理。这意味着结果集很大的子查询可能导致性能瓶颈，或触及 Broker 的内存使用限制。关于子查询如何执行以及适用哪些限制的更多详情，请参阅[查询执行](query-execution.md#query)页面。
 :::
 
-### `join`
+### `join` {#join}
 
-<Tabs :tabs='[{"label":"SQL","value":"10"},{"label":"Native","value":"11"}]'>
+<Tabs :tabs='[{"label":"SQL","value":"10"},{"label":"原生","value":"11"}]'>
 <TabItem value="10">
 
 ```sql
@@ -364,95 +329,70 @@ GROUP BY
 </TabItem>
 </Tabs>
 
-Join datasources allow you to do a SQL-style join of two datasources. Stacking joins on top of each other allows
-you to join arbitrarily many datasources.
+join 数据源让你可以对两个数据源进行 SQL 风格的连接（join）。将多个 join 层层叠加，就可以连接任意多个数据源。
 
-Joins in native queries are implemented with a broadcast hash-join algorithm. This means
-that all datasources other than the leftmost "base" datasource must fit in memory. In native queries, the join condition
-must be an equality. In SQL, any join condition is accepted, but only equalities of a certain form
-(see [Joins in SQL](#joins-in-sql)) execute efficiently as part of a native join. For other kinds of conditions, planner will try
-to re-arrange condition such that some of the sub-conditions are evaluated as a filter on top of join and other 
-sub-conditions are left out in the join condition. In worst case scenario, SQL will execute the join condition as a 
-cross join (cartesian product) plus a filter.
+原生查询中的 join 采用广播哈希连接（broadcast hash-join）算法实现。这意味着除最左侧的“基础”数据源之外，其他所有数据源都必须能够放入内存。在原生查询中，连接条件必须是等式。在 SQL 中，任何连接条件都可以接受，但只有特定形式的等式（参见 [SQL 中的 join](#joins-in-sql)）能够作为原生 join 的一部分高效执行。对于其他类型的条件，规划器会尝试重新组织条件，使部分子条件作为 join 之上的过滤器进行计算，而其他子条件则保留在连接条件中。在最坏的情况下，SQL 会将连接条件作为交叉连接（笛卡尔积）加过滤器来执行。
 
-This feature is intended mainly to allow joining regular Druid tables with [lookup](#lookup), [inline](#inline), and
-[query](#query) datasources. Refer to the [Query execution](query-execution.md#join) page for more details on how
-queries are executed when you use join datasources.
+此功能主要用于将普通 Druid 表与 [lookup](#lookup)、[inline](#inline) 和 [query](#query) 数据源进行连接。关于使用 join 数据源时查询如何执行的更多详情，请参阅[查询执行](query-execution.md#join)页面。
 
-#### Joins in SQL
+#### SQL 中的 join {#joins-in-sql}
 
-SQL joins take the form:
+SQL join 的形式如下：
 
 ```
 <o1> [ INNER | LEFT [OUTER] ] JOIN <o2> ON <condition>
 ```
 
-Any condition is accepted, but only certain kinds of conditions execute efficiently
-as a native join. The condition must be a single clause like the following, or an `AND` of clauses involving at
-least one of the following:
+任何条件都可以接受，但只有某些类型的条件能作为原生 join 高效执行。条件必须是如下所示的单个子句，或者是由多个子句通过 `AND` 组成且其中至少包含以下一种子句：
 
-- Equality between fields of the same type on each side, like `t1 JOIN t2 ON t1.x = t2.x`.
-- Equality between a function call on one side, and a field on the other side, like `t1 JOIN t2 ON LOWER(t1.x) = t2.x`.
-- The equality operator may be `=` (which does not match nulls) or `IS NOT DISTINCT FROM` (which does match nulls).
+- 两侧相同类型字段之间的等式，例如 `t1 JOIN t2 ON t1.x = t2.x`。
+- 一侧为函数调用、另一侧为字段的等式，例如 `t1 JOIN t2 ON LOWER(t1.x) = t2.x`。
+- 等式运算符可以是 `=`（不匹配 null）或 `IS NOT DISTINCT FROM`（匹配 null）。
 
-In other cases, Druid will either insert a subquery below the join, or will use a cross join (cartesian product)
-followed by a filter. Joins executed in these ways may run into resource or performance constraints. To determine
-if your query is using one of these execution paths, run `EXPLAIN PLAN FOR <query>` and look for the following:
+在其他情况下，Druid 要么在 join 下方插入一个子查询，要么使用交叉连接（笛卡尔积）再加过滤器。以这些方式执行的 join 可能会遇到资源或性能方面的限制。要确定查询是否使用了这些执行路径，请运行 `EXPLAIN PLAN FOR <query>` 并查找以下内容：
 
-- `query` type datasources under the `left` or `right` key of your `join` datasource.
-- `join` type datasource with `condition` set to `"1"` (cartesian product) followed by a `filter` that encodes the
-  condition you provided.
+- `join` 数据源的 `left` 或 `right` 键下存在 `query` 类型的数据源。
+- `join` 类型的数据源中 `condition` 设置为 `"1"`（笛卡尔积），其后跟着一个对你提供的条件进行编码的 `filter`。
 
-In these cases, you may be able to improve the performance of your query by rewriting it.
+在这些情况下，你可以通过改写查询来提升性能。
 
-For more information about how Druid translates SQL to native queries, refer to the
-[Druid SQL](sql-translation.md) documentation.
+关于 Druid 如何将 SQL 转换为原生查询的更多信息，请参阅 [Druid SQL](sql-translation.md) 文档。
 
-#### Joins in native queries
+#### 原生查询中的 join {#joins-in-native-queries}
 
-Native join datasources have the following properties. All are required.
+原生 join 数据源具有以下属性，全部为必需属性。
 
-|Field|Description|
+|属性|描述|
 |-----|-----------|
-|`left`|Left-hand datasource. Must be of type `table`, `join`, `lookup`, `query`, or `inline`. Placing another join as the left datasource allows you to join arbitrarily many datasources.|
-|`right`|Right-hand datasource. Must be of type `lookup`, `query`, or `inline`. Note that this is more rigid than what Druid SQL requires.|
-|`rightPrefix`|String prefix that will be applied to all columns from the right-hand datasource, to prevent them from colliding with columns from the left-hand datasource. Can be any string, so long as it is nonempty and is not be a prefix of the string `__time`. Any columns from the left-hand side that start with your `rightPrefix` will be shadowed. It is up to you to provide a prefix that will not shadow any important columns from the left side.|
-|`condition`|[Expression](math-expr.md) that must be an equality where one side is an expression of the left-hand side, and the other side is a simple column reference to the right-hand side. Note that this is more rigid than what Druid SQL requires: here, the right-hand reference must be a simple column reference; in SQL it can be an expression.|
-|`joinType`|`INNER` or `LEFT`.|
+|`left`|左侧数据源。类型必须为 `table`、`join`、`lookup`、`query` 或 `inline`。将另一个 join 作为左侧数据源，可以连接任意多个数据源。|
+|`right`|右侧数据源。类型必须为 `lookup`、`query` 或 `inline`。注意，这比 Druid SQL 的要求更严格。|
+|`rightPrefix`|应用于右侧数据源所有列的字符串前缀，用于防止与左侧数据源的列发生冲突。可以是任意字符串，只要非空且不是字符串 `__time` 的前缀即可。左侧中以 `rightPrefix` 开头的列都会被遮蔽。你需要自行提供一个不会遮蔽左侧任何重要列的前缀。|
+|`condition`|[表达式](math-expr.md)，必须是一个等式，其中一侧是关于左侧数据源的表达式，另一侧是对右侧数据源的简单列引用。注意，这比 Druid SQL 的要求更严格：此处右侧引用必须是简单列引用，而在 SQL 中可以是表达式。|
+|`joinType`|`INNER` 或 `LEFT`。|
 
-#### Join performance
+#### join 性能 {#join-performance}
 
-Joins are a feature that can significantly affect performance of your queries. Some performance tips and notes:
+join 是一项可能显著影响查询性能的功能。以下是一些性能提示和注意事项：
 
-1. Joins are especially useful with [lookup datasources](#lookup), but in most cases, the
-[`LOOKUP` function](sql-scalar.md#string-functions) performs better than a join. Consider using the `LOOKUP` function if
-it is appropriate for your use case.
-2. When using joins in Druid SQL, keep in mind that it can generate subqueries that you did not explicitly include in
-your queries. Refer to the [Druid SQL](sql-translation.md) documentation for more details about when this happens
-and how to detect it.
-3. One common reason for implicit subquery generation is if the types of the two halves of an equality do not match.
-For example, since lookup keys are always strings, the condition `druid.d JOIN lookup.l ON d.field = l.field` will
-perform best if `d.field` is a string.
-4. The join operator must evaluate the condition for each row. 
-5. Currently, Druid does not support pushing down predicates (condition and filter) past a Join (i.e. into
-Join's children). Druid only supports pushing predicates into the join if they originated from
-above the join. Hence, the location of predicates and filters in your Druid SQL is very important.
-Also, as a result of this, comma joins should be avoided.
+1. join 与 [lookup 数据源](#lookup)配合使用时尤其有用，但在大多数情况下，[`LOOKUP` 函数](sql-scalar.md#string-functions)的性能优于 join。如果适合你的用例，请考虑使用 `LOOKUP` 函数。
+2. 在 Druid SQL 中使用 join 时，请注意它可能会生成你没有在查询中显式编写的子查询。关于何时会发生这种情况以及如何检测，请参阅 [Druid SQL](sql-translation.md) 文档。
+3. 隐式生成子查询的一个常见原因是等式两侧的类型不匹配。例如，由于 lookup 的键始终是字符串，当 `d.field` 为字符串时，条件 `druid.d JOIN lookup.l ON d.field = l.field` 的性能最好。
+4. join 运算符必须对每一行计算连接条件。
+5. 目前，Druid 不支持将谓词（条件和过滤器）下推越过 join（即下推到 join 的子节点中）。Druid 仅支持将来自 join 上方的谓词下推到 join 中。因此，谓词和过滤器在 Druid SQL 中的位置非常重要。同样由于这个原因，应避免使用逗号连接（comma join）。
 
-#### Limitations for joins
+#### join 的限制 {#limitations-for-joins}
 
-Joins in Druid have the following limitations:
+Druid 中的 join 存在以下限制：
 
-- The order of joins is not entirely optimized. Join operations are not reordered to get the most performant plan.
-- Preloaded dimension tables that are wider than lookups (i.e. supporting more than a single key and single value) are not supported.
-- RIGHT OUTER and FULL OUTER joins in the native query engine are not fully implemented. Queries run
-  but results are not always correct.
-- Join conditions on a column can't contain a multi-value dimension.
+- join 的顺序没有得到完全优化。join 操作不会被重新排序以获得性能最优的执行计划。
+- 不支持比 lookup 更宽的预加载维度表（即支持多于一个键和一个值的维度表）。
+- 原生查询引擎中的 RIGHT OUTER 和 FULL OUTER join 尚未完全实现。查询可以运行，但结果并不总是正确的。
+- 列上的连接条件不能包含多值维度。
 
-### `unnest`
+### `unnest` {#unnest}
 
-Use the `unnest` datasource to unnest a column with multiple values in an array.
-For example, you have a source column that looks like this:
+使用 `unnest` 数据源可以展开数组中包含多个值的列。
+例如，假设你有一个如下所示的源列：
 
 | Nested |
 | -- |
@@ -460,7 +400,7 @@ For example, you have a source column that looks like this:
 | [c, d] |
 | [e, [f,g]] |
 
-When you use the `unnest` datasource, the unnested column looks like this:
+使用 `unnest` 数据源后，展开后的列如下所示：
 
 | Unnested |
 | -- |
@@ -471,12 +411,12 @@ When you use the `unnest` datasource, the unnested column looks like this:
 | e |
 | [f, g] |
 
-When unnesting data, keep the following in mind:
+展开数据时，请注意以下几点：
 
-- The total number of rows will grow to accommodate the new rows that the unnested data occupy.
-- You can unnest the values in more than one column in a single `unnest` datasource, but this can lead to a very large number of new rows depending on your dataset.
+- 总行数会增加，以容纳展开后的数据所占用的新行。
+- 你可以在单个 `unnest` 数据源中展开多个列的值，但根据数据集的不同，这可能会产生大量新行。
 
-The `unnest` datasource uses the following syntax:
+`unnest` 数据源使用以下语法：
 
 ```json
   "dataSource": {
@@ -494,10 +434,10 @@ The `unnest` datasource uses the following syntax:
   }
 ```
 
-* `dataSource.type`: Set this to `unnest`.
-* `dataSource.base`: Defines the datasource you want to unnest.
-  * `dataSource.base.type`: The type of datasource you want to unnest, such as a table.
-* `dataSource.virtualColumn`: [Virtual column](virtual-columns.md) that references the nested values. The output name of this column is reused as the name of the column that contains unnested values. You can replace the source column with the unnested column by specifying the source column's name or a new column by specifying a different name. Outputting it to a new column can help you verify that you get the results that you expect but isn't required.
-* `unnestFilter`: A filter only on the output column. You can omit this or set it to null if there are no filters.
+* `dataSource.type`：设置为 `unnest`。
+* `dataSource.base`：定义要展开的数据源。
+  * `dataSource.base.type`：要展开的数据源的类型，例如表。
+* `dataSource.virtualColumn`：引用嵌套值的[虚拟列](virtual-columns.md)。该列的输出名称会被复用为包含展开值的列的名称。如果指定源列的名称，就会用展开后的列替换源列；如果指定一个不同的名称，则会生成一个新列。输出到新列有助于确认得到的结果符合预期，但这不是必需的。
+* `unnestFilter`：仅作用于输出列的过滤器。如果没有过滤器，可以省略此项或将其设置为 null。
 
-To learn more about how to use the `unnest` datasource, see the [unnest tutorial](../tutorials/tutorial-unnest-arrays.md).
+要进一步了解如何使用 `unnest` 数据源，请参阅 [unnest 教程](../tutorials/tutorial-unnest-arrays.md)。

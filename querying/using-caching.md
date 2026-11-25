@@ -1,6 +1,5 @@
 ---
-title: "Using query caching"
-untranslated: true
+title: "使用查询缓存"
 ---
 
 <!--
@@ -22,59 +21,59 @@ untranslated: true
   ~ under the License.
   -->
 
-# Using query caching
+# 使用查询缓存
 
-This topic covers how to configure services to populate and use the Druid query caches. For a conceptual overview and use cases, see [Query caching](./caching.md). For information on how to configure the caching mechanism, see [Cache configuration](../configuration/index.md#cache-configuration).
+本文介绍如何配置服务来填充和使用 Druid 查询缓存。关于查询缓存的概念概述和使用场景，请参阅[查询缓存](./caching.md)。关于如何配置缓存机制，请参阅[缓存配置](../configuration/index.md#cache-configuration)。
 
-All query caches have a pair of parameters that control the way individual queries interact with the cache:
+所有查询缓存都有一对参数，用于控制单个查询与缓存的交互方式：
 
-- `useCache` to instruct queries to use the cache for results.
-- `populateCache` to instruct a query to cache its results.
+- `useCache`：指示查询使用缓存中的结果。
+- `populateCache`：指示查询将其结果写入缓存。
 
-The separation of concerns, usage and population, lets you include cached results for queries on uncommon data without polluting the cache with results that are unlikely to be reused by other queries, for example, large reports or queries on very old data.
+将使用和填充这两种职责分开，可以让针对不常见数据的查询也能利用缓存结果，同时又不会让那些不太可能被其他查询复用的结果污染缓存，例如大型报表或针对非常久远数据的查询。
 
-To use caching, it must be enabled in the settings for the service to perform caching in the service's runtime properties. By default, per-segment cache is enabled on Historicals. For individual queries, you can control cache usage and population within the query context.
+要使用缓存，必须在执行缓存的服务的运行时属性中启用缓存。默认情况下，Historical 上启用了按段缓存。对于单个查询，你可以在查询上下文中控制缓存的使用和填充。
 
 
-## Enabling query caching on Historicals
-Historicals only support **segment-level** caching, which is enabled by default. To control caching on the Historical, set the `useCache` and `populateCache` runtime properties. For example, to set the Historical to both use and populate the segment cache for queries:
+## 在 Historical 上启用查询缓存 {#enabling-query-caching-on-historicals}
+Historical 只支持**段级别**缓存，并且默认启用。要控制 Historical 上的缓存，请设置 `useCache` 和 `populateCache` 运行时属性。例如，要让 Historical 在查询时既使用又填充段缓存：
  ```
  druid.historical.cache.useCache=true
  druid.historical.cache.populateCache=true
  ```
-See [Historical caching](../configuration/index.md#historical-caching) for a description of all available Historical cache configurations.
+关于所有可用的 Historical 缓存配置，请参阅 [Historical 缓存](../configuration/index.md#historical-caching)。
  
-## Enabling query caching on task executor services
-Task executor services, the Peon or the Indexer, only support **segment-level** caching. To control caching on a task executor service, set the `useCache` and `populateCache` runtime properties. For example, to set the Peon to both use and populate the segment cache for queries:
+## 在任务执行服务上启用查询缓存 {#enabling-query-caching-on-task-executor-services}
+任务执行服务（Peon 或 Indexer）只支持**段级别**缓存。要控制任务执行服务上的缓存，请设置 `useCache` 和 `populateCache` 运行时属性。例如，要让 Peon 在查询时既使用又填充段缓存：
 
 ```
 druid.realtime.cache.useCache=true
 druid.realtime.cache.populateCache=true
 ```
 
-See [Peon caching](../configuration/index.md#peon-caching) and [Indexer caching](../configuration/index.md#indexer-caching) for a description of all available task executor service caching options.
+关于任务执行服务的所有可用缓存选项，请参阅 [Peon 缓存](../configuration/index.md#peon-caching)和 [Indexer 缓存](../configuration/index.md#indexer-caching)。
 
-## Enabling query caching on Brokers
-Brokers support both segment-level and whole-query result level caching.
+## 在 Broker 上启用查询缓存 {#enabling-query-caching-on-brokers}
+Broker 同时支持段级别缓存和整个查询结果级别的缓存。
 
-To control **segment caching** on the Broker, set the `useCache` and `populateCache`runtime properties. For example, to set the Broker to use and populate the segment cache for queries:
+要控制 Broker 上的**段缓存**，请设置 `useCache` 和 `populateCache` 运行时属性。例如，要让 Broker 在查询时使用并填充段缓存：
 ```
 druid.broker.cache.useCache=true
 druid.broker.cache.populateCache=true
 ```
 
-To control **whole-query caching** on the Broker, set the `useResultLevelCache` and `populateResultLevelCache` runtime properties. For example, to set the Broker to use and populate the whole-query cache for queries:
+要控制 Broker 上的**整个查询缓存**，请设置 `useResultLevelCache` 和 `populateResultLevelCache` 运行时属性。例如，要让 Broker 在查询时使用并填充整个查询缓存：
 
 ```
 druid.broker.cache.useResultLevelCache=true
 druid.broker.cache.populateResultLevelCache=true
 ```
 
-See [Broker caching](../configuration/index.md#broker-caching) for a description of all available Broker cache configurations.
+关于所有可用的 Broker 缓存配置，请参阅 [Broker 缓存](../configuration/index.md#broker-caching)。
  
-## Enabling caching in the query context
+## 在查询上下文中启用缓存 {#enabling-caching-in-the-query-context}
 
-As long as the service is set to populate the cache, you can set cache options for individual queries in the [query context](./query-context-reference.md). For example, you can send a POST request to the Druid SQL API and include the context as a JSON object:
+只要服务被设置为填充缓存，你就可以在[查询上下文](./query-context-reference.md)中为单个查询设置缓存选项。例如，你可以向 Druid SQL API 发送一个 POST 请求，并将上下文作为 JSON 对象包含在其中：
 
 ```
 {
@@ -86,12 +85,12 @@ As long as the service is set to populate the cache, you can set cache options f
 }
 ```
 
-In this example the user has set `populateCache` to `false` to avoid filling the result cache with results for segments that are over a year old. For more information, see [Druid SQL client APIs](../api-reference/sql-api.md).
+在这个示例中，用户将 `populateCache` 设置为 `false`，以避免用超过一年的段的结果填充结果缓存。更多信息请参阅 [Druid SQL 客户端 API](../api-reference/sql-api.md)。
 
-You can also use the SET command to specify cache options directly within your SQL query string. For more information, see [SET](../querying/sql.md#set). 
+你也可以使用 SET 命令直接在 SQL 查询字符串中指定缓存选项。更多信息请参阅 [SET](../querying/sql.md#set)。
 
-## Learn more
-See the following topics for more information:
-- [Query caching](./caching.md) for an overview of caching.
-- [Query context reference](./query-context-reference.md) for more details about query context parameters.
-- [Cache configuration](../configuration/index.md#cache-configuration) for information about different cache types and additional configuration options.
+## 了解更多 {#learn-more}
+更多信息请参阅以下主题：
+- [查询缓存](./caching.md)：缓存概述。
+- [查询上下文参考](./query-context-reference.md)：查询上下文参数的更多详细信息。
+- [缓存配置](../configuration/index.md#cache-configuration)：不同缓存类型和其他配置选项的相关信息。

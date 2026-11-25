@@ -1,7 +1,6 @@
 ---
-title: "SegmentMetadata queries"
+title: "SegmentMetadata 查询"
 sidebar_label: "SegmentMetadata"
-untranslated: true
 ---
 
 <!--
@@ -23,28 +22,28 @@ untranslated: true
   ~ under the License.
   -->
 
-# SegmentMetadata queries
+# SegmentMetadata 查询
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes a query
- type that is only available in the native language. However, Druid SQL contains similar functionality in
- its [metadata tables](sql-metadata-tables.md).
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文介绍的查询
+ 类型仅在原生查询语言中可用。不过，Druid SQL 的
+ [元数据表](sql-metadata-tables.md)提供了类似的功能。
 :::
 
-Segment metadata queries return per-segment information about:
+段元数据查询会返回每个段的以下信息：
 
-* Number of rows stored inside the segment
-* Interval the segment covers
-* Estimated total segment byte size in if it was stored in a 'flat format' (e.g. a csv file)
-* Segment id
-* Is the segment rolled up
-* Detailed per column information such as:
-  - type
-  - cardinality
-  - min/max values
-  - presence of null values
-  - estimated 'flat format' byte size
+* 段中存储的行数
+* 段覆盖的时间间隔
+* 假设以“扁平格式”（例如 csv 文件）存储时，估算的段总字节数
+* 段 ID
+* 段是否经过 rollup
+* 每一列的详细信息，例如：
+  - 类型
+  - 基数
+  - 最小值/最大值
+  - 是否存在 null 值
+  - 估算的“扁平格式”字节数
 
 
 ```json
@@ -55,21 +54,21 @@ Segment metadata queries return per-segment information about:
 }
 ```
 
-There are several main parts to a segment metadata query:
+段元数据查询包含以下几个主要部分：
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|queryType|This String should always be "segmentMetadata"; this is the first thing Apache&circledR; Druid looks at to figure out how to interpret the query|yes|
-|dataSource|A String or Object defining the data source to query, very similar to a table in a relational database. See [DataSource](../querying/datasource.md) for more information.|yes|
-|intervals|A JSON Object representing ISO-8601 Intervals. This defines the time ranges to run the query over.|no|
-|toInclude|A JSON Object representing what columns should be included in the result. Defaults to "all".|no|
-|merge|Merge all individual segment metadata results into a single result|no|
-|context|See [Context](../querying/query-context-reference.md)|no|
-|analysisTypes|A list of Strings specifying what column properties (e.g. cardinality, size) should be calculated and returned in the result. Defaults to ["cardinality", "interval", "minmax"], but can be overridden with using the [segment metadata query config](../configuration/index.md#segmentmetadata-query-config). See section [analysisTypes](#analysistypes) for more details.|no|
-|aggregatorMergeStrategy| The strategy Druid uses to merge aggregators across segments. If true and if the `aggregators` analysis type is enabled, `aggregatorMergeStrategy` defaults to `strict`. Possible values include `strict`, `lenient`, `earliest`, and `latest`. See [`aggregatorMergeStrategy`](#aggregatormergestrategy) for details.|no|
-|lenientAggregatorMerge|Deprecated. Use `aggregatorMergeStrategy` property instead. If true, and if the `aggregators` analysis type is enabled, Druid merges aggregators leniently.|no|
+|queryType|该字符串应始终为 "segmentMetadata"；Apache&circledR; Druid 首先根据它来确定如何解析查询|是|
+|dataSource|定义要查询的数据源的字符串或对象，与关系型数据库中的表非常相似。更多信息请参阅 [DataSource](../querying/datasource.md)。|是|
+|intervals|表示 ISO-8601 时间间隔的 JSON 对象，定义了运行查询的时间范围。|否|
+|toInclude|表示结果中应包含哪些列的 JSON 对象。默认为 "all"。|否|
+|merge|将各个段的元数据结果合并为单个结果|否|
+|context|参阅[上下文](../querying/query-context-reference.md)|否|
+|analysisTypes|字符串列表，指定应计算并在结果中返回哪些列属性（例如 cardinality、size）。默认为 ["cardinality", "interval", "minmax"]，但可以通过[段元数据查询配置](../configuration/index.md#segmentmetadata-query-config)覆盖。更多详情请参阅 [analysisTypes](#analysistypes) 一节。|否|
+|aggregatorMergeStrategy| Druid 跨段合并聚合器时使用的策略。如果为 true 并且启用了 `aggregators` 分析类型，`aggregatorMergeStrategy` 默认为 `strict`。可选值包括 `strict`、`lenient`、`earliest` 和 `latest`。详情请参阅 [`aggregatorMergeStrategy`](#aggregatormergestrategy)。|否|
+|lenientAggregatorMerge|已弃用。请改用 `aggregatorMergeStrategy` 属性。如果为 true 并且启用了 `aggregators` 分析类型，Druid 会以宽松方式合并聚合器。|否|
 
-The format of the result is:
+结果的格式如下：
 
 ```json
 [ {
@@ -92,134 +91,133 @@ The format of the result is:
 } ]
 ```
 
-All columns contain a `typeSignature` that Druid uses to represent the column type information internally. The `typeSignature` is typically the same value used to identify the JSON type information at query or ingest time. One of: `STRING`, `FLOAT`, `DOUBLE`, `LONG`, or `COMPLEX<typeName>`, e.g. `COMPLEX<hyperUnique>`.
+所有列都包含一个 `typeSignature`，Druid 在内部用它来表示列的类型信息。`typeSignature` 通常与查询或摄取时用于标识 JSON 类型信息的值相同，取值为以下之一：`STRING`、`FLOAT`、`DOUBLE`、`LONG` 或 `COMPLEX<typeName>`，例如 `COMPLEX<hyperUnique>`。
 
-Columns also have a legacy `type` name. For some column types, the value may match the `typeSignature`  (`STRING`, `FLOAT`, `DOUBLE`, or `LONG`). For `COMPLEX` columns, the `type` only contains the name of the underlying complex type such as `hyperUnique`.
+列还有一个旧版的 `type` 名称。对于某些列类型，该值可能与 `typeSignature` 相同（`STRING`、`FLOAT`、`DOUBLE` 或 `LONG`）。对于 `COMPLEX` 列，`type` 只包含底层复杂类型的名称，例如 `hyperUnique`。
 
-New applications should use `typeSignature`, not `type`.
+新应用应使用 `typeSignature`，而不是 `type`。
 
-If the `errorMessage` field is non-null, you should not trust the other fields in the response. Their contents are
-undefined.
+如果 `errorMessage` 字段不为 null，则不应信任响应中的其他字段，它们的内容
+是未定义的。
 
-Only columns which are dictionary encoded (i.e., have type `STRING`) will have any cardinality. Rest of the columns (timestamp and metric columns) will show cardinality as `null`.
+只有经过字典编码的列（即类型为 `STRING` 的列）才有基数。其余列（时间戳列和指标列）的基数显示为 `null`。
 
-## intervals
+## intervals {#intervals}
 
-If an interval is not specified, the query will use a default interval that spans a configurable period before the end time of the most recent segment.
+如果未指定时间间隔，查询将使用一个默认时间间隔，该间隔覆盖最新段结束时间之前的一段可配置的时间。
 
-The length of this default time period is set in the Broker configuration via:
+该默认时间段的长度在 Broker 配置中通过以下属性设置：
   druid.query.segmentMetadata.defaultHistory
 
-## toInclude
+## toInclude {#toinclude}
 
-There are 3 types of toInclude objects.
+toInclude 对象有 3 种类型。
 
-### All
+### All {#all}
 
-The grammar is as follows:
+语法如下：
 
 ``` json
 "toInclude": { "type": "all"}
 ```
 
-### None
+### None {#none}
 
-The grammar is as follows:
+语法如下：
 
 ``` json
 "toInclude": { "type": "none"}
 ```
 
-### List
+### List {#list}
 
-The grammar is as follows:
+语法如下：
 
 ``` json
 "toInclude": { "type": "list", "columns": [<string list of column names>]}
 ```
 
-## analysisTypes
+## analysisTypes {#analysistypes}
 
-This is a list of properties that determines the amount of information returned about the columns, i.e. analyses to be performed on the columns.
+这是一个属性列表，决定了返回的列信息的多少，即要对列执行哪些分析。
 
-By default, the "cardinality", "interval", and "minmax" types will be used. If a property is not needed, omitting it from this list will result in a more efficient query.
+默认情况下，会使用 "cardinality"、"interval" 和 "minmax" 类型。如果不需要某个属性，将其从列表中省略可以让查询更高效。
 
-The default analysis types can be set in the Broker configuration via:
+默认的分析类型可以在 Broker 配置中通过以下属性设置：
   `druid.query.segmentMetadata.defaultAnalysisTypes`
 
-Types of column analyses are described below:
+各类列分析的说明如下：
 
-### cardinality
+### cardinality {#cardinality}
 
-* `cardinality` is the number of unique values present in string columns. It is null for other column types.
+* `cardinality` 是字符串列中唯一值的数量。对于其他列类型，该值为 null。
 
-Druid examines the size of string column dictionaries to compute the cardinality value. There is one dictionary per column per
-segment. If `merge` is off (false), this reports the cardinality of each column of each segment individually. If
-`merge` is on (true), this reports the highest cardinality encountered for a particular column across all relevant
-segments.
+Druid 通过检查字符串列字典的大小来计算基数值。每个段的每一列都有一个字典。
+如果 `merge` 关闭（false），则分别报告每个段每一列的基数。如果
+`merge` 开启（true），则报告某一列在所有相关段中遇到的最大基数。
 
-### minmax
+### minmax {#minmax}
 
-* Estimated min/max values for each column. Only reported for string columns.
+* 每列估算的最小值/最大值。仅针对字符串列报告。
 
-### size
+### size {#size}
 
-* `size` is the estimated total byte size as if the data were stored in text format. This is _not_ the actual storage
-size of the column in Druid. If you want the actual storage size in bytes of a segment, look elsewhere. Some pointers:
+* `size` 是假设数据以文本格式存储时估算的总字节数。它*并不是*该列在 Druid 中的实际存储
+大小。如果需要段的实际存储字节数，请从其他途径获取。一些提示：
 
-- To get the storage size in bytes of an entire segment, check the `size` field in the
-[`sys.segments` table](sql-metadata-tables.md#segments-table). This is the size of the memory-mappable content.
-- To get the storage size in bytes of a particular column in a particular segment, unpack the segment and look at the
-`meta.smoosh` file inside the archive. The difference between the third and fourth columns is the size in bytes.
-Currently, there is no API for retrieving this information.
+- 要获取整个段的存储字节数，请查看
+[`sys.segments` 表](sql-metadata-tables.md#segments-table)中的 `size` 字段。这是可内存映射内容的大小。
+- 要获取特定段中特定列的存储字节数，请解压该段并查看归档中的
+`meta.smoosh` 文件。第三列与第四列之差即为字节数。
+目前没有用于获取该信息的 API。
 
-### interval
+### interval {#interval}
 
-* `intervals` in the result will contain the list of intervals associated with the queried segments.
+* 结果中的 `intervals` 包含与所查询段相关联的时间间隔列表。
 
-### timestampSpec
+### timestampSpec {#timestampspec}
 
-* `timestampSpec` in the result will contain timestampSpec of data stored in segments. this can be null if timestampSpec of segments was unknown or unmergeable (if merging is enabled).
+* 结果中的 `timestampSpec` 包含段中所存数据的 timestampSpec。如果段的 timestampSpec 未知或无法合并（在启用合并时），该值可能为 null。
 
-### queryGranularity
+### queryGranularity {#querygranularity}
 
-* `queryGranularity` in the result will contain query granularity of data stored in segments. this can be null if query granularity of segments was unknown or unmergeable (if merging is enabled).
+* 结果中的 `queryGranularity` 包含段中所存数据的查询粒度。如果段的查询粒度未知或无法合并（在启用合并时），该值可能为 null。
 
-### aggregators
+### aggregators {#aggregators}
 
-* `aggregators` in the result will contain the list of aggregators usable for querying metric columns. This may be
-null if the aggregators are unknown or unmergeable (if merging is enabled).
+* 结果中的 `aggregators` 包含可用于查询指标列的聚合器列表。如果聚合器未知或无法合并（在启用合并时），
+该值可能为 null。
 
-* Merging can be `strict`, `lenient`, `earliest`, or `latest`. See [`aggregatorMergeStrategy`](#aggregatormergestrategy) for details.
+* 合并方式可以是 `strict`、`lenient`、`earliest` 或 `latest`。详情请参阅 [`aggregatorMergeStrategy`](#aggregatormergestrategy)。
 
-* The form of the result is a map of column name to aggregator.
+* 结果的形式是列名到聚合器的映射。
 
-### rollup
+### rollup {#rollup}
 
-* `rollup` in the result is true/false/null.
-* When merging is enabled, if some are rollup, others are not, result is null.
+* 结果中的 `rollup` 为 true/false/null。
+* 启用合并时，如果有些段经过 rollup 而另一些没有，则结果为 null。
 
-### projections
+### projections {#projections}
 
-* `projections` in the result will contain the list of projections in segments. 
-* if any conflicting projections are identified, the conflicting one will be excluded, while the non-conflicting ones will be included.
+* 结果中的 `projections` 包含段中的 projection 列表。
+* 如果发现存在冲突的 projection，冲突的 projection 会被排除，没有冲突的则会被包含。
 
-## aggregatorMergeStrategy
+## aggregatorMergeStrategy {#aggregatormergestrategy}
 
-Conflicts between aggregator metadata across segments can occur if some segments have unknown aggregators, or if
-two segments use incompatible aggregators for the same column, such as `longSum` changed to `doubleSum`.
-Druid supports the following aggregator merge strategies:
+如果某些段包含未知的聚合器，或者两个段对同一列使用了不兼容的聚合器（例如 `longSum` 改成了 `doubleSum`），
+就可能出现跨段的聚合器元数据冲突。
+Druid 支持以下聚合器合并策略：
 
-- `strict`: If there are any segments with unknown aggregators or any conflicts of any kind, the merged aggregators
-  list is `null`.
-- `lenient`: Druid ignores segments with unknown aggregators. Conflicts between aggregators set the aggregator for
-  that particular column to null.
-- `earliest`: In the event of conflicts between segments, Druid selects the aggregator from the earliest segment
-  for that particular column.
-- `latest`: In the event of conflicts between segments, Druid selects the aggregator from the most recent segment
-   for that particular column.
+- `strict`：如果有任何段包含未知聚合器，或存在任何类型的冲突，合并后的聚合器
+  列表为 `null`。
+- `lenient`：Druid 会忽略包含未知聚合器的段。聚合器之间发生冲突时，会将
+  该列的聚合器设为 null。
+- `earliest`：段之间发生冲突时，Druid 会为该列选择最早的段中的
+  聚合器。
+- `latest`：段之间发生冲突时，Druid 会为该列选择最新的段中的
+   聚合器。
 
 
-## lenientAggregatorMerge (deprecated)
+## lenientAggregatorMerge（已弃用） {#lenientaggregatormerge-deprecated}
 
-Deprecated. Use [`aggregatorMergeStrategy`](#aggregatormergestrategy) instead.
+已弃用。请改用 [`aggregatorMergeStrategy`](#aggregatormergestrategy)。

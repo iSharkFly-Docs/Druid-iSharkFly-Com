@@ -1,7 +1,6 @@
 ---
-title: "TimeBoundary queries"
+title: "TimeBoundary 查询"
 sidebar_label: "TimeBoundary"
-untranslated: true
 ---
 
 <!--
@@ -23,15 +22,15 @@ untranslated: true
   ~ under the License.
   -->
 
-# TimeBoundary queries
+# TimeBoundary 查询
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes a query
- type that is only available in the native language.
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文档介绍的查询类型
+ 仅在原生查询语言中可用。
 :::
 
-Time boundary queries return the earliest and latest data points of a data set. The grammar is:
+时间边界（time boundary）查询返回数据集中最早和最晚的数据点。语法如下：
 
 ```json
 {
@@ -42,17 +41,17 @@ Time boundary queries return the earliest and latest data points of a data set. 
 }
 ```
 
-There are 3 main parts to a time boundary query:
+时间边界查询主要包含 3 个部分：
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|queryType|This String should always be "timeBoundary"; this is the first thing Apache&circledR; Druid looks at to figure out how to interpret the query|yes|
-|dataSource|A String or Object defining the data source to query, very similar to a table in a relational database. See [DataSource](../querying/datasource.md) for more information.|yes|
-|bound   | Optional, set to `maxTime` or `minTime` to return only the latest or earliest timestamp. Default to returning both if not set| no |
-|filter|See [Filters](../querying/filters.md)|no|
-|context|See [Query context reference](../querying/query-context-reference.md)|no|
+|queryType|该字符串应始终为 "timeBoundary"；Apache&circledR; Druid 首先根据它来确定如何解析该查询|是|
+|dataSource|一个字符串或对象，定义要查询的数据源，非常类似于关系型数据库中的表。更多信息请参阅 [DataSource](../querying/datasource.md)。|是|
+|bound   | 可选，设置为 `maxTime` 或 `minTime` 时，只返回最晚或最早的时间戳。如果未设置，默认两者都返回| 否 |
+|filter|请参阅[过滤器](../querying/filters.md)|否|
+|context|请参阅[查询上下文参考](../querying/query-context-reference.md)|否|
 
-The format of the result is:
+结果的格式如下：
 
 ```json
 [ {

@@ -1,6 +1,5 @@
 ---
-title: "Post-aggregations"
-untranslated: true
+title: "后聚合"
 ---
 
 <!--
@@ -22,39 +21,39 @@ untranslated: true
   ~ under the License.
   -->
 
-# Post-aggregations
+# 后聚合
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes the native
- language. For information about functions available in SQL, refer to the
- [SQL documentation](sql-aggregations.md).
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文介绍的是原生
+ 查询语言。有关 SQL 中可用函数的信息，请参阅
+ [SQL 文档](sql-aggregations.md)。
 :::
 
-Post-aggregations are specifications of processing that should happen on aggregated values as they come out of Apache&circledR; Druid. If you include a post aggregation as part of a query, make sure to include all aggregators the post-aggregator requires.
+后聚合（post-aggregation）用于定义对 Apache&circledR; Druid 输出的聚合值进一步执行的处理。如果在查询中使用了后聚合，请确保查询中包含该后聚合器所需的全部聚合器。
 
-There are several post-aggregators available.
+Druid 提供了以下几种后聚合器。
 
-### Arithmetic post-aggregator
+### 算术后聚合器 {#arithmetic-post-aggregator}
 
-The arithmetic post-aggregator applies the provided function to the given
-fields from left to right. The fields can be aggregators or other post aggregators.
+算术后聚合器按从左到右的顺序，将指定的函数应用于给定的
+字段。这些字段可以是聚合器，也可以是其他后聚合器。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be `"arithmetic"`. | Yes |
-| `name` | Output name of the post-aggregation | Yes |
-| `fn`| Supported functions are `+`, `-`, `*`, `/`, `pow` and `quotient` | Yes |
-| `fields` | List of post-aggregator specs which define inputs to the `fn` | Yes |
-| `ordering` | If no ordering (or `null`) is specified, the default floating point ordering is used. `numericFirst` ordering always returns finite values first, followed by `NaN`, and infinite values last. | No |
+| `type` | 必须为 `"arithmetic"`。 | 是 |
+| `name` | 后聚合的输出名称 | 是 |
+| `fn`| 支持的函数有 `+`、`-`、`*`、`/`、`pow` 和 `quotient` | 是 |
+| `fields` | 后聚合器规范列表，定义 `fn` 的输入 | 是 |
+| `ordering` | 如果未指定排序方式（或指定为 `null`），则使用默认的浮点数排序。`numericFirst` 排序总是先返回有限值，然后是 `NaN`，最后是无穷值。 | 否 |
 
 
-**Note**:
-* `/` division always returns `0` if dividing by`0`, regardless of the numerator.
-* `quotient` division behaves like regular floating point division
-* Arithmetic post-aggregators always use floating point arithmetic.
+**注意**：
+* 使用 `/` 除法时，如果除数为 `0`，无论被除数是多少，结果总是 `0`。
+* `quotient` 除法的行为与常规浮点数除法相同。
+* 算术后聚合器始终使用浮点运算。
 
-Example:
+示例：
 
 ```json
 {
@@ -68,58 +67,58 @@ Example:
 }
 ```
 
-### Field accessor post-aggregators
+### 字段访问后聚合器 {#field-accessor-post-aggregators}
 
-These post-aggregators return the value produced by the specified [dimension](../querying/dimensionspecs.md) or [aggregator](../querying/aggregations.md).
+这类后聚合器返回指定[维度](../querying/dimensionspecs.md)或[聚合器](../querying/aggregations.md)产生的值。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be `"fieldAccess"` or `"finalizingFieldAccess"`. Use type `"fieldAccess"` to return the raw aggregation object, or use type `"finalizingFieldAccess"` to return a finalized value, such as an estimated cardinality. | Yes |
-| `name` | Output name of the post-aggregation | Yes if defined as a standalone post-aggregation, but may be omitted if used inline to some other post-aggregator in a `fields` list |
-| `fieldName` | The output name of the dimension or aggregator to reference | Yes |
+| `type` | 必须为 `"fieldAccess"` 或 `"finalizingFieldAccess"`。使用 `"fieldAccess"` 类型返回原始的聚合对象，使用 `"finalizingFieldAccess"` 类型返回最终化后的值，例如基数估计值。 | 是 |
+| `name` | 后聚合的输出名称 | 作为独立后聚合定义时必需；如果在其他后聚合器的 `fields` 列表中内联使用，则可以省略 |
+| `fieldName` | 要引用的维度或聚合器的输出名称 | 是 |
 
-Example:
+示例：
 
 ```json
 { "type" : "fieldAccess", "name": "someField", "fieldName" : "someAggregator" }
 ```
 
-or
+或
 
 ```json
 { "type" : "finalizingFieldAccess", "name": "someFinalizedField", "fieldName" : "someAggregator" }
 ```
 
 
-### Constant post-aggregator
+### 常量后聚合器 {#constant-post-aggregator}
 
-The constant post-aggregator always returns the specified value.
+常量后聚合器总是返回指定的值。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be `"constant"` | Yes |
-| `name` | Output name of the post-aggregation | Yes |
-| `value` | The constant value | Yes |
+| `type` | 必须为 `"constant"` | 是 |
+| `name` | 后聚合的输出名称 | 是 |
+| `value` | 常量值 | 是 |
 
-Example:
+示例：
 
 ```json
 { "type"  : "constant", "name"  : "someConstant", "value" : 1234 }
 ```
 
 
-### Expression post-aggregator
-The expression post-aggregator is defined using a Druid [expression](math-expr.md).
+### 表达式后聚合器 {#expression-post-aggregator}
+表达式后聚合器使用 Druid [表达式](math-expr.md)定义。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be `"expression"` | Yes |
-| `name` | Output name of the post-aggregation | Yes |
-| `expression` | Native Druid [expression](math-expr.md) to compute, may refer to any dimension or aggregator output names | Yes |
-| `ordering` | If no ordering (or `null`) is specified, the "natural" ordering is used. `numericFirst` ordering always returns finite values first, followed by `NaN`, and infinite values last. If the expression produces array or complex types, specify `ordering` as null and use `outputType` instead to use the correct type native ordering. | No |
-| `outputType` | Output type is optional, and can be any native Druid type: `LONG`, `FLOAT`, `DOUBLE`, `STRING`, `ARRAY` types (e.g. `ARRAY<LONG>`), or `COMPLEX` types (e.g. `COMPLEX<json>`). If not specified, the output type will be inferred from the `expression`. If specified and `ordering` is null, the type native ordering will be used for sorting values. If the expression produces array or complex types, this value must be non-null to ensure the correct ordering is used. If `outputType` does not match the actual output type of the `expression`, the value will be attempted to coerced to the specified type, possibly failing if coercion is not possible. | No |
+| `type` | 必须为 `"expression"` | 是 |
+| `name` | 后聚合的输出名称 | 是 |
+| `expression` | 要计算的原生 Druid [表达式](math-expr.md)，可以引用任意维度或聚合器的输出名称 | 是 |
+| `ordering` | 如果未指定排序方式（或指定为 `null`），则使用“自然”排序。`numericFirst` 排序总是先返回有限值，然后是 `NaN`，最后是无穷值。如果表达式产生数组或复杂类型，请将 `ordering` 指定为 null，并改用 `outputType`，以便使用该类型正确的原生排序。 | 否 |
+| `outputType` | 输出类型，可选，可以是任意 Druid 原生类型：`LONG`、`FLOAT`、`DOUBLE`、`STRING`、`ARRAY` 类型（例如 `ARRAY<LONG>`）或 `COMPLEX` 类型（例如 `COMPLEX<json>`）。如果未指定，则根据 `expression` 推断输出类型。如果已指定且 `ordering` 为 null，则使用该类型的原生排序对值进行排序。如果表达式产生数组或复杂类型，则必须为该值指定非 null 值，以确保使用正确的排序。如果 `outputType` 与 `expression` 的实际输出类型不一致，Druid 会尝试将值强制转换为指定类型；如果无法转换，则可能失败。 | 否 |
 
-Example:
+示例：
 ```json
 {
   "type": "expression",
@@ -130,22 +129,22 @@ Example:
 }
 ```
 
-### Greatest / Least post-aggregators
+### 最大值/最小值后聚合器 {#greatest-least-post-aggregators}
 
-`doubleGreatest` and `longGreatest` computes the maximum of all fields and Double.NEGATIVE_INFINITY.
-`doubleLeast` and `longLeast` computes the minimum of all fields and Double.POSITIVE_INFINITY.
+`doubleGreatest` 和 `longGreatest` 计算所有字段与 Double.NEGATIVE_INFINITY 中的最大值。
+`doubleLeast` 和 `longLeast` 计算所有字段与 Double.POSITIVE_INFINITY 中的最小值。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be `"doubleGreatest"`, `"doubleLeast"`, `"longGreatest"`, or `"longLeast"`. | Yes |
-| `name` | Output name of the post-aggregation | Yes |
-| `fields` | List of post-aggregator specs which define inputs to the greatest or least function | Yes |
+| `type` | 必须为 `"doubleGreatest"`、`"doubleLeast"`、`"longGreatest"` 或 `"longLeast"`。 | 是 |
+| `name` | 后聚合的输出名称 | 是 |
+| `fields` | 后聚合器规范列表，定义 greatest 或 least 函数的输入 | 是 |
 
-The difference between the `doubleMax` aggregator and the `doubleGreatest` post-aggregator is that `doubleMax` returns the highest value of
-all rows for one specific column while `doubleGreatest` returns the highest value of multiple columns in one row. These are similar to the
-SQL `MAX` and `GREATEST` functions.
+`doubleMax` 聚合器与 `doubleGreatest` 后聚合器的区别在于：`doubleMax` 返回某一列在所有行中的最大值，
+而 `doubleGreatest` 返回同一行中多个列的最大值。它们分别类似于
+SQL 的 `MAX` 和 `GREATEST` 函数。
 
-Example:
+示例：
 
 ```json
 {
@@ -158,18 +157,18 @@ Example:
 }
 ```
 
-### JavaScript post-aggregator
+### JavaScript 后聚合器 {#javascript-post-aggregator}
 
-Applies the provided JavaScript function to the given fields. Fields are passed as arguments to the JavaScript function in the given order.
+将提供的 JavaScript 函数应用于给定的字段。字段按给定顺序作为参数传递给 JavaScript 函数。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be `"javascript"` | Yes |
-| `name` | Output name of the post-aggregation | Yes |
-| `fieldNames` | List of input dimension or aggregator output names | Yes |
-| `function` | String javascript function which accepts `fieldNames` as arguments | Yes |
+| `type` | 必须为 `"javascript"` | 是 |
+| `name` | 后聚合的输出名称 | 是 |
+| `fieldNames` | 输入维度或聚合器输出名称的列表 | 是 |
+| `function` | 字符串形式的 JavaScript 函数，以 `fieldNames` 作为参数 | 是 |
 
-Example:
+示例：
 ```json
 {
   "type": "javascript",
@@ -180,18 +179,18 @@ Example:
 ```
 
 :::info
- JavaScript-based functionality is disabled by default. Please refer to the Druid [JavaScript programming guide](../development/javascript.md) for guidelines about using Druid's JavaScript functionality, including instructions on how to enable it.
+ 基于 JavaScript 的功能默认处于禁用状态。有关使用 Druid JavaScript 功能的指南（包括如何启用该功能），请参阅 Druid [JavaScript 编程指南](../development/javascript.md)。
 :::
 
-### HyperUnique Cardinality post-aggregator
+### HyperUnique 基数后聚合器 {#hyperunique-cardinality-post-aggregator}
 
-The hyperUniqueCardinality post aggregator is used to wrap a hyperUnique object such that it can be used in post aggregations.
+hyperUniqueCardinality 后聚合器用于包装 hyperUnique 对象，使其可以在后聚合中使用。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be `"hyperUniqueCardinality"` | Yes |
-| `name` | Output name of the post-aggregation | Yes |
-| `fieldName` | The output name of a [`hyperUnique` aggregator](aggregations.md#cardinality-hyperunique) | Yes |
+| `type` | 必须为 `"hyperUniqueCardinality"` | 是 |
+| `name` | 后聚合的输出名称 | 是 |
+| `fieldName` | [`hyperUnique` 聚合器](aggregations.md#cardinality-hyperunique)的输出名称 | 是 |
 
 ```json
 {
@@ -201,7 +200,7 @@ The hyperUniqueCardinality post aggregator is used to wrap a hyperUnique object 
 }
 ```
 
-It can be used in a sample calculation as so:
+可以在如下示例计算中使用它：
 
 ```json
 {
@@ -222,15 +221,15 @@ It can be used in a sample calculation as so:
   ...
 ```
 
-This post-aggregator will inherit the rounding behavior of the aggregator it references. Note that this inheritance
-is only effective if you directly reference an aggregator. Going through another post-aggregator, for example, will
-cause the user-specified rounding behavior to get lost and default to "no rounding".
+该后聚合器会继承其所引用聚合器的舍入行为。请注意，只有直接引用聚合器时，这种继承
+才会生效。例如，如果通过另一个后聚合器间接引用，用户指定的舍入行为就会
+丢失，并回退为默认的“不舍入”。
 
-## Example Usage
+## 用法示例 {#example-usage}
 
-In this example, let’s calculate a simple percentage using post aggregators. Let’s imagine our data set has a metric called "total".
+在本示例中，我们使用后聚合器计算一个简单的百分比。假设数据集中有一个名为“total”的指标。
 
-The format of the query JSON is as follows:
+查询 JSON 的格式如下：
 
 ```json
 {
@@ -280,7 +279,7 @@ The format of the query JSON is as follows:
 }
 ```
 
-The same could be computed using an expression post-aggregator: 
+也可以使用表达式后聚合器完成同样的计算：
 ```json
 {
   ...

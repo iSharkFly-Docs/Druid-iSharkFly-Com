@@ -1,6 +1,5 @@
 ---
-title: "Having filters (groupBy)"
-untranslated: true
+title: "Having 过滤器（groupBy）"
 ---
 
 <!--
@@ -22,26 +21,26 @@ untranslated: true
   ~ under the License.
   -->
 
-# Having filters (groupBy)
+# Having 过滤器（groupBy）
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes the native
- language. For information about functions available in SQL, refer to the
- [SQL documentation](sql-scalar.md).
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文档介绍的是原生查询语言。
+ 关于 SQL 中可用的函数，请参阅
+ [SQL 文档](sql-scalar.md)。
 :::
 
-A having clause is a JSON object identifying which rows from a groupBy query should be returned, by specifying conditions on aggregated values.
+having 子句是一个 JSON 对象，它通过对聚合值指定条件，来确定 groupBy 查询应返回哪些行。
 
-It is essentially the equivalent of the HAVING clause in SQL.
+它本质上等同于 SQL 中的 HAVING 子句。
 
-Apache&circledR; Druid supports the following types of having clauses.
+Apache&circledR; Druid 支持以下几种类型的 having 子句。
 
-### Query filters
+### 查询过滤器 {#query-filters}
 
-Query filter HavingSpecs allow all [Druid query filters](filters.md) to be used in the Having part of the query.
+查询过滤器类型的 HavingSpec 允许在查询的 Having 部分使用所有 [Druid 查询过滤器](filters.md)。
 
-The grammar for a query filter HavingSpec is:
+查询过滤器 HavingSpec 的语法如下：
 
 ```json
 {
@@ -56,7 +55,7 @@ The grammar for a query filter HavingSpec is:
 }
 ```
 
-For example, to use a selector filter:
+例如，使用 selector 过滤器：
 
 
 ```json
@@ -76,15 +75,15 @@ For example, to use a selector filter:
 }
 ```
 
-You can use "filter" HavingSpecs to filter on the timestamp of result rows by applying a filter to the "\_\_time"
-column.
+你可以使用 "filter" 类型的 HavingSpec，通过对 "\_\_time" 列应用过滤器，
+按结果行的时间戳进行过滤。
 
-### Numeric filters
+### 数值过滤器 {#numeric-filters}
 
-The simplest having clause is a numeric filter.
-Numeric filters can be used as the base filters for more complex boolean expressions of filters.
+最简单的 having 子句是数值过滤器。
+数值过滤器可以作为更复杂的布尔过滤器表达式的基础过滤器。
 
-Here's an example of a having-clause numeric filter:
+下面是一个 having 子句数值过滤器的示例：
 
 ```json
 {
@@ -100,10 +99,10 @@ Here's an example of a having-clause numeric filter:
 }
 ```
 
-#### Equal To
+#### 等于（Equal To） {#equal-to}
 
-The equalTo filter will match rows with a specific aggregate value.
-The grammar for an `equalTo` filter is as follows:
+equalTo 过滤器匹配聚合值等于指定值的行。
+`equalTo` 过滤器的语法如下：
 
 ```json
 {
@@ -119,12 +118,12 @@ The grammar for an `equalTo` filter is as follows:
 }
 ```
 
-This is the equivalent of `HAVING <aggregate> = <value>`.
+这等同于 `HAVING <aggregate> = <value>`。
 
-#### Greater Than
+#### 大于（Greater Than） {#greater-than}
 
-The greaterThan filter will match rows with aggregate values greater than the given value.
-The grammar for a `greaterThan` filter is as follows:
+greaterThan 过滤器匹配聚合值大于给定值的行。
+`greaterThan` 过滤器的语法如下：
 
 ```json
 {
@@ -140,12 +139,12 @@ The grammar for a `greaterThan` filter is as follows:
 }
 ```
 
-This is the equivalent of `HAVING <aggregate> > <value>`.
+这等同于 `HAVING <aggregate> > <value>`。
 
-#### Less Than
+#### 小于（Less Than） {#less-than}
 
-The lessThan filter will match rows with aggregate values less than the specified value.
-The grammar for a `greaterThan` filter is as follows:
+lessThan 过滤器匹配聚合值小于指定值的行。
+`greaterThan` 过滤器的语法如下：
 
 ```json
 {
@@ -161,16 +160,16 @@ The grammar for a `greaterThan` filter is as follows:
 }
 ```
 
-This is the equivalent of `HAVING <aggregate> < <value>`.
+这等同于 `HAVING <aggregate> < <value>`。
 
 
 
-### Dimension Selector Filter
+### 维度选择过滤器 {#dimension-selector-filter}
 
-#### dimSelector
+#### dimSelector {#dimselector}
 
-The dimSelector filter will match rows with dimension values equal to the specified value.
-The grammar for a `dimSelector` filter is as follows:
+dimSelector 过滤器匹配维度值等于指定值的行。
+`dimSelector` 过滤器的语法如下：
 
 ```json
 {
@@ -187,11 +186,11 @@ The grammar for a `dimSelector` filter is as follows:
 ```
 
 
-### Logical expression filters
+### 逻辑表达式过滤器 {#logical-expression-filters}
 
-#### AND
+#### AND {#and}
 
-The grammar for an AND filter is as follows:
+AND 过滤器的语法如下：
 
 ```json
 {
@@ -217,9 +216,9 @@ The grammar for an AND filter is as follows:
 }
 ```
 
-#### OR
+#### OR {#or}
 
-The grammar for an OR filter is as follows:
+OR 过滤器的语法如下：
 
 ```json
 {
@@ -245,9 +244,9 @@ The grammar for an OR filter is as follows:
 }
 ```
 
-#### NOT
+#### NOT {#not}
 
-The grammar for a NOT filter is as follows:
+NOT 过滤器的语法如下：
 
 ```json
 {

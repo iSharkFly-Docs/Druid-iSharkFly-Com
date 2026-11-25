@@ -245,7 +245,7 @@ sidebar_label: "摄取规范参考"
 |-------|-------------|---------|
 | type | `auto`、`string`、`long`、`float`、`double` 或 `json` 之一。对于 `auto` 类型，Druid 会为维度确定最合适的类型，并分配以下列类型之一：STRING、ARRAY\&lt;String\&gt;、LONG、ARRAY\&lt;LONG\&gt;、DOUBLE、ARRAY\&lt;DOUBLE\&gt; 或 COMPLEX\&lt;json\&gt;，它们都共用一种“嵌套”格式。当 Druid 通过 schema 自动发现推断 schema 时，类型为 `auto`。 | `string` |
 | name | 维度的名称。它既用作从输入记录中读取的字段名，也用作生成的段中存储的列名。<br /><br />注意，如果想在摄取时重命名列，可以使用 [`transformSpec`](#transformspec)。 | none（必填） |
-| createBitmapIndex | 对于 `string` 类型的维度，是否在生成的段中为该列创建 bitmap 索引。创建 bitmap 索引需要更多存储空间，但能加快某些类型的过滤（尤其是等值过滤和前缀过滤）。仅支持 `string` 类型的维度。 | `true` |
+| createBitmapIndex | 对于 `string` 类型的维度，是否在生成的段中为该列创建 位图索引。创建 位图索引需要更多存储空间，但能加快某些类型的过滤（尤其是等值过滤和前缀过滤）。仅支持 `string` 类型的维度。 | `true` |
 | multiValueHandling | 对于 `string` 类型的维度，指定[多值字段](../querying/multi-value-dimensions.md)的处理方式。可选值为 `array`（按原样摄取字符串数组）、`sorted_array`（摄取时对字符串数组排序）和 `sorted_set`（摄取时对字符串数组排序并去重）。对于 `string` 以外的类型，此参数会被忽略。 | `sorted_array` |
 | maxStringLength | 对于 `string` 类型的维度，每个值最多存储的字符数。更长的值会在摄取时被截断。不适用于多值字符串维度。会覆盖全局属性 [`druid.indexing.formats.maxStringLength`](../configuration/index.md#additional-peon-configuration)。取值必须 >= 0。 | `null`（不截断） |
 

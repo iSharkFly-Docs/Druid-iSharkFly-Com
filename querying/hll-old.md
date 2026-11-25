@@ -1,6 +1,5 @@
 ---
-title: "Cardinality/HyperUnique aggregators"
-untranslated: true
+title: "Cardinality/HyperUnique 聚合器"
 ---
 
 <!--
@@ -22,14 +21,14 @@ untranslated: true
   ~ under the License.
   -->
 
-# Cardinality/HyperUnique aggregators
+# Cardinality/HyperUnique 聚合器
 
-## Cardinality aggregator
+## Cardinality 聚合器 {#cardinality-aggregator}
 
-Computes the cardinality of a set of Apache&circledR; Druid dimensions, using HyperLogLog to estimate the cardinality. Please note that this
-aggregator will be much slower than indexing a column with the hyperUnique aggregator. This aggregator also runs over a dimension column, which
-means the string dimension cannot be removed from the dataset to improve rollup. In general, we strongly recommend using the hyperUnique aggregator
-instead of the cardinality aggregator if you do not care about the individual values of a dimension.
+计算一组 Apache&circledR; Druid 维度的基数，使用 HyperLogLog 来估算基数。请注意，
+该聚合器会比使用 hyperUnique 聚合器对列建立索引慢得多。该聚合器同样作用于维度列，
+这意味着无法为了改善 rollup 效果而从数据集中移除该字符串维度。一般来说，如果你并不关心维度的各个具体值，
+我们强烈建议使用 hyperUnique 聚合器来代替 cardinality 聚合器。
 
 ```json
 {
@@ -41,23 +40,23 @@ instead of the cardinality aggregator if you do not care about the individual va
 }
 ```
 
-Each individual element of the "fields" list can be a String or [DimensionSpec](../querying/dimensionspecs.md). A String dimension in the fields list is equivalent to a DefaultDimensionSpec (no transformations).
+"fields" 列表中的每个元素可以是 String 或 [DimensionSpec](../querying/dimensionspecs.md)。fields 列表中的 String 维度等同于 DefaultDimensionSpec（不做任何转换）。
 
-The HyperLogLog algorithm generates decimal estimates with some error. "round" can be set to true to round off estimated
-values to whole numbers. Note that even with rounding, the cardinality is still an estimate. The "round" field only
-affects query-time behavior, and is ignored at ingestion-time.
+HyperLogLog 算法生成的是带有一定误差的小数估计值。可以将 "round" 设置为 true，将估计值
+四舍五入为整数。请注意，即使进行了四舍五入，基数仍然是一个估计值。"round" 字段只影响
+查询时的行为，在摄取时会被忽略。
 
-### Cardinality by value
+### 按值计算基数 {#cardinality-by-value}
 
-When setting `byRow` to `false` (the default) it computes the cardinality of the set composed of the union of all dimension values for all the given dimensions.
+当 `byRow` 设置为 `false`（默认值）时，它计算的是由所有给定维度的全部维度值的并集所构成集合的基数。
 
-* For a single dimension, this is equivalent to
+* 对于单个维度，这等同于
 
 ```sql
 SELECT COUNT(DISTINCT(dimension)) FROM <datasource>
 ```
 
-* For multiple dimensions, this is equivalent to something akin to
+* 对于多个维度，这大致等同于
 
 ```sql
 SELECT COUNT(DISTINCT(value)) FROM (
@@ -69,18 +68,18 @@ SELECT COUNT(DISTINCT(value)) FROM (
 )
 ```
 
-### Cardinality by row
+### 按行计算基数 {#cardinality-by-row}
 
-When setting `byRow` to `true` it computes the cardinality by row, i.e. the cardinality of distinct dimension combinations.
-This is equivalent to something akin to
+当 `byRow` 设置为 `true` 时，它按行计算基数，即不同维度组合的基数。
+这大致等同于
 
 ```sql
 SELECT COUNT(*) FROM ( SELECT DIM1, DIM2, DIM3 FROM <datasource> GROUP BY DIM1, DIM2, DIM3 )
 ```
 
-**Example**
+**示例**
 
-Determine the number of distinct countries people are living in or have come from.
+统计人们居住或来自的不同国家的数量。
 
 ```json
 {
@@ -90,7 +89,7 @@ Determine the number of distinct countries people are living in or have come fro
 }
 ```
 
-Determine the number of distinct people (i.e. combinations of first and last name).
+统计不同人员的数量（即名字和姓氏的不同组合）。
 
 ```json
 {
@@ -101,7 +100,7 @@ Determine the number of distinct people (i.e. combinations of first and last nam
 }
 ```
 
-Determine the number of distinct starting characters of last names
+统计姓氏首字母的不同取值数量
 
 ```json
 {
@@ -120,9 +119,9 @@ Determine the number of distinct starting characters of last names
 ```
 
 
-## HyperUnique aggregator
+## HyperUnique 聚合器 {#hyperunique-aggregator}
 
-Uses [HyperLogLog](http://algo.inria.fr/flajolet/Publications/FlFuGaMe07.pdf) to compute the estimated cardinality of a dimension that has been aggregated as a "hyperUnique" metric at indexing time.
+使用 [HyperLogLog](http://algo.inria.fr/flajolet/Publications/FlFuGaMe07.pdf) 计算某个维度的估计基数，该维度在索引时已被聚合为 "hyperUnique" 指标。
 
 ```json
 {
@@ -134,9 +133,9 @@ Uses [HyperLogLog](http://algo.inria.fr/flajolet/Publications/FlFuGaMe07.pdf) to
 }
 ```
 
-"isInputHyperUnique" can be set to true to index precomputed HLL (Base64 encoded output from druid-hll is expected).
-The "isInputHyperUnique" field only affects ingestion-time behavior, and is ignored at query-time.
+可以将 "isInputHyperUnique" 设置为 true，以便对预先计算好的 HLL 建立索引（输入应为 druid-hll 输出的 Base64 编码数据）。
+"isInputHyperUnique" 字段只影响摄取时的行为，在查询时会被忽略。
 
-The HyperLogLog algorithm generates decimal estimates with some error. "round" can be set to true to round off estimated
-values to whole numbers. Note that even with rounding, the cardinality is still an estimate. The "round" field only
-affects query-time behavior, and is ignored at ingestion-time.
+HyperLogLog 算法生成的是带有一定误差的小数估计值。可以将 "round" 设置为 true，将估计值
+四舍五入为整数。请注意，即使进行了四舍五入，基数仍然是一个估计值。"round" 字段只影响
+查询时的行为，在摄取时会被忽略。

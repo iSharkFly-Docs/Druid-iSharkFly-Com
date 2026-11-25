@@ -1,6 +1,5 @@
 ---
-title: "Aggregations"
-untranslated: true
+title: "聚合"
 ---
 
 <!--
@@ -22,181 +21,181 @@ untranslated: true
   ~ under the License.
   -->
 
-# Aggregations
+# 聚合
 
 :::info
-Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
-This document describes the native
-language. For information about aggregators available in SQL, refer to the
-[SQL documentation](sql-aggregations.md).
+Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+本文介绍的是原生
+查询语言。有关 SQL 中可用聚合器的信息，请参阅
+[SQL 文档](sql-aggregations.md)。
 :::
 
-You can use aggregations:
--  in the ingestion spec during ingestion to summarize data before it enters Apache&circledR; Druid.
--  at query time to summarize result data.
+聚合可以用于：
+-  在摄取期间的摄取规范中使用，在数据进入 Apache&circledR; Druid 之前对其进行汇总。
+-  在查询时使用，对结果数据进行汇总。
 
-The following sections list the available aggregate functions. Unless otherwise noted, aggregations are available at both ingestion and query time.
+以下各节列出了可用的聚合函数。除非另有说明，聚合在摄取时和查询时都可以使用。
 
-## Exact aggregations
+## 精确聚合 {#exact-aggregations}
 
-### Count aggregator
+### Count 聚合器 {#count-aggregator}
 
-`count` computes the count of Druid rows that match the filters.
+`count` 计算与过滤器匹配的 Druid 行数。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be "count". | Yes |
-| `name` | Output name of the aggregator | Yes |
+| `type` | 必须为 "count"。 | 是 |
+| `name` | 聚合器的输出名称 | 是 |
 
-Example:
+示例：
 ```json
 { "type" : "count", "name" : "count" }
 ```
 
-The `count` aggregator counts the number of Druid rows, which does not always reflect the number of raw events ingested.
-This is because Druid can be configured to roll up data at ingestion time. To
-count the number of ingested rows of data, include a `count` aggregator at ingestion time and a `longSum` aggregator at
-query time.
+`count` 聚合器统计的是 Druid 行数，它并不总能反映摄取的原始事件数量。
+这是因为 Druid 可以配置为在摄取时对数据进行 rollup。要
+统计摄取的数据行数，请在摄取时使用 `count` 聚合器，并在查询时使用 `longSum`
+聚合器。
 
-### Sum aggregators
+### Sum 聚合器 {#sum-aggregators}
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be "longSum", "doubleSum", or "floatSum". | Yes |
-| `name` | Output name for the summed value. | Yes |
-| `fieldName` | Name of the input column to sum over. | No. You must specify `fieldName` or `expression`. |
-| `expression` | You can specify an inline [expression](./math-expr.md) as an alternative to `fieldName`. | No. You must specify `fieldName` or `expression`. |
+| `type` | 必须为 "longSum"、"doubleSum" 或 "floatSum"。 | 是 |
+| `name` | 求和结果的输出名称。 | 是 |
+| `fieldName` | 要求和的输入列名称。 | 否。必须指定 `fieldName` 或 `expression`。 |
+| `expression` | 可以指定一个内联[表达式](./math-expr.md)来代替 `fieldName`。 | 否。必须指定 `fieldName` 或 `expression`。 |
 
-#### `longSum` aggregator
+#### `longSum` 聚合器 {#longsum-aggregator}
 
-Computes the sum of values as a 64-bit, signed integer.
+以 64 位有符号整数计算值的总和。
 
-Example:
+示例：
 ```json
 { "type" : "longSum", "name" : "sumLong", "fieldName" : "aLong" }
 ```
 
-#### `doubleSum` aggregator
+#### `doubleSum` 聚合器 {#doublesum-aggregator}
 
-Computes and stores the sum of values as a 64-bit floating point value. Similar to `longSum`.
+以 64 位浮点数计算并存储值的总和。与 `longSum` 类似。
 
-Example:
+示例：
 ```json
 { "type" : "doubleSum", "name" : "sumDouble", "fieldName" : "aDouble" }
 ```
 
-#### `floatSum` aggregator
+#### `floatSum` 聚合器 {#floatsum-aggregator}
 
-Computes and stores the sum of values as a 32-bit floating point value. Similar to `longSum` and `doubleSum`.
+以 32 位浮点数计算并存储值的总和。与 `longSum` 和 `doubleSum` 类似。
 
-Example:
+示例：
 ```json
 { "type" : "floatSum", "name" : "sumFloat", "fieldName" : "aFloat" }
 ```
 
-### Min and max aggregators
+### Min 和 max 聚合器 {#min-and-max-aggregators}
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be "doubleMin", "doubleMax", "floatMin", "floatMax", "longMin", or "longMax". | Yes |
-| `name` | Output name for the min or max value. | Yes |
-| `fieldName` | Name of the input column to compute the minimum or maximum value over. | No. You must specify `fieldName` or `expression`. |
-| `expression` | You can specify an inline [expression](./math-expr.md) as an alternative to `fieldName`. | No. You must specify `fieldName` or `expression`. |
+| `type` | 必须为 "doubleMin"、"doubleMax"、"floatMin"、"floatMax"、"longMin" 或 "longMax"。 | 是 |
+| `name` | 最小值或最大值的输出名称。 | 是 |
+| `fieldName` | 要计算最小值或最大值的输入列名称。 | 否。必须指定 `fieldName` 或 `expression`。 |
+| `expression` | 可以指定一个内联[表达式](./math-expr.md)来代替 `fieldName`。 | 否。必须指定 `fieldName` 或 `expression`。 |
 
-#### `doubleMin` aggregator
+#### `doubleMin` 聚合器 {#doublemin-aggregator}
 
-`doubleMin` computes the minimum of all input values and null.
+`doubleMin` 计算所有输入值与 null 中的最小值。
 
-Example:
+示例：
 ```json
 { "type" : "doubleMin", "name" : "maxDouble", "fieldName" : "aDouble" }
 ```
 
-#### `doubleMax` aggregator
+#### `doubleMax` 聚合器 {#doublemax-aggregator}
 
-`doubleMax` computes the maximum of all input values and null.
+`doubleMax` 计算所有输入值与 null 中的最大值。
 
-Example:
+示例：
 ```json
 { "type" : "doubleMax", "name" : "minDouble", "fieldName" : "aDouble" }
 ```
 
-#### `floatMin` aggregator
+#### `floatMin` 聚合器 {#floatmin-aggregator}
 
-`floatMin` computes the minimum of all input values and null.
+`floatMin` 计算所有输入值与 null 中的最小值。
 
-Example:
+示例：
 ```json
 { "type" : "floatMin", "name" : "minFloat", "fieldName" : "aFloat" }
 ```
 
-#### `floatMax` aggregator
+#### `floatMax` 聚合器 {#floatmax-aggregator}
 
-`floatMax` computes the maximum of all input values and null.
+`floatMax` 计算所有输入值与 null 中的最大值。
 
-Example:
+示例：
 ```json
 { "type" : "floatMax", "name" : "maxFloat", "fieldName" : "aFloat" }
 ```
 
-#### `longMin` aggregator
+#### `longMin` 聚合器 {#longmin-aggregator}
 
-`longMin` computes the minimum of all input values and null.
+`longMin` 计算所有输入值与 null 中的最小值。
 
-Example:
+示例：
 ```json
 { "type" : "longMin", "name" : "minLong", "fieldName" : "aLong" }
 ```
 
-#### `longMax` aggregator
+#### `longMax` 聚合器 {#longmax-aggregator}
 
-`longMax` computes the maximum of all metric values and null.
+`longMax` 计算所有指标值与 null 中的最大值。
 
-Example:
+示例：
 ```json
 { "type" : "longMax", "name" : "maxLong", "fieldName" : "aLong" }
 ```
 
-### `doubleMean` aggregator
+### `doubleMean` 聚合器 {#doublemean-aggregator}
 
-Computes and returns the arithmetic mean of a column's values as a 64-bit floating point value. 
+计算列值的算术平均值，并以 64 位浮点数返回。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be "doubleMean". | Yes |
-| `name` | Output name for the mean value. | Yes |
-| `fieldName` | Name of the input column to compute the arithmetic mean value over. | Yes |
+| `type` | 必须为 "doubleMean"。 | 是 |
+| `name` | 平均值的输出名称。 | 是 |
+| `fieldName` | 要计算算术平均值的输入列名称。 | 是 |
 
-Example:
+示例：
 ```json
 { "type" : "doubleMean", "name" : "aMean", "fieldName" : "aDouble" }
 ```
 
-`doubleMean` is a query time aggregator only. It is not available for indexing. To accomplish mean aggregation on ingestion, refer to the [Quantiles aggregator](../development/extensions-core/datasketches-quantiles.md#aggregator) from the DataSketches extension.
+`doubleMean` 只能在查询时使用，不能用于索引。如需在摄取时进行平均值聚合，请参阅 DataSketches 扩展中的 [Quantiles 聚合器](../development/extensions-core/datasketches-quantiles.md#aggregator)。
 
 
-### First and last aggregators
+### First 和 last 聚合器 {#first-and-last-aggregators}
 
-The first and last aggregators determine the metric values that respectively correspond to the earliest and latest values of a time column.
+first 和 last 聚合器分别确定与时间列最早值和最晚值相对应的指标值。
 
-Queries with first or last aggregators on a segment created with rollup return the rolled up value, not the first or last value from the 
-raw ingested data. The `timeColumn` will get ignored in such cases, and the aggregation will use the original value of the time column
-stored at the time the segment was created.
+如果对启用 rollup 创建的段使用 first 或 last 聚合器进行查询，返回的是 rollup 后的值，而不是原始
+摄取数据中的第一个或最后一个值。这种情况下会忽略 `timeColumn`，聚合将使用创建段时所存储的
+时间列原始值。
 
-#### Numeric first and last aggregators
+#### 数值型 first 和 last 聚合器 {#numeric-first-and-last-aggregators}
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be "doubleFirst", "doubleLast", "floatFirst", "floatLast", "longFirst", "longLast". | Yes |
-| `name` | Output name for the first or last value. | Yes |
-| `fieldName` | Name of the input column to compute the first or last value over. | Yes |
-| `timeColumn` | Name of the input column to use for time values. Must be a LONG typed column. | No. Defaults to `__time`. |
+| `type` | 必须为 "doubleFirst"、"doubleLast"、"floatFirst"、"floatLast"、"longFirst"、"longLast"。 | 是 |
+| `name` | 第一个值或最后一个值的输出名称。 | 是 |
+| `fieldName` | 要计算第一个值或最后一个值的输入列名称。 | 是 |
+| `timeColumn` | 用作时间值的输入列名称，必须是 LONG 类型的列。 | 否。默认为 `__time`。 |
 
-##### `doubleFirst` aggregator
+##### `doubleFirst` 聚合器 {#doublefirst-aggregator}
 
-`doubleFirst` computes the input value with the minimum value for time column or 0 in default mode, or `null` in SQL-compatible mode if no row exists.
+`doubleFirst` 计算时间列取最小值时对应的输入值；如果不存在任何行，则在默认模式下返回 0，在 SQL 兼容模式下返回 `null`。
 
-Example:
+示例：
 ```json
 {
   "type" : "doubleFirst",
@@ -205,11 +204,11 @@ Example:
 }
 ```
 
-##### `doubleLast` aggregator
+##### `doubleLast` 聚合器 {#doublelast-aggregator}
 
-`doubleLast` computes the input value with the maximum value for time column or 0 in default mode, or `null` in SQL-compatible mode if no row exists.
+`doubleLast` 计算时间列取最大值时对应的输入值；如果不存在任何行，则在默认模式下返回 0，在 SQL 兼容模式下返回 `null`。
 
-Example:
+示例：
 ```json
 {
   "type" : "doubleLast",
@@ -219,11 +218,11 @@ Example:
 }
 ```
 
-##### `floatFirst` aggregator
+##### `floatFirst` 聚合器 {#floatfirst-aggregator}
 
-`floatFirst` computes the input value with the minimum value for time column or 0 in default mode, or `null` in SQL-compatible mode if no row exists.
+`floatFirst` 计算时间列取最小值时对应的输入值；如果不存在任何行，则在默认模式下返回 0，在 SQL 兼容模式下返回 `null`。
 
-Example:
+示例：
 ```json
 {
   "type" : "floatFirst",
@@ -232,11 +231,11 @@ Example:
 }
 ```
 
-##### `floatLast` aggregator
+##### `floatLast` 聚合器 {#floatlast-aggregator}
 
-`floatLast` computes the metric value with the maximum value for time column or 0 in default mode, or `null` in SQL-compatible mode if no row exists.
+`floatLast` 计算时间列取最大值时对应的指标值；如果不存在任何行，则在默认模式下返回 0，在 SQL 兼容模式下返回 `null`。
 
-Example:
+示例：
 ```json
 {
   "type" : "floatLast",
@@ -245,11 +244,11 @@ Example:
 }
 ```
 
-##### `longFirst` aggregator
+##### `longFirst` 聚合器 {#longfirst-aggregator}
 
-`longFirst` computes the metric value with the minimum value for time column or 0 in default mode, or `null` in SQL-compatible mode if no row exists.
+`longFirst` 计算时间列取最小值时对应的指标值；如果不存在任何行，则在默认模式下返回 0，在 SQL 兼容模式下返回 `null`。
 
-Example:
+示例：
 ```json
 {
   "type" : "longFirst",
@@ -258,11 +257,11 @@ Example:
 }
 ```
 
-##### `longLast` aggregator
+##### `longLast` 聚合器 {#longlast-aggregator}
 
-`longLast` computes the metric value with the maximum value for time column or 0 in default mode, or `null` in SQL-compatible mode if no row exists.
+`longLast` 计算时间列取最大值时对应的指标值；如果不存在任何行，则在默认模式下返回 0，在 SQL 兼容模式下返回 `null`。
 
-Example:
+示例：
 ```json
 {
   "type" : "longLast",
@@ -272,22 +271,22 @@ Example:
 }
 ```
 
-#### String first and last aggregators
+#### 字符串 first 和 last 聚合器 {#string-first-and-last-aggregators}
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be "stringFirst", "stringLast". | Yes |
-| `name` | Output name for the first or last value. | Yes |
-| `fieldName` | Name of the input column to compute the first or last value over. | Yes |
-| `timeColumn` | Name of the input column to use for time values. Must be a LONG typed column. | No. Defaults to `__time`. |
-| `maxStringBytes` | Maximum size of string values to accumulate when computing the first or last value per group. Values longer than this will be truncated. | No. Defaults to 1024. |
+| `type` | 必须为 "stringFirst"、"stringLast"。 | 是 |
+| `name` | 第一个值或最后一个值的输出名称。 | 是 |
+| `fieldName` | 要计算第一个值或最后一个值的输入列名称。 | 是 |
+| `timeColumn` | 用作时间值的输入列名称，必须是 LONG 类型的列。 | 否。默认为 `__time`。 |
+| `maxStringBytes` | 计算每个分组的第一个值或最后一个值时，所累积字符串值的最大大小。超过该长度的值会被截断。 | 否。默认为 1024。 |
 
 
-#### `stringFirst` aggregator
+#### `stringFirst` 聚合器 {#stringfirst-aggregator}
 
-`stringFirst` computes the metric value with the minimum value for time column or `null` if no row exists.
+`stringFirst` 计算时间列取最小值时对应的指标值；如果不存在任何行，则返回 `null`。
 
-Example:
+示例：
 ```json
 {
   "type" : "stringFirst",
@@ -298,11 +297,11 @@ Example:
 }
 ```
 
-#### `stringLast` aggregator
+#### `stringLast` 聚合器 {#stringlast-aggregator}
 
-`stringLast` computes the metric value with the maximum value for time column or `null` if no row exists.
+`stringLast` 计算时间列取最大值时对应的指标值；如果不存在任何行，则返回 `null`。
 
-Example:
+示例：
 ```json
 {
   "type" : "stringLast",
@@ -311,24 +310,24 @@ Example:
 }
 ```
 
-### ANY aggregators
+### ANY 聚合器 {#any-aggregators}
 
-(Double/Float/Long/String) ANY aggregator cannot be used in ingestion spec, and should only be specified as part of queries.
+（Double/Float/Long/String）ANY 聚合器不能在摄取规范中使用，只能在查询中指定。
 
-Returns any value including null. This aggregator can simplify and optimize the performance by returning the first encountered value (including null)
+返回任意一个值（包括 null）。该聚合器直接返回遇到的第一个值（包括 null），从而简化计算并优化性能。
 
-#### Numeric any aggregators
-| Property | Description | Required |
+#### 数值型 any 聚合器 {#numeric-any-aggregators}
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be "doubleAny", "floatAny", or "longAny". | Yes |
-| `name` | Output name for the value. | Yes |
-| `fieldName` | Name of the input column to compute the value over. | Yes |
+| `type` | 必须为 "doubleAny"、"floatAny" 或 "longAny"。 | 是 |
+| `name` | 值的输出名称。 | 是 |
+| `fieldName` | 要计算值的输入列名称。 | 是 |
 
-##### `doubleAny` aggregator
+##### `doubleAny` 聚合器 {#doubleany-aggregator}
 
-`doubleAny` returns any double metric value.
+`doubleAny` 返回任意一个 double 类型的指标值。
 
-Example:
+示例：
 ```json
 {
   "type" : "doubleAny",
@@ -337,11 +336,11 @@ Example:
 }
 ```
 
-##### `floatAny` aggregator
+##### `floatAny` 聚合器 {#floatany-aggregator}
 
-`floatAny` returns any float metric value.
+`floatAny` 返回任意一个 float 类型的指标值。
 
-Example:
+示例：
 ```json
 {
   "type" : "floatAny",
@@ -350,11 +349,11 @@ Example:
 }
 ```
 
-##### `longAny` aggregator
+##### `longAny` 聚合器 {#longany-aggregator}
 
-`longAny` returns any long metric value.
+`longAny` 返回任意一个 long 类型的指标值。
 
-Example:
+示例：
 ```json
 {
   "type" : "longAny",
@@ -363,19 +362,19 @@ Example:
 }
 ```
 
-#### `stringAny` aggregator
+#### `stringAny` 聚合器 {#stringany-aggregator}
 
-`stringAny` returns any string value present in the input.
+`stringAny` 返回输入中存在的任意一个字符串值。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be "stringAny". | Yes |
-| `name` | Output name for the value. | Yes |
-| `fieldName` | Name of the input column to compute the value over. | Yes |
-| `maxStringBytes` | Maximum size of string values to accumulate when computing the first or last value per group. Values longer than this will be truncated. | No. Defaults to 1024. |
-| `aggregateMultipleValues` | `aggregateMultipleValues` is an optional boolean flag controls the behavior of aggregating a [multi-value dimension](./multi-value-dimensions.md). `aggregateMultipleValues` is set as true by default and returns the stringified array in case of a multi-value dimension. By setting it to false, function will return first value instead. | No. Defaults to true. |
+| `type` | 必须为 "stringAny"。 | 是 |
+| `name` | 值的输出名称。 | 是 |
+| `fieldName` | 要计算值的输入列名称。 | 是 |
+| `maxStringBytes` | 计算每个分组的第一个值或最后一个值时，所累积字符串值的最大大小。超过该长度的值会被截断。 | 否。默认为 1024。 |
+| `aggregateMultipleValues` | `aggregateMultipleValues` 是一个可选的布尔标志，用于控制对[多值维度](./multi-value-dimensions.md)的聚合行为。`aggregateMultipleValues` 默认为 true，对于多值维度会返回字符串化的数组。如果设置为 false，函数将改为返回第一个值。 | 否。默认为 true。 |
 
-Example:
+示例：
 ```json
 {
   "type" : "stringAny",
@@ -387,117 +386,117 @@ Example:
 
 <a name="approx"></a>
 
-## Approximate aggregations
+## 近似聚合 {#approximate-aggregations}
 
-### Count distinct
+### 去重计数 {#count-distinct}
 
-#### Apache DataSketches Theta Sketch
+#### Apache DataSketches Theta Sketch {#apache-datasketches-theta-sketch}
 
-The [DataSketches Theta Sketch](../development/extensions-core/datasketches-theta.md) extension-provided aggregator gives distinct count estimates with support for set union, intersection, and difference post-aggregators, using Theta sketches from the [Apache DataSketches](https://datasketches.apache.org/) library.
+[DataSketches Theta Sketch](../development/extensions-core/datasketches-theta.md) 扩展提供的聚合器使用 [Apache DataSketches](https://datasketches.apache.org/) 库中的 Theta sketch 给出去重计数的估计值，并支持集合并集、交集和差集后聚合器。
 
-#### Apache DataSketches HLL Sketch
+#### Apache DataSketches HLL Sketch {#apache-datasketches-hll-sketch}
 
-The [DataSketches HLL Sketch](../development/extensions-core/datasketches-hll.md) extension-provided aggregator gives distinct count estimates using the HyperLogLog algorithm.
+[DataSketches HLL Sketch](../development/extensions-core/datasketches-hll.md) 扩展提供的聚合器使用 HyperLogLog 算法给出去重计数的估计值。
 
-Compared to the Theta sketch, the HLL sketch does not support set operations and has slightly slower update and merge speed, but requires significantly less space.
+与 Theta sketch 相比，HLL sketch 不支持集合运算，更新和合并速度也略慢，但所需的空间要小得多。
 
-#### Cardinality, hyperUnique
-
-:::info
-For new use cases, we recommend evaluating [DataSketches Theta Sketch](../development/extensions-core/datasketches-theta.md) or [DataSketches HLL Sketch](../development/extensions-core/datasketches-hll.md) instead.
-The DataSketches aggregators are generally able to offer more flexibility and better accuracy than the classic Druid `cardinality` and `hyperUnique` aggregators.
-:::
-
-The [Cardinality and HyperUnique](../querying/hll-old.md) aggregators are older aggregator implementations available by default in Druid that also provide distinct count estimates using the HyperLogLog algorithm. The newer DataSketches Theta and HLL extension-provided aggregators described above have superior accuracy and performance and are recommended instead.
-
-The DataSketches team has published a [comparison study](https://datasketches.apache.org/docs/HLL/HllSketchVsDruidHyperLogLogCollector.html) between Druid's original HLL algorithm and the DataSketches HLL algorithm. Based on the demonstrated advantages of the DataSketches implementation, we are recommending using them in preference to Druid's original HLL-based aggregators.
-However, to ensure backwards compatibility, we will continue to support the classic aggregators.
-
-Please note that `hyperUnique` aggregators are not mutually compatible with Datasketches HLL or Theta sketches.
-
-##### Multi-column handling
-
-Note the DataSketches Theta and HLL aggregators currently only support single-column inputs. If you were previously using the Cardinality aggregator with multiple-column inputs, equivalent operations using Theta or HLL sketches are described below:
-
-* Multi-column `byValue` Cardinality can be replaced with a union of Theta sketches on the individual input columns
-* Multi-column `byRow` Cardinality can be replaced with a Theta or HLL sketch on a single [virtual column](../querying/virtual-columns.md) that combines the individual input columns.
-
-### Histograms and quantiles
-
-#### DataSketches Quantiles Sketch
-
-The [DataSketches Quantiles Sketch](../development/extensions-core/datasketches-quantiles.md) extension-provided aggregator provides quantile estimates and histogram approximations using the numeric quantiles DoublesSketch from the [datasketches](https://datasketches.apache.org/) library.
-
-We recommend this aggregator in general for quantiles/histogram use cases, as it provides formal error bounds and has distribution-independent accuracy.
-
-#### Moments Sketch (Experimental)
-
-The [Moments Sketch](../development/extensions-contrib/momentsketch-quantiles.md) extension-provided aggregator is an experimental aggregator that provides quantile estimates using the [Moments Sketch](https://github.com/stanford-futuredata/momentsketch).
-
-The Moments Sketch aggregator is provided as an experimental option. It is optimized for merging speed and it can have higher aggregation performance compared to the DataSketches quantiles aggregator. However, the accuracy of the Moments Sketch is distribution-dependent, so users will need to empirically verify that the aggregator is suitable for their input data.
-
-As a general guideline for experimentation, the [Moments Sketch paper](https://arxiv.org/pdf/1803.01969.pdf) points out that this algorithm works better on inputs with high entropy. In particular, the algorithm is not a good fit when the input data consists of a small number of clustered discrete values.
-
-#### Fixed Buckets Histogram
-
-Druid also provides a [simple histogram implementation](../development/extensions-core/approximate-histograms.md#fixed-buckets-histogram) that uses a fixed range and fixed number of buckets with support for quantile estimation, backed by an array of bucket count values.
-
-The fixed buckets histogram can perform well when the distribution of the input data allows a small number of buckets to be used.
-
-We do not recommend the fixed buckets histogram for general use, as its usefulness is extremely data dependent. However, it is made available for users that have already identified use cases where a fixed buckets histogram is suitable.
-
-#### Approximate Histogram (deprecated)
+#### Cardinality、hyperUnique {#cardinality-hyperunique}
 
 :::info
-The Approximate Histogram aggregator is deprecated.
-There are a number of other quantile estimation algorithms that offer better performance, accuracy, and memory footprint.
-We recommend using [DataSketches Quantiles](../development/extensions-core/datasketches-quantiles.md) instead.
+对于新的使用场景，我们建议改为评估 [DataSketches Theta Sketch](../development/extensions-core/datasketches-theta.md) 或 [DataSketches HLL Sketch](../development/extensions-core/datasketches-hll.md)。
+与经典的 Druid `cardinality` 和 `hyperUnique` 聚合器相比，DataSketches 聚合器通常更灵活，准确度也更高。
 :::
 
-The [Approximate Histogram](../development/extensions-core/approximate-histograms.md) extension-provided aggregator also provides quantile estimates and histogram approximations, based on [http://jmlr.org/papers/volume11/ben-haim10a/ben-haim10a.pdf](http://jmlr.org/papers/volume11/ben-haim10a/ben-haim10a.pdf).
+[Cardinality 和 HyperUnique](../querying/hll-old.md) 聚合器是 Druid 默认提供的较早的聚合器实现，它们同样使用 HyperLogLog 算法给出去重计数的估计值。上文介绍的较新的 DataSketches Theta 和 HLL 扩展聚合器在准确度和性能方面都更胜一筹，建议改用它们。
 
-The algorithm used by this deprecated aggregator is highly distribution-dependent and its output is subject to serious distortions when the input does not fit within the algorithm's limitations.
+DataSketches 团队发布了一份 Druid 原有 HLL 算法与 DataSketches HLL 算法之间的[对比研究](https://datasketches.apache.org/docs/HLL/HllSketchVsDruidHyperLogLogCollector.html)。基于 DataSketches 实现所展现出的优势，我们建议优先使用它们，而不是 Druid 原有的基于 HLL 的聚合器。
+不过，为了保证向后兼容，我们会继续支持这些经典聚合器。
 
-A [study published by the DataSketches team](https://datasketches.apache.org/docs/QuantilesStudies/DruidApproxHistogramStudy.html) demonstrates some of the known failure modes of this algorithm:
+请注意，`hyperUnique` 聚合器与 Datasketches HLL sketch 或 Theta sketch 互不兼容。
 
-- The algorithm's quantile calculations can fail to provide results for a large range of rank values (all ranks less than 0.89 in the example used in the study), returning all zeroes instead.
-- The algorithm can completely fail to record spikes in the tail ends of the distribution
-- In general, the histogram produced by the algorithm can deviate significantly from the true histogram, with no bounds on the errors.
+##### 多列处理 {#multi-column-handling}
 
-It is not possible to determine a priori how well this aggregator will behave for a given input stream, nor does the aggregator provide any indication that serious distortions are present in the output.
+请注意，DataSketches Theta 和 HLL 聚合器目前只支持单列输入。如果你以前对多列输入使用 Cardinality 聚合器，可以按如下方式使用 Theta 或 HLL sketch 实现等效操作：
 
-For these reasons, we have deprecated this aggregator and recommend using the DataSketches Quantiles aggregator instead for new and existing use cases, although we will continue to support Approximate Histogram for backwards compatibility.
+* 多列 `byValue` Cardinality 可以替换为对各输入列分别计算的 Theta sketch 的并集。
+* 多列 `byRow` Cardinality 可以替换为对单个[虚拟列](../querying/virtual-columns.md)计算的 Theta 或 HLL sketch，该虚拟列将各输入列组合在一起。
+
+### 直方图和分位数 {#histograms-and-quantiles}
+
+#### DataSketches Quantiles Sketch {#datasketches-quantiles-sketch}
+
+[DataSketches Quantiles Sketch](../development/extensions-core/datasketches-quantiles.md) 扩展提供的聚合器使用 [datasketches](https://datasketches.apache.org/) 库中的数值分位数 DoublesSketch，提供分位数估计和直方图近似。
+
+对于分位数/直方图的使用场景，我们通常推荐使用该聚合器，因为它提供了形式化的误差界限，且准确度与数据分布无关。
+
+#### Moments Sketch（实验性） {#moments-sketch-experimental}
+
+[Moments Sketch](../development/extensions-contrib/momentsketch-quantiles.md) 扩展提供的聚合器是一个实验性聚合器，它使用 [Moments Sketch](https://github.com/stanford-futuredata/momentsketch) 提供分位数估计。
+
+Moments Sketch 聚合器作为实验性选项提供。它针对合并速度进行了优化，与 DataSketches 分位数聚合器相比，聚合性能可能更高。不过，Moments Sketch 的准确度依赖于数据分布，因此用户需要通过实际验证来确认该聚合器是否适合自己的输入数据。
+
+作为实验的一般性指导，[Moments Sketch 论文](https://arxiv.org/pdf/1803.01969.pdf)指出，该算法在高熵输入上效果更好。特别是当输入数据由少量聚集的离散值组成时，该算法并不适用。
+
+#### 固定分桶直方图 {#fixed-buckets-histogram}
+
+Druid 还提供了一种[简单的直方图实现](../development/extensions-core/approximate-histograms.md#fixed-buckets-histogram)，它使用固定的范围和固定数量的分桶，支持分位数估计，底层由一个分桶计数值数组支撑。
+
+当输入数据的分布允许只使用少量分桶时，固定分桶直方图可以有良好的表现。
+
+我们不建议将固定分桶直方图用于一般用途，因为它的实用性极度依赖于数据。不过，对于已经确定固定分桶直方图适合其使用场景的用户，仍然可以使用它。
+
+#### 近似直方图（已弃用） {#approximate-histogram-deprecated}
+
+:::info
+近似直方图（Approximate Histogram）聚合器已弃用。
+还有许多其他分位数估计算法，在性能、准确度和内存占用方面都更好。
+我们建议改用 [DataSketches Quantiles](../development/extensions-core/datasketches-quantiles.md)。
+:::
+
+[近似直方图](../development/extensions-core/approximate-histograms.md)扩展提供的聚合器同样提供分位数估计和直方图近似，其实现基于 [http://jmlr.org/papers/volume11/ben-haim10a/ben-haim10a.pdf](http://jmlr.org/papers/volume11/ben-haim10a/ben-haim10a.pdf)。
+
+这个已弃用的聚合器所使用的算法高度依赖于数据分布，当输入不符合算法的限制条件时，其输出会出现严重失真。
+
+[DataSketches 团队发布的一项研究](https://datasketches.apache.org/docs/QuantilesStudies/DruidApproxHistogramStudy.html)展示了该算法的一些已知失效模式：
+
+- 该算法的分位数计算可能在很大的排名值范围内无法给出结果（在该研究所用的示例中，所有小于 0.89 的排名都是如此），而是全部返回 0。
+- 该算法可能完全无法记录分布尾部的尖峰。
+- 总体而言，该算法生成的直方图可能与真实直方图存在显著偏差，且误差没有界限。
+
+对于给定的输入流，无法预先判断该聚合器的表现如何，而且当输出出现严重失真时，聚合器也不会给出任何提示。
+
+基于以上原因，我们已弃用该聚合器，并建议在新的和现有的使用场景中改用 DataSketches Quantiles 聚合器；不过为了向后兼容，我们会继续支持近似直方图。
 
 
-## Expression aggregations
+## 表达式聚合 {#expression-aggregations}
 
-### Expression aggregator
+### 表达式聚合器 {#expression-aggregator}
 
-Aggregates results using [Druid expressions](./math-expr.md) functions to facilitate building custom functions.
+使用 [Druid 表达式](./math-expr.md)函数聚合结果，便于构建自定义函数。
 
-The expression aggregator can be used at query time with any intermediate type. It can also be used at ingest time, but
-only when the type of `initialValue` is a primitive numeric type (`LONG` or `DOUBLE`) and matches the type of
-`initialCombineValue`. Other intermediate types, such as strings, arrays, and complex types, are query-time only.
+表达式聚合器可以在查询时配合任意中间类型使用。它也可以在摄取时使用，但
+仅限于 `initialValue` 的类型是基本数值类型（`LONG` 或 `DOUBLE`）且与
+`initialCombineValue` 的类型一致的情况。其他中间类型（例如字符串、数组和复杂类型）只能在查询时使用。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be "expression". | Yes |
-| `name` | The aggregator output name. | Yes |
-| `fields` | The list of aggregator input columns. | Yes |
-| `accumulatorIdentifier` | The variable which identifies the accumulator value in the `fold` and `combine` expressions. | No. Default `__acc`.|
-| `fold` | The expression to accumulate values from `fields`. The result of the expression is stored in `accumulatorIdentifier` and available to the next computation. | Yes |
-| `combine` | The expression to combine the results of various `fold` expressions of each segment when merging results. The input is available to the expression as a variable identified by the `name`. | No. Default to `fold` expression if the expression has a single input in `fields`.|
-| `compare` | The comparator expression which can only refer to two input variables, `o1` and `o2`, where `o1` and `o2` are the output of `fold` or `combine` expressions, and must adhere to the Java comparator contract. If not set, the aggregator will try to fall back to an output type appropriate comparator. | No |
-| `finalize` | The finalize expression which can only refer to a single input variable, `o`. This expression is used to perform any final transformation of the output of the `fold` or `combine` expressions. If not set, then the value is not transformed. | No |
-| `initialValue` | The initial value of the accumulator for the `fold` (and `combine`, if `InitialCombineValue` is null) expression. | Yes |
-| `initialCombineValue` | The initial value of the accumulator for the `combine` expression. | No. Default `initialValue`. |
-| `isNullUnlessAggregated` | If true, sets the default output value to `null` when the aggregator does not process any rows. If false, Druid computes the value as the result of running the expressions with initial values. | No. Defaults to `true`. |
-| `shouldAggregateNullInputs` | Indicates if the `fold` expression should operate on any `null` input values. | No. Defaults to `true`. |
-| `shouldCombineAggregateNullInputs` | Indicates if the `combine` expression should operate on any `null` input values. | No. Defaults to the value of `shouldAggregateNullInputs`. |
-| `maxSizeBytes` | Maximum size in bytes that variably sized aggregator output types such as strings and arrays are allowed to grow to before the aggregation fails. | No. Default is 8192 bytes. |
+| `type` | 必须为 "expression"。 | 是 |
+| `name` | 聚合器的输出名称。 | 是 |
+| `fields` | 聚合器输入列的列表。 | 是 |
+| `accumulatorIdentifier` | 在 `fold` 和 `combine` 表达式中标识累加器值的变量。 | 否。默认为 `__acc`。|
+| `fold` | 对 `fields` 中的值进行累加的表达式。表达式的结果存储在 `accumulatorIdentifier` 中，可供下一次计算使用。 | 是 |
+| `combine` | 在合并结果时，用于组合各个段上 `fold` 表达式结果的表达式。输入以 `name` 所标识的变量的形式提供给该表达式。 | 否。如果 `fields` 中只有一个输入，则默认为 `fold` 表达式。|
+| `compare` | 比较器表达式，只能引用 `o1` 和 `o2` 两个输入变量，其中 `o1` 和 `o2` 是 `fold` 或 `combine` 表达式的输出，并且必须遵守 Java 比较器的约定。如果未设置，聚合器会尝试回退到与输出类型相匹配的比较器。 | 否 |
+| `finalize` | 最终化表达式，只能引用单个输入变量 `o`。该表达式用于对 `fold` 或 `combine` 表达式的输出执行最终转换。如果未设置，则不对值进行转换。 | 否 |
+| `initialValue` | `fold` 表达式（如果 `InitialCombineValue` 为 null，则也包括 `combine` 表达式）中累加器的初始值。 | 是 |
+| `initialCombineValue` | `combine` 表达式中累加器的初始值。 | 否。默认为 `initialValue`。 |
+| `isNullUnlessAggregated` | 如果为 true，当聚合器没有处理任何行时，将默认输出值设为 `null`。如果为 false，Druid 会以使用初始值运行表达式所得的结果作为该值。 | 否。默认为 `true`。 |
+| `shouldAggregateNullInputs` | 指示 `fold` 表达式是否处理 `null` 输入值。 | 否。默认为 `true`。 |
+| `shouldCombineAggregateNullInputs` | 指示 `combine` 表达式是否处理 `null` 输入值。 | 否。默认为 `shouldAggregateNullInputs` 的值。 |
+| `maxSizeBytes` | 对于字符串、数组等大小可变的聚合器输出类型，在聚合失败之前允许增长到的最大字节数。 | 否。默认为 8192 字节。 |
 
-#### Example: a "count" aggregator
-The initial value is `0`. `fold` adds `1` for each row processed.
+#### 示例：“count”聚合器 {#example-a-count-aggregator}
+初始值为 `0`。每处理一行，`fold` 就加 `1`。
 
 ```json
 {
@@ -510,8 +509,8 @@ The initial value is `0`. `fold` adds `1` for each row processed.
 }
 ```
 
-#### Example: a "sum" aggregator
-The initial value is `0`. `fold` adds the numeric value `column_a` for each row processed.
+#### 示例：“sum”聚合器 {#example-a-sum-aggregator}
+初始值为 `0`。每处理一行，`fold` 就加上数值 `column_a`。
 
 ```json
 {
@@ -523,8 +522,8 @@ The initial value is `0`. `fold` adds the numeric value `column_a` for each row 
 }
 ```
 
-#### Example: a "distinct array element" aggregator, sorted by array_length
-The initial value is an empty array. `fold` adds the elements of `column_a` to the accumulator using set semantics, `combine` merges the sets, and `compare` orders the values by `array_length`.
+#### 示例：按 array_length 排序的“distinct array element”聚合器 {#example-a-distinct-array-element-aggregator-sorted-by-array-length}
+初始值为空数组。`fold` 以集合语义将 `column_a` 的元素添加到累加器中，`combine` 合并这些集合，`compare` 按 `array_length` 对值进行排序。
 
 ```json
 {
@@ -538,8 +537,8 @@ The initial value is an empty array. `fold` adds the elements of `column_a` to t
 }
 ```
 
-#### Example: an "approximate count" aggregator using the built-in hyper-unique
-Similar to the cardinality aggregator, the default value is an empty hyper-unique sketch, `fold` adds the value of `column_a` to the sketch, `combine` merges the sketches, and `finalize` gets the estimated count from the accumulated sketch.
+#### 示例：使用内置 hyper-unique 的“approximate count”聚合器 {#example-an-approximate-count-aggregator-using-the-built-in-hyper-unique}
+与 cardinality 聚合器类似，默认值是一个空的 hyper-unique sketch，`fold` 将 `column_a` 的值添加到 sketch 中，`combine` 合并这些 sketch，`finalize` 从累积的 sketch 中获取计数估计值。
 
 ```json
 {
@@ -553,21 +552,21 @@ Similar to the cardinality aggregator, the default value is an empty hyper-uniqu
 }
 ```
 
-### JavaScript aggregator
+### JavaScript 聚合器 {#javascript-aggregator}
 
-Computes an arbitrary JavaScript function over a set of columns (both metrics and dimensions are allowed). Your
-JavaScript functions are expected to return floating-point values.
+对一组列（指标和维度均可）计算任意 JavaScript 函数。你的
+JavaScript 函数应当返回浮点值。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be "javascript". | Yes |
-| `name` | The aggregator output name. | Yes |
-| `fieldNames` | The list of aggregator input columns. | Yes |
-| `fnAggregate` | JavaScript function that updates partial aggregate based on the current row values, and returns the updated partial aggregate. | Yes |
-| `fnCombine` | JavaScript function to combine partial aggregates and return the combined result. | Yes |
-| `fnReset` | JavaScript function that returns the 'initial' value. | Yes |
+| `type` | 必须为 "javascript"。 | 是 |
+| `name` | 聚合器的输出名称。 | 是 |
+| `fieldNames` | 聚合器输入列的列表。 | 是 |
+| `fnAggregate` | 根据当前行的值更新部分聚合结果并返回更新后部分聚合结果的 JavaScript 函数。 | 是 |
+| `fnCombine` | 组合部分聚合结果并返回组合结果的 JavaScript 函数。 | 是 |
+| `fnReset` | 返回“初始”值的 JavaScript 函数。 | 是 |
 
-#### Example
+#### 示例 {#example}
 
 ```json
 {
@@ -581,28 +580,28 @@ JavaScript functions are expected to return floating-point values.
 ```
 
 :::info
-JavaScript-based functionality is disabled by default. Refer to the Druid [JavaScript programming guide](../development/javascript.md) for guidelines about using Druid's JavaScript functionality, including instructions on how to enable it.
+基于 JavaScript 的功能默认处于禁用状态。有关使用 Druid JavaScript 功能的指南（包括如何启用该功能），请参阅 Druid [JavaScript 编程指南](../development/javascript.md)。
 :::
 
 
-## Miscellaneous aggregations
+## 其他聚合 {#miscellaneous-aggregations}
 
-### Filtered aggregator
+### 过滤聚合器 {#filtered-aggregator}
 
-A filtered aggregator wraps any given aggregator, but only aggregates the values for which the given dimension filter matches.
+过滤聚合器（filtered aggregator）可以包装任意给定的聚合器，但只对与给定维度过滤器匹配的值进行聚合。
 
-This makes it possible to compute the results of a filtered and an unfiltered aggregation simultaneously, without having to issue multiple queries, and use both results as part of post-aggregations.
+这样就可以同时计算过滤聚合和未过滤聚合的结果，而无需发出多个查询，并且可以在后聚合中同时使用这两个结果。
 
-If only the filtered results are required, consider putting the filter on the query itself. This will be much faster since it does not require scanning all the data.
+如果只需要过滤后的结果，可以考虑将过滤器放在查询本身上。这样会快得多，因为不需要扫描全部数据。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be "filtered". | Yes |
-| `name` | The aggregator output name. | No |
-| `aggregator` | Inline aggregator specification. | Yes |
-| `filter` | Inline [filter](./filters.md) specification. | Yes |
+| `type` | 必须为 "filtered"。 | 是 |
+| `name` | 聚合器的输出名称。 | 否 |
+| `aggregator` | 内联的聚合器规范。 | 是 |
+| `filter` | 内联的[过滤器](./filters.md)规范。 | 是 |
 
-Example:
+示例：
 ```json
 {
   "type": "filtered",
@@ -620,34 +619,34 @@ Example:
 }
 ```
 
-### Grouping aggregator
+### Grouping 聚合器 {#grouping-aggregator}
 
-A grouping aggregator can only be used as part of GroupBy queries which have a subtotal spec. It returns a number for
-each output row that lets you infer whether a particular dimension is included in the sub-grouping used for that row. You can pass
-a *non-empty* list of dimensions to this aggregator which *must* be a subset of dimensions that you are grouping on. 
+grouping 聚合器只能用于带有 subtotal 规范的 GroupBy 查询。它为每个输出行
+返回一个数字，你可以据此推断该行所使用的子分组是否包含某个特定维度。你可以向该聚合器
+传入一个*非空*的维度列表，该列表*必须*是你分组所用维度的子集。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | --- | --- | --- |
-| `type` | Must be "grouping". | Yes |
-| `name` | The aggregator output name. | Yes |
-| `groupings` | The list of columns to use in the grouping set. | Yes |
+| `type` | 必须为 "grouping"。 | 是 |
+| `name` | 聚合器的输出名称。 | 是 |
+| `groupings` | 分组集中要使用的列的列表。 | 是 |
 
 
-For example, the following aggregator has `["dim1", "dim2"]` as input dimensions:
+例如，下面的聚合器以 `["dim1", "dim2"]` 作为输入维度：
 
 ```json
 { "type" : "grouping", "name" : "someGrouping", "groupings" : ["dim1", "dim2"] }
 ```
 
-and used in a grouping query with `[["dim1", "dim2"], ["dim1"], ["dim2"], []]` as subtotals, the
-possible output of the aggregator is:
+如果在以 `[["dim1", "dim2"], ["dim1"], ["dim2"], []]` 作为 subtotal 的分组查询中使用它，
+该聚合器可能的输出如下：
 
-| subtotal used in query | Output | (bits representation) |
+| 查询中使用的 subtotal | 输出 | （位表示） |
 |------------------------|--------|-----------------------|
 | `["dim1", "dim2"]`       | 0      | (00)                  |
 | `["dim1"]`               | 1      | (01)                  |
 | `["dim2"]`               | 2      | (10)                  |
 | `[]`                     | 3      | (11)                  |  
 
-As the example illustrates, you can think of the output number as an unsigned _n_ bit number where _n_ is the number of dimensions passed to the aggregator. 
-Druid sets the bit at position X for the number to 0 if the sub-grouping includes a dimension at position X in the aggregator input. Otherwise, Druid sets this bit to 1.
+如本例所示，你可以把输出数字看作一个 *n* 位无符号数，其中 *n* 是传给该聚合器的维度数量。
+如果子分组包含聚合器输入中位置 X 处的维度，Druid 就将该数字中位置 X 处的位设为 0，否则将该位设为 1。

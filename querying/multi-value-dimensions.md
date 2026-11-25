@@ -1,6 +1,5 @@
 ---
-title: "Multi-value dimensions"
-untranslated: true
+title: "多值维度"
 ---
 
 <!--
@@ -22,23 +21,20 @@ untranslated: true
   ~ under the License.
   -->
 
-# Multi-value dimensions
+# 多值维度
 
-Apache&circledR; Druid supports "multi-value" string dimensions. Multi-value string dimensions result from input fields that contain an
-array of values instead of a single value, such as the `tags` values in the following JSON array example: 
+Apache&circledR; Druid 支持“多值”字符串维度。当输入字段包含一个值数组而不是单个值时，就会产生多值字符串维度，例如下面 JSON 数组示例中的 `tags` 值：
 
 ```
 {"timestamp": "2011-01-12T00:00:00.000Z", "tags": ["t1","t2","t3"]} 
 ```
 
-It is important to be aware that multi-value dimensions are distinct from [array types](arrays.md). While array types behave like standard SQL arrays, multi-value dimensions do not. This document describes the behavior of multi-value dimensions, and some additional details can be found in the [SQL data type documentation](sql-data-types.md#multi-value-strings-behavior).
+需要注意，多值维度与[数组类型](arrays.md)是不同的。数组类型的行为与标准 SQL 数组一致，而多值维度并非如此。本文介绍多值维度的行为，更多细节可参阅 [SQL 数据类型文档](sql-data-types.md#multi-value-strings-behavior)。
 
-This document describes inserting, filtering, and grouping behavior for multi-value dimensions. For information about the internal representation of multi-value dimensions, see
-[segments documentation](../design/segments.md#multi-value-columns). Examples in this document
-are in the form of both [SQL](sql.md) and [native Druid queries](querying.md). Refer to the [Druid SQL documentation](sql-multivalue-string-functions.md) for details
-about the functions available for using multi-value string dimensions in SQL.
+本文介绍多值维度的插入、过滤和分组行为。关于多值维度的内部表示，请参阅[段文档](../design/segments.md#multi-value-columns)。本文中的示例同时提供
+[SQL](sql.md) 和 [Druid 原生查询](querying.md)两种形式。关于在 SQL 中处理多值字符串维度可用的函数，请参阅 [Druid SQL 文档](sql-multivalue-string-functions.md)。
 
-The following sections describe inserting, filtering, and grouping behavior based on the following example data, which includes a multi-value dimension, `tags`.
+下面各节基于以下示例数据介绍插入、过滤和分组行为，这些数据包含一个多值维度 `tags`。
 
 ```json lines
 {"timestamp": "2011-01-12T00:00:00.000Z", "label": "row1", "tags": ["t1","t2","t3"]}
@@ -47,14 +43,14 @@ The following sections describe inserting, filtering, and grouping behavior base
 {"timestamp": "2011-01-14T00:00:00.000Z", "label": "row4", "tags": []}
 ```
 
-## Ingestion
+## 摄取 {#ingestion}
 
-### Native batch and streaming ingestion
-When using native [batch](../ingestion/native-batch.md) or streaming ingestion such as with [Apache Kafka&circledR;](../ingestion/kafka-ingestion.md), the Druid web console data loader can detect multi-value dimensions and configure the `dimensionsSpec` accordingly.
+### 原生批量摄取和流式摄取 {#native-batch-and-streaming-ingestion}
+使用原生[批量](../ingestion/native-batch.md)摄取或流式摄取（例如 [Apache Kafka&circledR;](../ingestion/kafka-ingestion.md)）时，Druid Web 控制台的数据加载器可以检测出多值维度，并相应地配置 `dimensionsSpec`。
 
-For TSV or CSV data, you can specify the multi-value delimiters using the `listDelimiter` field in the `inputFormat`. JSON data must be formatted as a JSON array to be ingested as a multi-value dimension. JSON data does not require `inputFormat` configuration.
+对于 TSV 或 CSV 数据，可以使用 `inputFormat` 中的 `listDelimiter` 字段指定多值分隔符。JSON 数据必须格式化为 JSON 数组，才能作为多值维度摄取。JSON 数据不需要配置 `inputFormat`。
 
-The following shows an example `dimensionsSpec` for native ingestion of the data used in this document:
+下面是使用原生摄取导入本文示例数据时的 `dimensionsSpec` 示例：
 
 ```
 "dimensions": [
@@ -71,17 +67,17 @@ The following shows an example `dimensionsSpec` for native ingestion of the data
 ],
 ```
 
-By default, Druid sorts values in multi-value dimensions. This behavior is controlled by the `SORTED_ARRAY` value of the `multiValueHandling` field. Alternatively, you can specify multi-value handling as:
+默认情况下，Druid 会对多值维度中的值进行排序。这一行为由 `multiValueHandling` 字段的 `SORTED_ARRAY` 值控制。你也可以将多值处理方式指定为：
 
-* `SORTED_SET`: results in the removal of duplicate values
-* `ARRAY`: retains the original order of the values
+* `SORTED_SET`：删除重复值
+* `ARRAY`：保留值的原始顺序
 
-See [Dimension Objects](../ingestion/ingestion-spec.md#dimension-objects) for information on configuring multi-value handling.
+关于如何配置多值处理方式，请参阅[维度对象](../ingestion/ingestion-spec.md#dimension-objects)。
 
-### SQL-based ingestion
-Multi-value dimensions can also be inserted with [SQL-based ingestion](../multi-stage-query/index.md). The functions `MV_TO_ARRAY` and `ARRAY_TO_MV` can assist in converting `VARCHAR` to `VARCHAR ARRAY` and `VARCHAR ARRAY` into `VARCHAR` respectively. `multiValueHandling` is not available when using the multi-stage query engine to insert data.
+### 基于 SQL 的摄取 {#sql-based-ingestion}
+多值维度也可以通过[基于 SQL 的摄取](../multi-stage-query/index.md)插入。函数 `MV_TO_ARRAY` 和 `ARRAY_TO_MV` 分别可以帮助将 `VARCHAR` 转换为 `VARCHAR ARRAY`，以及将 `VARCHAR ARRAY` 转换为 `VARCHAR`。使用多阶段查询引擎插入数据时，`multiValueHandling` 不可用。
 
-For example, to insert the data used in this document:
+例如，插入本文所用的数据：
 ```sql
 REPLACE INTO "mvd_example" OVERWRITE ALL
 WITH "ext" AS (
@@ -102,8 +98,8 @@ FROM "ext"
 PARTITIONED BY DAY
 ```
 
-### SQL-based ingestion with rollup
-These input arrays can also be grouped prior to converting into a multi-value dimension:
+### 带 rollup 的基于 SQL 的摄取 {#sql-based-ingestion-with-rollup}
+这些输入数组也可以在转换为多值维度之前先进行分组：
 ```sql
 REPLACE INTO "mvd_example_rollup" OVERWRITE ALL
 WITH "ext" AS (
@@ -126,10 +122,10 @@ GROUP BY 1, 2, "tags"
 PARTITIONED BY DAY
 ```
 
-Notice that `ARRAY_TO_MV` is not present in the `GROUP BY` clause since we only wish to coerce the type _after_ grouping.
+注意，`GROUP BY` 子句中没有 `ARRAY_TO_MV`，因为我们只希望在分组*之后*再强制转换类型。
 
 
-The `EXTERN` is also able to refer to the `tags` input type as `VARCHAR`, which is also how a query on a Druid table containing a multi-value dimension would specify the type of the `tags` column. If this is the case you must use `MV_TO_ARRAY` since the multi-stage query engine only supports grouping on multi-value dimensions as arrays. So, they must be coerced first. These arrays must then be coerced back into `VARCHAR` in the `SELECT` part of the statement with `ARRAY_TO_MV`.
+`EXTERN` 也可以将 `tags` 的输入类型声明为 `VARCHAR`，这与在包含多值维度的 Druid 表上查询时指定 `tags` 列类型的方式相同。在这种情况下，必须使用 `MV_TO_ARRAY`，因为多阶段查询引擎只支持将多值维度作为数组进行分组，所以必须先对它们进行强制转换。之后还需要在语句的 `SELECT` 部分使用 `ARRAY_TO_MV` 将这些数组转换回 `VARCHAR`。
 
 ```sql
 REPLACE INTO "mvd_example_rollup" OVERWRITE ALL
@@ -152,22 +148,22 @@ GROUP BY 1, 2, MV_TO_ARRAY("tags")
 PARTITIONED BY DAY
 ```
 
-## Querying multi-value dimensions
+## 查询多值维度 {#querying-multi-value-dimensions}
 
-### Filtering
+### 过滤 {#filtering}
 
-All query types, as well as [filtered aggregators](aggregations.md#filtered-aggregator), can filter on multi-value
-dimensions. Filters follow these rules on multi-value dimensions:
+所有查询类型以及[过滤聚合器](aggregations.md#filtered-aggregator)都可以对多值维度进行过滤。
+过滤器在多值维度上遵循以下规则：
 
-- Value filters (like "selector", "bound", and "in") match a row if any of the values of a multi-value dimension match
-  the filter.
-- The Column Comparison filter will match a row if the dimensions have any overlap.
-- Value filters that match `null` or `""` (empty string) will match empty cells in a multi-value dimension.
-- Logical expression filters behave the same way they do on single-value dimensions: "and" matches a row if all
-  underlying filters match that row; "or" matches a row if any underlying filters match that row; "not" matches a row
-  if the underlying filter does not match the row.
+- 值过滤器（如 "selector"、"bound" 和 "in"）只要多值维度中有任意一个值与过滤器匹配，
+  就会匹配该行。
+- 列比较（Column Comparison）过滤器在维度之间存在任意重叠时匹配该行。
+- 匹配 `null` 或 `""`（空字符串）的值过滤器会匹配多值维度中的空单元格。
+- 逻辑表达式过滤器的行为与在单值维度上相同："and" 在所有底层过滤器都匹配某行时匹配该行；
+  "or" 在任意一个底层过滤器匹配某行时匹配该行；"not" 在底层过滤器不匹配某行时
+  匹配该行。
   
-The following example illustrates these rules. This query applies an "or" filter to match row1 and row2 of the dataset above, but not row3:
+下面的示例说明了这些规则。该查询使用 "or" 过滤器匹配上述数据集中的 row1 和 row2，但不匹配 row3：
 
 ```sql
 SELECT *
@@ -175,13 +171,13 @@ FROM "mvd_example_rollup"
 WHERE tags = 't1' OR tags = 't3'
 ```
 
-returns
+返回
 ```json lines
 {"__time":"2011-01-12T00:00:00.000Z","label":"row1","tags":"[\"t1\",\"t2\",\"t3\"]","count":1}
 {"__time":"2011-01-13T00:00:00.000Z","label":"row2","tags":"[\"t3\",\"t4\",\"t5\"]","count":1}
 ```
 
-Native queries can also perform filtering that would be considered a "contradiction" in SQL, such as this "and" filter which would match only row1 of the dataset above:
+原生查询还可以执行在 SQL 中会被视为“矛盾”的过滤，例如下面这个 "and" 过滤器只会匹配上述数据集中的 row1：
 
 ```
 {
@@ -201,41 +197,41 @@ Native queries can also perform filtering that would be considered a "contradict
 }
 ```
 
-which returns
+返回结果为
 ```json lines
 {"__time":"2011-01-12T00:00:00.000Z","label":"row1","tags":"[\"t1\",\"t2\",\"t3\"]","count":1}
 ```
 
-Multi-value dimensions also consider an empty row as `null`, consider:
+多值维度还会把空行视为 `null`，例如：
 ```sql
 SELECT *
 FROM "mvd_example_rollup"
 WHERE tags is null
 ```
 
-which results in:
+结果为：
 ```json lines
 {"__time":"2011-01-14T00:00:00.000Z","label":"row4","tags":null,"count":1}
 ```
 
-### Grouping
+### 分组 {#grouping}
 
-When grouping on a multi-value dimension with SQL or a native [topN](topnquery.md) or [groupBy](groupbyquery.md) queries, _all_ values 
-from matching rows will be used to generate one group per value. This behaves similarly to an implicit SQL `UNNEST`
-operation. This means it's possible for a query to return more groups than there are rows. For example, a topN on the
-dimension `tags` with filter `"t1" AND "t3"` would match only row1, and generate a result with three groups:
-`t1`, `t2`, and `t3`.
+使用 SQL 或原生 [topN](topnquery.md)、[groupBy](groupbyquery.md) 查询对多值维度进行分组时，匹配行中的*所有*值
+都会被用来为每个值生成一个分组。这类似于隐式的 SQL `UNNEST`
+操作。这意味着查询返回的分组数可能多于行数。例如，在维度
+`tags` 上使用过滤器 `"t1" AND "t3"` 的 topN 查询只会匹配 row1，并生成包含三个分组的结果：
+`t1`、`t2` 和 `t3`。
 
-If you only need to include values that match your filter, you can use the SQL functions [`MV_FILTER_ONLY`/`MV_FILTER_NONE`](sql-multivalue-string-functions.md),
-[filtered virtual column](virtual-columns.md#list-filtered-virtual-column), or [filtered dimensionSpec](dimensionspecs.md#filtered-dimensionspecs). This can also improve performance.
+如果只需要包含与过滤器匹配的值，可以使用 SQL 函数 [`MV_FILTER_ONLY`/`MV_FILTER_NONE`](sql-multivalue-string-functions.md)、
+[过滤虚拟列](virtual-columns.md#list-filtered-virtual-column)或[过滤 dimensionSpec](dimensionspecs.md#filtered-dimensionspecs)。这样还可以提升性能。
 
-#### Example: SQL grouping query with no filtering
+#### 示例：不带过滤的 SQL 分组查询 {#example-sql-grouping-query-with-no-filtering}
 ```sql
 SELECT label, tags
 FROM "mvd_example_rollup"
 GROUP BY 1,2
 ```
-results in:
+结果为：
 ```json lines
 {"label":"row1","tags":"t1"}
 {"label":"row1","tags":"t2"}
@@ -249,7 +245,7 @@ results in:
 {"label":"row4","tags":null}
 ```
 
-#### Example: SQL grouping query with a filter
+#### 示例：带过滤器的 SQL 分组查询 {#example-sql-grouping-query-with-a-filter}
 ```sql
 SELECT label, tags
 FROM "mvd_example_rollup"
@@ -257,7 +253,7 @@ WHERE label in ('row1','row2')
 GROUP BY 1,2
 ```
 
-results:
+结果：
 ```json lines
 {"label":"row1","tags":"t1"}
 {"label":"row1","tags":"t2"}
@@ -267,9 +263,9 @@ results:
 {"label":"row2","tags":"t5"}
 ```
 
-#### Example: native GroupBy query with no filtering
+#### 示例：不带过滤的原生 GroupBy 查询 {#example-native-groupby-query-with-no-filtering}
 
-See [GroupBy querying](groupbyquery.md) for details.
+详情请参阅 [GroupBy 查询](groupbyquery.md)。
 
 ```json
 {
@@ -297,7 +293,7 @@ See [GroupBy querying](groupbyquery.md) for details.
 }
 ```
 
-This query returns the following result:
+该查询返回以下结果：
 
 ```json
 [
@@ -353,11 +349,11 @@ This query returns the following result:
 ]
 ```
 
-Notice that original rows are "exploded" into multiple rows and merged.
+注意，原始行被“展开”成了多行并进行了合并。
 
-#### Example: native GroupBy query with a selector query filter
+#### 示例：带 selector 查询过滤器的原生 GroupBy 查询 {#example-native-groupby-query-with-a-selector-query-filter}
 
-See [query filters](filters.md) for details of selector query filter.
+关于 selector 查询过滤器的详情，请参阅[查询过滤器](filters.md)。
 
 ```json
 {
@@ -390,7 +386,7 @@ See [query filters](filters.md) for details of selector query filter.
 }
 ```
 
-This query returns the following result:
+该查询返回以下结果：
 
 ```json
 [
@@ -432,16 +428,16 @@ This query returns the following result:
 ]
 ```
 
-You might be surprised to see "t1", "t2", "t4" and "t5" included in the results. This is because the query filter is
-applied on the row before explosion. For multi-value dimensions, a filter for value "t3" would match row1 and row2,
-after which exploding is done. For multi-value dimensions, a query filter matches a row if any individual value inside
-the multiple values matches the query filter.
+你可能会惊讶地发现结果中包含了 "t1"、"t2"、"t4" 和 "t5"。这是因为查询过滤器是在
+展开之前作用于行的。对于多值维度，值为 "t3" 的过滤器会匹配 row1 和 row2，
+随后才进行展开。对于多值维度，只要多个值中有任意一个值与查询过滤器匹配，
+查询过滤器就会匹配该行。
 
-#### Example: native GroupBy query with selector query and dimension filters
+#### 示例：带 selector 查询过滤器和维度过滤器的原生 GroupBy 查询 {#example-native-groupby-query-with-selector-query-and-dimension-filters}
 
-To solve the problem above and to get only rows for "t3", use a "filtered dimension spec", as in the query below.
+要解决上述问题、只获取 "t3" 的行，可以像下面的查询那样使用“过滤维度规范”（filtered dimension spec）。
 
-See filtered `dimensionSpecs` in [dimensionSpecs](dimensionspecs.md#filtered-dimensionspecs) for details.
+详情请参阅 [dimensionSpecs](dimensionspecs.md#filtered-dimensionspecs) 中的过滤 `dimensionSpecs`。
 
 ```json
 {
@@ -478,7 +474,7 @@ See filtered `dimensionSpecs` in [dimensionSpecs](dimensionspecs.md#filtered-dim
 }
 ```
 
-This query returns the following result:
+该查询返回以下结果：
 
 ```json
 [
@@ -492,27 +488,27 @@ This query returns the following result:
 ]
 ```
 
-Note that, for groupBy queries, you could get similar result with a [having spec](having.md) but using a filtered
-`dimensionSpec` is much more efficient because that gets applied at the lowest level in the query processing pipeline.
-Having specs are applied at the outermost level of groupBy query processing.
+注意，对于 groupBy 查询，使用 [having spec](having.md) 也可以得到类似的结果，但使用过滤
+`dimensionSpec` 效率要高得多，因为它作用于查询处理管道的最底层。
+而 having spec 是在 groupBy 查询处理的最外层应用的。
 
-## Disable GroupBy on multi-value columns
+## 禁止在多值列上执行 GroupBy {#disable-groupby-on-multi-value-columns}
 
-You can disable the implicit unnesting behavior for groupBy by setting `groupByEnableMultiValueUnnesting: false` in your 
-[query context](query-context-reference.md). In this mode, the groupBy engine will return an error instead of completing the query. This is a safety 
-feature for situations where you believe that all dimensions are singly-valued and want the engine to reject any 
-multi-valued dimensions that were inadvertently included.
+可以在[查询上下文](query-context-reference.md)中设置 `groupByEnableMultiValueUnnesting: false`，禁用 groupBy 的隐式展开行为。
+在这种模式下，groupBy 引擎会返回错误，而不是完成查询。这是一项安全
+功能，适用于你认为所有维度都是单值、并希望引擎拒绝任何被意外包含的
+多值维度的场景。
 
-## Differences between arrays and multi-value dimensions
-Avoid confusing string arrays with [multi-value dimensions](multi-value-dimensions.md). Arrays and multi-value dimensions are stored in different column types, and query behavior is different. You can use the functions `MV_TO_ARRAY` and `ARRAY_TO_MV` to convert between the two if needed. In general, we recommend using arrays whenever possible, since they are a newer and more powerful feature and have SQL compliant behavior.
+## 数组与多值维度的区别 {#differences-between-arrays-and-multi-value-dimensions}
+不要将字符串数组与[多值维度](multi-value-dimensions.md)混淆。数组和多值维度存储在不同的列类型中，查询行为也不同。如有需要，可以使用函数 `MV_TO_ARRAY` 和 `ARRAY_TO_MV` 在两者之间转换。一般来说，我们建议尽可能使用数组，因为它是更新、更强大的功能，并且行为符合 SQL 标准。
 
-Use care during ingestion to ensure you get the type you want.
+摄取时要格外小心，确保得到你想要的类型。
 
-To get arrays when performing an ingestion using JSON ingestion specs, such as [native batch](../ingestion/native-batch.md) or streaming ingestion such as with [Apache Kafka](../ingestion/kafka-ingestion.md), use dimension type `auto` or enable `useSchemaDiscovery`. When performing a [SQL-based ingestion](../multi-stage-query/index.md), write a query that generates arrays. Arrays may contain strings or numbers.
+使用 JSON 摄取规范进行摄取时，例如[原生批量](../ingestion/native-batch.md)摄取或流式摄取（如 [Apache Kafka](../ingestion/kafka-ingestion.md)），要得到数组，请使用维度类型 `auto` 或启用 `useSchemaDiscovery`。执行[基于 SQL 的摄取](../multi-stage-query/index.md)时，编写生成数组的查询即可。数组可以包含字符串或数字。
 
-To get multi-value dimensions when performing an ingestion using JSON ingestion specs, use dimension type `string` and do not enable `useSchemaDiscovery`. When performing a [SQL-based ingestion](../multi-stage-query/index.md), wrap arrays in [`ARRAY_TO_MV`](multi-value-dimensions.md#sql-based-ingestion). Multi-value dimensions can only contain strings.
+使用 JSON 摄取规范进行摄取时，要得到多值维度，请使用维度类型 `string`，并且不要启用 `useSchemaDiscovery`。执行[基于 SQL 的摄取](../multi-stage-query/index.md)时，用 [`ARRAY_TO_MV`](multi-value-dimensions.md#sql-based-ingestion) 包裹数组。多值维度只能包含字符串。
 
-You can tell which type you have by checking the `INFORMATION_SCHEMA.COLUMNS` table, using a query like:
+可以通过查询 `INFORMATION_SCHEMA.COLUMNS` 表来判断列的类型，查询示例如下：
 
 ```sql
 SELECT COLUMN_NAME, DATA_TYPE
@@ -520,4 +516,4 @@ FROM INFORMATION_SCHEMA.COLUMNS
 WHERE TABLE_NAME = 'mytable'
 ```
 
-Arrays are type `ARRAY`, multi-value strings are type `VARCHAR`.
+数组的类型为 `ARRAY`，多值字符串的类型为 `VARCHAR`。

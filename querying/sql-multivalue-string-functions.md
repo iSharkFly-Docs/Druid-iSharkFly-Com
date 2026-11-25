@@ -1,7 +1,6 @@
 ---
-title: "SQL multi-value string functions"
-sidebar_label: "Multi-value string functions"
-untranslated: true
+title: "SQL 多值字符串函数"
+sidebar_label: "多值字符串函数"
 ---
 
 <!--
@@ -23,7 +22,7 @@ untranslated: true
   ~ under the License.
   -->
 
-# SQL multi-value string functions
+# SQL 多值字符串函数
 
 <!--
   The format of the tables that describe the functions and operators
@@ -34,37 +33,37 @@ untranslated: true
 
 
 :::info
- Apache&circledR; Druid supports two query languages: Druid SQL and [native queries](querying.md).
- This document describes the SQL language.
+ Apache&circledR; Druid 支持两种查询语言：Druid SQL 和[原生查询](querying.md)。
+ 本文介绍的是 SQL 语言。
 :::
 
-Druid supports string dimensions containing multiple values.
-This page describes the operations you can perform on multi-value string dimensions using [Druid SQL](./sql.md).
-See [SQL multi-value strings](./sql-data-types.md#multi-value-strings) and native [Multi-value dimensions](multi-value-dimensions.md) for more information.
+Druid 支持包含多个值的字符串维度。
+本文介绍可以使用 [Druid SQL](./sql.md) 对多值字符串维度执行的操作。
+更多信息请参阅 [SQL 多值字符串](./sql-data-types.md#multi-value-strings)以及原生查询中的[多值维度](multi-value-dimensions.md)。
 
-All array references in the multi-value string function documentation can refer to multi-value string columns or
-`ARRAY` types. These functions are largely identical to the [array functions](./sql-array-functions.md), but use
-`VARCHAR` types and behavior. Multi-value strings can also be converted to `ARRAY` types using `MV_TO_ARRAY`, and
-`ARRAY` into multi-value strings via `ARRAY_TO_MV`. For additional details about `ARRAY` types, see
-[`ARRAY` data type documentation](./sql-data-types.md#arrays).
+多值字符串函数文档中所有对数组的引用，既可以指多值字符串列，也可以指
+`ARRAY` 类型。这些函数与[数组函数](./sql-array-functions.md)基本相同，但使用的是
+`VARCHAR` 类型及其行为。也可以使用 `MV_TO_ARRAY` 将多值字符串转换为 `ARRAY` 类型，或使用
+`ARRAY_TO_MV` 将 `ARRAY` 转换为多值字符串。有关 `ARRAY` 类型的更多详情，请参阅
+[`ARRAY` 数据类型文档](./sql-data-types.md#arrays)。
 
-|Function|Description|
+|函数|描述|
 |--------|-----|
-|`MV_FILTER_ONLY(expr, arr)`|Filters multi-value `expr` to include only values contained in array `arr`.|
-|`MV_FILTER_NONE(expr, arr)`|Filters multi-value `expr` to include no values contained in array `arr`.|
-|`MV_FILTER_REGEX(expr, pattern)`|Filters multi-value `expr` to include values that match `pattern`.|
-|`MV_FILTER_PREFIX(expr, prefix)`|Filters multi-value `expr` to include values that have prefix `prefix`.|
-|`MV_LENGTH(arr)`|Returns length of the array expression.|
-|`MV_CONTAINS(arr, expr)`|If `expr` is a scalar type, returns true if `arr` contains `expr`. If `expr` is an array, returns true if `arr` contains all elements of `expr`. Otherwise returns false.|
-|`MV_OVERLAP(arr1, arr2)`|Returns true if `arr1` and `arr2` have any elements in common, else false.|
-|`MV_OFFSET(arr, long)`|Returns the array element at the 0-based index supplied, or null for an out of range index.|
-|`MV_OFFSET_OF(arr, expr)`|Returns the 0-based index of the first occurrence of `expr` in the array. If no matching elements exist in the array, returns `null`.|
-|`MV_ORDINAL(arr, long)`|Returns the array element at the 1-based index supplied, or null for an out of range index.|
-|`MV_ORDINAL_OF(arr, expr)`|Returns the 1-based index of the first occurrence of `expr` in the array. If no matching elements exist in the array, returns `null`.|
-|`MV_PREPEND(expr, arr)`|Adds `expr` to the beginning of `arr`, the resulting array type determined by the type `arr`.|
-|`MV_APPEND(arr, expr)`|Appends `expr` to `arr`, the resulting array type determined by the type of `arr`.|
-|`MV_CONCAT(arr1, arr2)`|Concatenates `arr2` to `arr1`. The resulting array type is determined by the type of `arr1`.|
-|`MV_SLICE(arr, start, end)`|Returns the subarray of `arr` from the zero-based index of `start` (inclusive) to `end` (exclusive). Returns null when `start` is less than 0, greater than the array length, or greater than `end`. When `end` is greater than the array length, null values are appended to the subarray.|
-|`MV_TO_STRING(arr, str)`|Joins all elements of `arr` by the delimiter specified by `str`.|
-|`STRING_TO_MV(str1, str2)`|Splits `str1` into an array on the delimiter specified by `str2`, which is a regular expression.|
-|`MV_TO_ARRAY(str)`|Converts a multi-value string from a `VARCHAR` to a `VARCHAR ARRAY`.|
+|`MV_FILTER_ONLY(expr, arr)`|过滤多值 `expr`，只保留包含在数组 `arr` 中的值。|
+|`MV_FILTER_NONE(expr, arr)`|过滤多值 `expr`，排除所有包含在数组 `arr` 中的值。|
+|`MV_FILTER_REGEX(expr, pattern)`|过滤多值 `expr`，只保留匹配 `pattern` 的值。|
+|`MV_FILTER_PREFIX(expr, prefix)`|过滤多值 `expr`，只保留以 `prefix` 为前缀的值。|
+|`MV_LENGTH(arr)`|返回数组表达式的长度。|
+|`MV_CONTAINS(arr, expr)`|如果 `expr` 是标量类型，则当 `arr` 包含 `expr` 时返回 true；如果 `expr` 是数组，则当 `arr` 包含 `expr` 的所有元素时返回 true。否则返回 false。|
+|`MV_OVERLAP(arr1, arr2)`|当 `arr1` 与 `arr2` 有任何共同元素时返回 true，否则返回 false。|
+|`MV_OFFSET(arr, long)`|返回给定索引（从 0 开始）处的数组元素；索引越界时返回 null。|
+|`MV_OFFSET_OF(arr, expr)`|返回 `expr` 在数组中首次出现的索引（从 0 开始）。如果数组中没有匹配的元素，则返回 `null`。|
+|`MV_ORDINAL(arr, long)`|返回给定索引（从 1 开始）处的数组元素；索引越界时返回 null。|
+|`MV_ORDINAL_OF(arr, expr)`|返回 `expr` 在数组中首次出现的索引（从 1 开始）。如果数组中没有匹配的元素，则返回 `null`。|
+|`MV_PREPEND(expr, arr)`|将 `expr` 添加到 `arr` 的开头，结果数组的类型由 `arr` 的类型决定。|
+|`MV_APPEND(arr, expr)`|将 `expr` 追加到 `arr` 末尾，结果数组的类型由 `arr` 的类型决定。|
+|`MV_CONCAT(arr1, arr2)`|将 `arr2` 拼接到 `arr1` 之后。结果数组的类型由 `arr1` 的类型决定。|
+|`MV_SLICE(arr, start, end)`|返回 `arr` 从索引 `start`（包含）到 `end`（不包含）的子数组，索引从 0 开始。当 `start` 小于 0、大于数组长度或大于 `end` 时返回 null。当 `end` 大于数组长度时，会在子数组末尾补充 null 值。|
+|`MV_TO_STRING(arr, str)`|使用 `str` 指定的分隔符连接 `arr` 的所有元素。|
+|`STRING_TO_MV(str1, str2)`|按 `str2` 指定的分隔符（一个正则表达式）将 `str1` 拆分为数组。|
+|`MV_TO_ARRAY(str)`|将多值字符串从 `VARCHAR` 转换为 `VARCHAR ARRAY`。|

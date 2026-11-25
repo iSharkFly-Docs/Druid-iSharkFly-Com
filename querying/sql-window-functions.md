@@ -1,6 +1,5 @@
 ---
-title: "Window functions"
-untranslated: true
+title: "窗口函数"
 ---
 
 <!--
@@ -22,20 +21,20 @@ untranslated: true
   ~ under the License.
   -->
 
-# Window functions
+# 窗口函数
 
 :::info
 
-Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
-This document describes the SQL language.
+Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+本文介绍的是 SQL 语言。
 
 :::
 
-Window functions in Apache&circledR; Druid produce values based upon the relationship of one row within a window of rows to the other rows within the same window. A window is a group of related rows within a result set. For example, rows with the same value for a specific dimension.
+Apache&circledR; Druid 中的窗口函数根据窗口内某一行与同一窗口内其他行之间的关系来生成值。窗口是结果集中一组相关的行，例如某个维度取值相同的所有行。
 
-Window functions in Druid require a GROUP BY statement. Druid performs the row-level aggregations for the GROUP BY before performing the window function calculations.
+Druid 中的窗口函数需要配合 GROUP BY 语句使用。Druid 会先执行 GROUP BY 的行级聚合，再进行窗口函数计算。
 
-The following example organizes results with the same `channel` value into windows. For each window, the query returns the rank of each row in ascending order based upon its `changed` value.
+以下示例将 `channel` 值相同的结果归入同一个窗口。对于每个窗口，查询按 `changed` 值升序返回每一行的排名。
 
 ```sql
 SELECT FLOOR(__time TO DAY) AS event_time,
@@ -50,7 +49,7 @@ WINDOW w AS (PARTITION BY channel ORDER BY ABS(delta) ASC)
 ```
 
 <details>
-<summary> View results </summary>
+<summary> 查看结果 </summary>
 
 | `event_time` | `channel` | `change`| `rank_value` |
 | -- | -- | -- | -- |
@@ -77,16 +76,16 @@ WINDOW w AS (PARTITION BY channel ORDER BY ABS(delta) ASC)
 
 </details>
 
-Window functions are similar to [aggregation functions](./aggregations.md).  
+窗口函数与[聚合函数](./aggregations.md)类似。  
 
-You can use the OVER clause to treat other Druid aggregation functions as window functions. For example, the sum of a value for rows within a window.
+你可以使用 OVER 子句将 Druid 的其他聚合函数当作窗口函数使用，例如计算窗口内各行某个值的总和。
 
-Window functions support aliasing.
+窗口函数支持别名。
 
-## Window function syntax
+## 窗口函数语法 {#window-function-syntax}
 
-You can write a window function in Druid using either syntax below.
-The second syntax shows a window alias to reference a window that you can reuse.
+在 Druid 中，可以使用以下任意一种语法编写窗口函数。
+第二种语法通过窗口别名来引用一个可复用的窗口。
 
 
 ```sql
@@ -106,13 +105,13 @@ WINDOW w AS ([PARTITION BY partitioning expression] [ORDER BY order expression]
 GROUP BY dimensions
 ```
 
-The OVER clause defines the query windows for window functions as follows:
-- PARTITION BY indicates the dimension that defines window boundaries
-- ORDER BY specifies the order of the rows within the windows
+OVER 子句按如下方式为窗口函数定义查询窗口：
+- PARTITION BY 指定用于划定窗口边界的维度
+- ORDER BY 指定窗口内各行的顺序
 
-An empty OVER clause or the absence of a PARTITION BY clause indicates that all data belongs to a single window.
+OVER 子句为空或没有 PARTITION BY 子句时，表示所有数据都属于同一个窗口。
 
-In the following example, the following OVER clause example sets the window dimension to `channel` and orders the results by the absolute value of `delta` ascending:
+在下面的示例中，OVER 子句将窗口维度设为 `channel`，并按 `delta` 的绝对值对结果升序排列：
 
 ```sql
 ...
@@ -120,30 +119,30 @@ RANK() OVER (PARTITION BY channel ORDER BY ABS(delta) ASC)
 ...
 ```
 
-Window frames, set in ROWS and RANGE expressions, limit the set of rows used for the windowed aggregation.
+窗口框架（window frame）通过 ROWS 和 RANGE 表达式设置，用于限定参与窗口聚合的行集合。
 
-ROWS and RANGE accept the following values for `range start` and `range end`:
-- UNBOUNDED PRECEDING: from the beginning of the window as ordered by the order expression
-- _N_ ROWS PRECEDING: _N_ rows before the current row as ordered by the order expression
-- CURRENT ROW: the current row
-- _N_ ROWS FOLLOWING: _N_ rows after the current row as ordered by the order expression
-- UNBOUNDED FOLLOWING: to the end of the window as ordered by the order expression
+ROWS 和 RANGE 的 `range start` 和 `range end` 可接受以下值：
+- UNBOUNDED PRECEDING：按排序表达式排序后，从窗口的开头开始
+- *N* ROWS PRECEDING：按排序表达式排序后，当前行之前的 *N* 行
+- CURRENT ROW：当前行
+- *N* ROWS FOLLOWING：按排序表达式排序后，当前行之后的 *N* 行
+- UNBOUNDED FOLLOWING：按排序表达式排序后，直到窗口的末尾
 
-See [Example with window frames](#example-with-window-frames) for more detail.
+更多详情请参阅[使用窗口框架的示例](#example-with-window-frames)。
  
-Druid applies the GROUP BY dimensions before calculating all non-window aggregation functions. Then it applies the window function over the aggregated results.
+Druid 先应用 GROUP BY 维度并计算所有非窗口聚合函数，然后在聚合结果上应用窗口函数。
 
 :::info
 
-Sometimes windows are called partitions. However, the partitioning for window functions are a shuffle (partition) of the result set created at query time and is not to be confused with Druid's segment partitioning feature which partitions data at ingest time.
+窗口有时也被称为分区。不过，窗口函数中的分区是在查询时对结果集进行的 shuffle（分区），不要与 Druid 在摄取时对数据进行分区的段分区功能混淆。
 
 :::
 
-### ORDER BY windows
+### ORDER BY 窗口 {#order-by-windows}
 
-When the window definition only specifies ORDER BY and not PARTITION BY, it sorts the aggregate data set and applies the function in that order.
+当窗口定义只指定了 ORDER BY 而没有指定 PARTITION BY 时，会对聚合后的数据集排序，并按该顺序应用函数。
 
-The following query uses `ORDER BY SUM(delta) DESC` to rank user hourly activity from the most changed the least changed within an hour:
+以下查询使用 `ORDER BY SUM(delta) DESC`，按一小时内的变更量从多到少对用户每小时的活动进行排名：
 
 ```sql
 SELECT
@@ -160,7 +159,7 @@ ORDER BY 5
 ```
 
 <details>
-<summary> View results </summary>
+<summary> 查看结果 </summary>
 
 | `time_hour` | `channel` | `user` | `net_user_changes` | `editing_rank` |
 | --- | --- | --- | --- | --- |
@@ -182,11 +181,11 @@ ORDER BY 5
 | `2016-06-27T06:00:00.000Z` | `#lt.wikipedia` | `Powermelon` | -2 | 16 |
 </details>
 
-### PARTITION BY windows
+### PARTITION BY 窗口 {#partition-by-windows}
 
-When a window only specifies PARTITION BY partition expression, Druid calculates the aggregate window function over all the rows that share a value within the selected dataset.
+当窗口只指定了 PARTITION BY 分区表达式时，Druid 会在所选数据集中对分区值相同的所有行计算聚合窗口函数。
 
-The following example demonstrates a query that uses two different windows—`PARTITION BY channel` and `PARTITION BY user`—to calculate the total activity in the channel and total activity by the user so that they can be compared to individual hourly activity:
+以下示例中的查询使用了两个不同的窗口——`PARTITION BY channel` 和 `PARTITION BY user`——分别计算频道的总活动量和用户的总活动量，以便与每小时的单独活动量进行比较：
 
 ```sql
 SELECT
@@ -204,7 +203,7 @@ ORDER BY channel, TIME_FLOOR(__time, 'PT1H'), user
 ```
 
 <details>
-<summary> View results </summary>
+<summary> 查看结果 </summary>
 
 | `time_hour` | `channel` | `user` | `hourly_user_changes` | `total_user_changes` | `total_channel_changes` |
 | --- | ---| ---| --- | --- | --- |
@@ -227,39 +226,39 @@ ORDER BY channel, TIME_FLOOR(__time, 'PT1H'), user
 
 </details>
 
-In this example, the dataset is filtered for a single day. Therefore the window function results represent the total activity for the day, for the `user` and for the `channel` dimensions respectively.
+在本例中，数据集被过滤为单独一天，因此窗口函数的结果分别表示 `user` 维度和 `channel` 维度在当天的总活动量。
 
-This type of result helps you analyze the impact of an individual user's hourly activity:
-- the impact to the channel by comparing `hourly_user_changes` to `total_channel_changes`
-- the impact of each user over the channel by `total_user_changes` to `total_channel_changes`
-- the progress of each user's individual activity by comparing `hourly_user_changes` to `total_user_changes`
+这类结果可以帮助你分析单个用户每小时活动的影响：
+- 通过比较 `hourly_user_changes` 与 `total_channel_changes`，分析其对频道的影响
+- 通过比较 `total_user_changes` 与 `total_channel_changes`，分析每个用户对频道的影响
+- 通过比较 `hourly_user_changes` 与 `total_user_changes`，分析每个用户个人活动的进展
 
-#### Window frame guardrails
+#### 窗口框架防护机制 {#window-frame-guardrails}
 
-Druid has guardrail logic to prevent you from executing window function queries with window frame expressions that might return unexpected results.
+Druid 具有防护逻辑，可以阻止你执行那些窗口框架表达式可能返回意外结果的窗口函数查询。
 
-For example:
-- You cannot set expressions as bounds for window frames.
-- You can only use a RANGE frames when both endpoints are unbounded or current row.
+例如：
+- 不能将表达式设为窗口框架的边界。
+- 只有当两个端点都是 unbounded 或 current row 时，才能使用 RANGE 框架。
 
-## Window function reference
+## 窗口函数参考 {#window-function-reference}
 
-|Function|Notes|
+|函数|说明|
 |--------|-----|
-| `ROW_NUMBER()` | Returns the number of the row within the window starting from 1 |
-| `RANK()` | Returns the rank with gaps for a row within a window. For example, if two rows tie for rank 1, the next rank is 3 | 
-| `DENSE_RANK()` | Returns the rank for a row within a window without gaps. For example, if two rows tie for rank of 1, the subsequent row is ranked 2. |
-| `PERCENT_RANK()` | Returns the relative rank of the row calculated as a percentage according to the formula: `RANK() OVER (window) / COUNT(1) OVER (window)` |
-| `CUME_DIST()` | Returns the cumulative distribution of the current row within the window calculated as number of window rows at the same rank or higher than current row divided by total window rows. The return value ranges between `1/number of rows` and 1 |
-| `NTILE(tiles)` | Divides the rows within a window as evenly as possible into the number of tiles, also called buckets, and returns the value of the tile that the row falls into | None |
-| `LAG(expr[, offset])` | If you do not supply an `offset`, returns the value evaluated at the row preceding the current row. Specify an offset number, `n`, to return the value evaluated at `n` rows preceding the current one |
-| `LEAD(expr[, offset])` | If you do not supply an `offset`, returns the value evaluated at the row following the current row. Specify an offset number `n` to return the value evaluated at `n` rows following the current one; if there is no such row, returns the given default value |
-| `FIRST_VALUE(expr)` | Returns the value evaluated for the expression for the first row within the window |
-| `LAST_VALUE(expr)` | Returns the value evaluated for the expression for the last row within the window |
+| `ROW_NUMBER()` | 返回该行在窗口内的行号，从 1 开始 |
+| `RANK()` | 返回该行在窗口内的排名，排名之间可能有间隔。例如，如果两行并列第 1，则下一个排名为 3 | 
+| `DENSE_RANK()` | 返回该行在窗口内的排名，排名之间没有间隔。例如，如果两行并列第 1，则下一行排名为 2。 |
+| `PERCENT_RANK()` | 返回该行的相对排名，以百分比表示，计算公式为：`RANK() OVER (window) / COUNT(1) OVER (window)` |
+| `CUME_DIST()` | 返回当前行在窗口内的累积分布，计算方式为：窗口内排名与当前行相同或高于当前行的行数除以窗口总行数。返回值介于 `1/number of rows` 与 1 之间 |
+| `NTILE(tiles)` | 将窗口内的行尽可能均匀地划分为指定数量的分块（tile，也称为桶），并返回该行所在分片的编号 | None |
+| `LAG(expr[, offset])` | 如果未提供 `offset`，返回在当前行的前一行上计算的值。指定偏移量 `n` 时，返回在当前行之前第 `n` 行上计算的值 |
+| `LEAD(expr[, offset])` | 如果未提供 `offset`，返回在当前行的后一行上计算的值。指定偏移量 `n` 时，返回在当前行之后第 `n` 行上计算的值；如果不存在这样的行，则返回给定的默认值 |
+| `FIRST_VALUE(expr)` | 返回表达式在窗口内第一行上计算的值 |
+| `LAST_VALUE(expr)` | 返回表达式在窗口内最后一行上计算的值 |
 
-## Examples
+## 示例 {#examples}
 
-The following example illustrates all of the built-in window functions to compare the number of characters changed per event for a channel in the Wikipedia data set.
+以下示例演示了所有内置窗口函数，用于比较 Wikipedia 数据集中某个频道每个事件变更的字符数。
 
 ```sql
 SELECT FLOOR(__time TO DAY) AS event_time,
@@ -282,7 +281,7 @@ WINDOW w AS (PARTITION BY channel ORDER BY ABS(delta) ASC)
 ```
 
 <details>
-<summary> View results </summary>
+<summary> 查看结果 </summary>
 
 |`event_time`|`channel`|`change`|`row_no`|`rank_no`|`dense_rank_no`|`pct_rank`|`cumulative_dist`|`ntile_val`|`lag_val`|`lead_val`|`first_val`|`last_val`|
 |------------|---------|--------|--------|---------|---------------|----------|----------------|-----------|---------|----------|-----------|----------|
@@ -307,7 +306,7 @@ WINDOW w AS (PARTITION BY channel ORDER BY ABS(delta) ASC)
 
 </details>
 
-The following example demonstrates applying the SUM() function over the values in a window to calculate the cumulative changes to a channel over time:
+以下示例演示了如何对窗口内的值应用 SUM() 函数，以计算频道随时间累积的变更量：
 
 ```sql
 SELECT
@@ -321,7 +320,7 @@ GROUP BY channel, __time, delta
 ```
 
 <details>
-<summary> View results </summary>
+<summary> 查看结果 </summary>
 
 |`time`|`channel`|`changes`|`cum_changes`|
 |------|---------|---------|-------------|
@@ -348,9 +347,9 @@ GROUP BY channel, __time, delta
 
 </details>
 
-### Example with window frames
+### 使用窗口框架的示例 {#example-with-window-frames}
 
-The following query uses a few different window frames to calculate overall activity by channel:
+以下查询使用几种不同的窗口框架来计算各频道的总体活动量：
 
 ```sql
 SELECT
@@ -378,7 +377,7 @@ WINDOW cumulative AS (
 ```
 
 <details>
-<summary> View results </summary>
+<summary> 查看结果 </summary>
 
 | `channel` | `time_hour` | `hourly_channel_changes` | `cumulative_activity_in_channel` | `csum5` | `count5` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -407,18 +406,18 @@ WINDOW cumulative AS (
 
 </details>
 
-The example defines multiple window specifications in the WINDOW clause that you can use for various window function calculations.
+该示例在 WINDOW 子句中定义了多个窗口规范，可用于各种窗口函数计算。
 
-The query uses two windows:
-- `cumulative` is partitioned by channel and includes all rows from the beginning of partition up to the current row as ordered by `__time` to enable cumulative aggregation
-- `moving5` is also partitioned by channel but only includes up to the last four rows and the current row as ordered by time
+该查询使用了两个窗口：
+- `cumulative` 按 channel 分区，按 `__time` 排序后包含从分区开头到当前行的所有行，从而实现累积聚合
+- `moving5` 同样按 channel 分区，但按时间排序后只包含最多前四行以及当前行
 
-The number of rows considered for the `moving5` window for the `count5` column:
-- starts at a single row because there are no rows before the current one
-- grows up to five rows as defined by `ROWS BETWEEN 4 ROWS PRECEDING AND CURRENT ROW`
+对于 `count5` 列，`moving5` 窗口所考虑的行数：
+- 起初只有一行，因为当前行之前没有其他行
+- 随后逐渐增加，最多到 `ROWS BETWEEN 4 ROWS PRECEDING AND CURRENT ROW` 所定义的五行
 
-## Known issues
+## 已知问题 {#known-issues}
 
-The following are known issues with window functions:
+窗口函数存在以下已知问题：
 
-- SELECT * queries without a WHERE clause are not supported. If you want to retrieve all columns in this case, specify the column names.
+- 不支持没有 WHERE 子句的 SELECT * 查询。在这种情况下如果要获取所有列，请明确指定列名。

@@ -1,7 +1,6 @@
 ---
-title: "SQL JSON functions"
-sidebar_label: "JSON functions"
-untranslated: true
+title: "SQL JSON 函数"
+sidebar_label: "JSON 函数"
 ---
 
 <!--
@@ -23,7 +22,7 @@ untranslated: true
   ~ under the License.
   -->
 
-# SQL JSON functions
+# SQL JSON 函数
 
 <!--
   The format of the tables that describe the functions and operators
@@ -32,46 +31,46 @@ untranslated: true
   patterns in this markdown file and parse it to TypeScript file for web console
 -->
 
-Druid supports nested columns, which provide optimized storage and indexes for nested data structures. See [Nested columns](./nested-columns.md) for more information.
+Druid 支持嵌套列，为嵌套数据结构提供了优化的存储和索引。详情请参阅[嵌套列](./nested-columns.md)。
 
-You can use the following JSON functions to extract, transform, and create `COMPLEX<json>` objects.
+你可以使用以下 JSON 函数来提取、转换和创建 `COMPLEX<json>` 对象。
 
 
-| Function | Notes |
+| 函数 | 说明 |
 | --- | --- |
-|`JSON_KEYS(expr, path)`| Returns an array of field names from `expr` at the specified `path`.|
-|`JSON_MERGE(expr1, expr2[, expr3 ...])`| Merges two or more JSON `STRING` or `COMPLEX<json>` values into one, preserving the rightmost value when there are key overlaps. Returns `NULL` if any argument is `NULL`. Always returns a `COMPLEX<json>` object.|
-|`JSON_OBJECT(KEY expr1 VALUE expr2[, KEY expr3 VALUE expr4, ...])` | Constructs a new `COMPLEX<json>` object from one or more expressions. The `KEY` expressions must evaluate to string types. The `VALUE` expressions can be composed of any input type, including other `COMPLEX<json>` objects. The function can accept colon-separated key-value pairs. The following syntax is equivalent: `JSON_OBJECT(expr1:expr2[, expr3:expr4, ...])`.|
-|`JSON_PATHS(expr)`| Returns an array of all paths which refer to primitive values in `expr` in JSONPath format. |
-|`JSON_QUERY(expr, path)`| Extracts a `COMPLEX<json>` value from `expr`, at the specified `path`. |
-|`JSON_QUERY_ARRAY(expr, path)`| Extracts an `ARRAY<COMPLEX<json>>` value from `expr` at the specified `path`. If the value isn't an `ARRAY`, the function translates it into a single element `ARRAY` containing the value at `path`. Mainly used to extract arrays of objects to use as inputs to other [array functions](./sql-array-functions.md).|
-|`JSON_VALUE(expr, path [RETURNING sqlType])`| Extracts a primitive value from `expr` at the specified `path`. If you include `RETURNING` and specify a SQL type (such as `VARCHAR`, `BIGINT`, `DOUBLE`) the function plans the query using the suggested type. If `RETURNING` isn't included, the function attempts to infer the type based on the context. If the function can't infer the type, it defaults to `VARCHAR`. Primitive arrays can also be returned, but only if `RETURNING` is specified as an `ARRAY` type, e.g. `RETURNING VARCHAR ARRAY`.|
-|`PARSE_JSON(expr)`|Parses `expr` into a `COMPLEX<json>` object. This function deserializes JSON values when processing them, translating stringified JSON into a nested structure. If the input is invalid JSON or not a `VARCHAR`, it returns an error.|
-|`TRY_PARSE_JSON(expr)`|Parses `expr` into a `COMPLEX<json>` object. This operator deserializes JSON values when processing them, translating stringified JSON into a nested structure. If the input is invalid JSON or not a `VARCHAR`, it returns a `NULL` value.|
-|`TO_JSON_STRING(expr)`|Serializes `expr` into a JSON string.|
+|`JSON_KEYS(expr, path)`| 返回 `expr` 中指定 `path` 处的字段名数组。|
+|`JSON_MERGE(expr1, expr2[, expr3 ...])`| 将两个或多个 JSON `STRING` 或 `COMPLEX<json>` 值合并为一个；当键重复时，保留最右侧的值。只要有任一参数为 `NULL`，就返回 `NULL`。始终返回 `COMPLEX<json>` 对象。|
+|`JSON_OBJECT(KEY expr1 VALUE expr2[, KEY expr3 VALUE expr4, ...])` | 由一个或多个表达式构造新的 `COMPLEX<json>` 对象。`KEY` 表达式的计算结果必须是字符串类型；`VALUE` 表达式可以是任意输入类型，包括其他 `COMPLEX<json>` 对象。该函数也接受以冒号分隔的键值对，以下语法与之等价：`JSON_OBJECT(expr1:expr2[, expr3:expr4, ...])`。|
+|`JSON_PATHS(expr)`| 以 JSONPath 格式返回 `expr` 中所有指向基本类型值的路径数组。 |
+|`JSON_QUERY(expr, path)`| 从 `expr` 的指定 `path` 处提取 `COMPLEX<json>` 值。 |
+|`JSON_QUERY_ARRAY(expr, path)`| 从 `expr` 的指定 `path` 处提取 `ARRAY<COMPLEX<json>>` 值。如果该值不是 `ARRAY`，函数会将其转换为只包含 `path` 处值的单元素 `ARRAY`。主要用于提取对象数组，作为其他[数组函数](./sql-array-functions.md)的输入。|
+|`JSON_VALUE(expr, path [RETURNING sqlType])`| 从 `expr` 的指定 `path` 处提取基本类型值。如果包含 `RETURNING` 并指定了 SQL 类型（如 `VARCHAR`、`BIGINT`、`DOUBLE`），函数会按指定的类型规划查询。如果不包含 `RETURNING`，函数会尝试根据上下文推断类型；无法推断时默认为 `VARCHAR`。也可以返回基本类型数组，但前提是 `RETURNING` 指定为 `ARRAY` 类型，例如 `RETURNING VARCHAR ARRAY`。|
+|`PARSE_JSON(expr)`|将 `expr` 解析为 `COMPLEX<json>` 对象。该函数在处理 JSON 值时会对其反序列化，把字符串化的 JSON 转换为嵌套结构。如果输入不是有效的 JSON 或不是 `VARCHAR`，则返回错误。|
+|`TRY_PARSE_JSON(expr)`|将 `expr` 解析为 `COMPLEX<json>` 对象。该运算符在处理 JSON 值时会对其反序列化，把字符串化的 JSON 转换为嵌套结构。如果输入不是有效的 JSON 或不是 `VARCHAR`，则返回 `NULL` 值。|
+|`TO_JSON_STRING(expr)`|将 `expr` 序列化为 JSON 字符串。|
 
-### JSONPath syntax
+### JSONPath 语法 {#jsonpath-syntax}
 
-Druid supports a subset of the [JSONPath syntax](https://github.com/json-path/JsonPath/blob/master/README.md) operators, primarily limited to extracting individual values from nested data structures.
+Druid 支持 [JSONPath 语法](https://github.com/json-path/JsonPath/blob/master/README.md)运算符的一个子集，主要用于从嵌套数据结构中提取单个值。
 
-|Operator|Description|
+|运算符|描述|
 | --- | --- |
-|`$`| Root element. All JSONPath expressions start with this operator. |
-|`.<name>`| Child element in dot notation. |
-|`['<name>']`| Child element in bracket notation. |
-|`[<number>]`| Array index. |
+|`$`| 根元素。所有 JSONPath 表达式都以此运算符开头。 |
+|`.<name>`| 点号表示法的子元素。 |
+|`['<name>']`| 方括号表示法的子元素。 |
+|`[<number>]`| 数组索引。 |
 
-Consider the following example input JSON:
+以下面的 JSON 输入为例：
 
 ```json
 {"x":1, "y":[1, 2, 3]}
 ```
 
-- To return the entire JSON object:<br />
+- 返回整个 JSON 对象：<br />
   `$`      -> `{"x":1, "y":[1, 2, 3]}`
-- To return the value of the key "x":<br />
+- 返回键 "x" 的值：<br />
   `$.x`    -> `1`
-- For a key that contains an array, to return the entire array:<br />
+- 对于包含数组的键，返回整个数组：<br />
   `$['y']` -> `[1, 2, 3]`
-- For a key that contains an array, to return an item in the array:<br />
+- 对于包含数组的键，返回数组中的某一项：<br />
   `$.y[1]` -> `2`

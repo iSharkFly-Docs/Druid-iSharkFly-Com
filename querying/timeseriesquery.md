@@ -1,7 +1,6 @@
 ---
-title: "Timeseries queries"
+title: "Timeseries 查询"
 sidebar_label: "Timeseries"
-untranslated: true
 ---
 
 <!--
@@ -23,18 +22,18 @@ untranslated: true
   ~ under the License.
   -->
 
-# Timeseries queries
+# Timeseries 查询
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes a query
- type in the native language. For information about when Druid SQL will use this query type, refer to the
- [SQL documentation](sql-translation.md#query-types).
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文介绍的是原生查询语言中的一种查询
+ 类型。关于 Druid SQL 何时会使用这种查询类型，请参阅
+ [SQL 文档](sql-translation.md#query-types)。
 :::
 
-These types of queries take a timeseries query object and return an array of JSON objects where each object represents a value asked for by the timeseries query.
+这类查询接收一个 timeseries 查询对象，并返回一个 JSON 对象数组，其中每个对象表示 timeseries 查询所请求的一个值。
 
-An example timeseries query object is shown below:
+timeseries 查询对象示例如下：
 
 ```json
 {
@@ -72,23 +71,23 @@ An example timeseries query object is shown below:
 }
 ```
 
-There are 7 main parts to a timeseries query:
+timeseries 查询包含 7 个主要部分：
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|queryType|This String should always be "timeseries"; this is the first thing Apache&circledR; Druid looks at to figure out how to interpret the query|yes|
-|dataSource|A String or Object defining the data source to query, very similar to a table in a relational database. See [DataSource](../querying/datasource.md) for more information.|yes|
-|descending|Whether to make descending ordered result. Default is `false`(ascending).|no|
-|intervals|A JSON Object representing ISO-8601 Intervals. This defines the time ranges to run the query over.|yes|
-|granularity|Defines the granularity to bucket query results. See [Granularities](../querying/granularities.md)|yes|
-|filter|See [Filters](../querying/filters.md)|no|
-|virtualColumns|A JSON list of [virtual columns](./virtual-columns.md). You can reference the virtual columns in `aggregations` or `postAggregations`.| no (default none)|
-|aggregations|See [Aggregations](../querying/aggregations.md)|no|
-|postAggregations|See [Post Aggregations](../querying/post-aggregations.md)|no|
-|limit|An integer that limits the number of results. The default is unlimited.|no|
-|context|Can be used to modify query behavior, including [grand totals](#grand-totals) and [empty bucket values](#empty-bucket-values). See also [Query context reference](../querying/query-context-reference.md) for parameters that apply to all query types.|no|
+|queryType|该字符串应始终为 "timeseries"；Apache&circledR; Druid 首先根据它来确定如何解析查询|是|
+|dataSource|定义要查询的数据源的字符串或对象，与关系型数据库中的表非常相似。更多信息请参阅 [DataSource](../querying/datasource.md)。|是|
+|descending|是否按降序返回结果。默认为 `false`（升序）。|否|
+|intervals|表示 ISO-8601 时间间隔的 JSON 对象，定义了运行查询的时间范围。|是|
+|granularity|定义对查询结果分桶所用的粒度。参阅[粒度](../querying/granularities.md)|是|
+|filter|参阅[过滤器](../querying/filters.md)|否|
+|virtualColumns|[虚拟列](./virtual-columns.md)的 JSON 列表。可以在 `aggregations` 或 `postAggregations` 中引用这些虚拟列。| 否（默认无）|
+|aggregations|参阅[聚合](../querying/aggregations.md)|否|
+|postAggregations|参阅[后聚合](../querying/post-aggregations.md)|否|
+|limit|限制结果数量的整数。默认不限制。|否|
+|context|可用于修改查询行为，包括[总计](#grand-totals)和[空桶值](#empty-bucket-values)。适用于所有查询类型的参数，另请参阅[查询上下文参考](../querying/query-context-reference.md)。|否|
 
-To pull it all together, the above query would return 2 data points, one for each day between 2012-01-01 and 2012-01-03, from the "sample\_datasource" table. Each data point would be the (long) sum of sample\_fieldName1, the (double) sum of sample\_fieldName2 and the (double) result of sample\_fieldName1 divided by sample\_fieldName2 for the filter set. The output looks like this:
+综合起来，上面的查询会从 "sample\_datasource" 表中返回 2 个数据点，2012-01-01 到 2012-01-03 之间的每一天各一个。对于满足过滤条件的数据，每个数据点包含 sample\_fieldName1 的（long）总和、sample\_fieldName2 的（double）总和，以及 sample\_fieldName1 除以 sample\_fieldName2 的（double）结果。输出如下所示：
 
 ```json
 [
@@ -103,10 +102,10 @@ To pull it all together, the above query would return 2 data points, one for eac
 ]
 ```
 
-## Grand totals
+## 总计 {#grand-totals}
 
-Druid can include an extra "grand totals" row as the last row of a timeseries result set. To enable this, add
-`"grandTotal" : true` to your query context. For example:
+Druid 可以在 timeseries 结果集的最后额外添加一行“总计”（grand totals）。要启用该功能，请在查询上下文中添加
+`"grandTotal" : true`。例如：
 
 ```json
 {
@@ -124,15 +123,15 @@ Druid can include an extra "grand totals" row as the last row of a timeseries re
 }
 ```
 
-The grand totals row will appear as the last row in the result array, and will have no timestamp. It will be the last
-row even if the query is run in "descending" mode. Post-aggregations in the grand totals row will be computed based
-upon the grand total aggregations.
+总计行会作为结果数组的最后一行出现，并且没有时间戳。即使查询以 "descending" 模式运行，它也仍然是
+最后一行。总计行中的后聚合会基于总计的聚合值
+计算。
 
-## Empty bucket values
+## 空桶值 {#empty-bucket-values}
 
-By default Druid fills empty interior time buckets in the results of timeseries queries with the default value for the [aggregator function](./sql-aggregations.md).
-For example, if you issue a "day" granularity
-timeseries query for the interval 2012-01-01/2012-01-04 using the SUM aggregator, and no data exists for 2012-01-02, Druid returns:
+默认情况下，Druid 会使用[聚合函数](./sql-aggregations.md)的默认值，填充 timeseries 查询结果中位于中间的空时间桶。
+例如，如果针对时间间隔 2012-01-01/2012-01-04 发出一个使用 SUM 聚合器、粒度为 "day" 的
+timeseries 查询，而 2012-01-02 没有数据，Druid 会返回：
 
 ```json
 [
@@ -151,11 +150,11 @@ timeseries query for the interval 2012-01-01/2012-01-04 using the SUM aggregator
 ]
 ```
 
-Time buckets that lie completely outside the data interval are not filled with the default value.
+完全位于数据时间范围之外的时间桶不会用默认值填充。
 
-You can disable all empty bucket filling with the context flag `skipEmptyBuckets`.
-In this mode, Druid omits the data point 2012-01-02 from the results.
-For example:
+可以使用上下文标志 `skipEmptyBuckets` 禁用所有空桶填充。
+在这种模式下，Druid 会从结果中省略 2012-01-02 这个数据点。
+例如：
 
 ```json
 {

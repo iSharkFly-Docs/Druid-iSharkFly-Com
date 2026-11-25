@@ -1,7 +1,6 @@
 ---
-title: "Druid SQL overview"
-sidebar_label: "Overview and syntax"
-untranslated: true
+title: "Druid SQL 概述"
+sidebar_label: "概述与语法"
 ---
 
 <!--
@@ -23,37 +22,37 @@ untranslated: true
   ~ under the License.
   -->
 
-# Druid SQL overview
+# Druid SQL 概述
 
 :::info
- Apache&circledR; Druid supports two query languages: Druid SQL and [native queries](querying.md).
- This document describes the SQL language.
+ Apache&circledR; Druid 支持两种查询语言：Druid SQL 和[原生查询](querying.md)。
+ 本文介绍 SQL 语言。
 :::
 
-You can query data in Druid datasources using Druid SQL. Druid translates SQL queries into its [native query language](querying.md). To learn about translation and how to get the best performance from Druid SQL, see [SQL query translation](sql-translation.md).
+你可以使用 Druid SQL 查询 Druid 数据源中的数据。Druid 会将 SQL 查询转换为其[原生查询语言](querying.md)。要了解转换过程以及如何让 Druid SQL 获得最佳性能，请参阅 [SQL 查询转换](sql-translation.md)。
 
-Druid SQL planning occurs on the Broker.
-Set [Broker runtime properties](../configuration/index.md#sql) to configure the query plan and JDBC querying.
+Druid SQL 的查询规划在 Broker 上进行。
+可以设置 [Broker 运行时属性](../configuration/index.md#sql)来配置查询计划和 JDBC 查询。
 
-For information on permissions needed to make SQL queries, see [Defining SQL permissions](../operations/security-user-auth.md#sql-permissions).
+有关执行 SQL 查询所需权限的信息，请参阅[定义 SQL 权限](../operations/security-user-auth.md#sql-permissions)。
 
-This topic introduces Druid SQL syntax.
-For more information and SQL querying options see:
-- [Data types](./sql-data-types.md) for a list of supported data types for Druid columns.
-- [Aggregation functions](./sql-aggregations.md) for a list of aggregation functions available for Druid SQL SELECT statements.
-- [Scalar functions](./sql-scalar.md) for Druid SQL scalar functions including numeric and string functions, IP address functions, Sketch functions, and more.
-- [SQL multi-value string functions](./sql-multivalue-string-functions.md) for operations you can perform on string dimensions containing multiple values.
-- [Query translation](./sql-translation.md) for information about how Druid translates SQL queries to native queries before running them.
+本主题介绍 Druid SQL 语法。
+有关更多信息和 SQL 查询选项，请参阅：
+- [数据类型](./sql-data-types.md)：Druid 列支持的数据类型列表。
+- [聚合函数](./sql-aggregations.md)：Druid SQL SELECT 语句中可用的聚合函数列表。
+- [标量函数](./sql-scalar.md)：Druid SQL 标量函数，包括数值函数和字符串函数、IP 地址函数、Sketch 函数等。
+- [SQL 多值字符串函数](./sql-multivalue-string-functions.md)：可以对包含多个值的字符串维度执行的操作。
+- [查询转换](./sql-translation.md)：Druid 在运行 SQL 查询之前如何将其转换为原生查询。
 
-For information about APIs, see:
-- [Druid SQL API](../api-reference/sql-api.md) for information on the HTTP API.
-- [Druid JDBC driver](./sql-jdbc.md) for information about the recommended JDBC driver.
-- [Avatica JDBC driver](./sql-jdbc-avatica.md) for information about the alternative Avatica JDBC driver.
-- [SQL query context](./sql-query-context.md) for information about the query context parameters that affect SQL planning.
+有关 API 的信息，请参阅：
+- [Druid SQL API](../api-reference/sql-api.md)：HTTP API 的相关信息。
+- [Druid JDBC 驱动](./sql-jdbc.md)：推荐使用的 JDBC 驱动的相关信息。
+- [Avatica JDBC 驱动](./sql-jdbc-avatica.md)：作为替代方案的 Avatica JDBC 驱动的相关信息。
+- [SQL 查询上下文](./sql-query-context.md)：影响 SQL 规划的查询上下文参数的相关信息。
 
-## Syntax
+## 语法 {#syntax}
 
-Druid SQL supports SELECT queries with the following structure:
+Druid SQL 支持具有以下结构的 SELECT 查询：
 
 ```
 [ EXPLAIN PLAN FOR ]
@@ -72,33 +71,31 @@ FROM { <table> | (<subquery>) | <o1> [ INNER | LEFT ] JOIN <o2> ON condition }
 [ UNION ALL <another query> ]
 ```
 
-## FROM
+## FROM {#from}
 
-The FROM clause can refer to any of the following:
+FROM 子句可以引用以下任意一种：
 
-- [Table datasources](datasource.md#table) from the `druid` schema. This is the default schema, so Druid table
-datasources can be referenced as either `druid.dataSourceName` or simply `dataSourceName`.
-- [Lookups](datasource.md#lookup) from the `lookup` schema, for example `lookup.countries`. Note that lookups can
-also be queried using the [`LOOKUP` function](sql-scalar.md#string-functions).
-- [Subqueries](datasource.md#query).
-- [Joins](datasource.md#join) between anything in this list, except between native datasources (table, lookup,
-query) and system tables. The join condition must be an equality between expressions from the left- and right-hand side
-of the join.
-- [Metadata tables](sql-metadata-tables.md) from the `INFORMATION_SCHEMA` or `sys` schemas. Unlike the other options for the
-FROM clause, metadata tables are not considered datasources. They exist only in the SQL layer.
+- `druid` schema 中的[表数据源](datasource.md#table)。这是默认 schema，因此 Druid 表数据源既可以通过
+`druid.dataSourceName` 引用，也可以直接通过 `dataSourceName` 引用。
+- `lookup` schema 中的 [lookup](datasource.md#lookup)，例如 `lookup.countries`。请注意，也可以使用
+[`LOOKUP` 函数](sql-scalar.md#string-functions)查询 lookup。
+- [子查询](datasource.md#query)。
+- 本列表中任意对象之间的 [join](datasource.md#join)，但原生数据源（table、lookup、query）与系统表之间不能 join。
+join 条件必须是 join 左右两侧表达式之间的等值比较。
+- `INFORMATION_SCHEMA` 或 `sys` schema 中的[元数据表](sql-metadata-tables.md)。与 FROM 子句的其他选项不同，
+元数据表不被视为数据源，它们只存在于 SQL 层。
 
-For more information about table, lookup, query, and join datasources, refer to the [Datasources](datasource.md)
-documentation.
+有关 table、lookup、query 和 join 数据源的更多信息，请参阅[数据源](datasource.md)文档。
 
-## PIVOT
+## PIVOT {#pivot}
 
 :::info
-The PIVOT operator is an [experimental feature](../development/experimental.md).
+PIVOT 运算符是一项[实验性功能](../development/experimental.md)。
 :::
 
-The PIVOT operator carries out an aggregation and transforms rows into columns in the output.
+PIVOT 运算符执行聚合，并在输出中将行转换为列。
 
-The following is the general syntax for the PIVOT operator. Note that the PIVOT operator is enclosed in parentheses and forms part of the FROM clause of the query.
+以下是 PIVOT 运算符的通用语法。请注意，PIVOT 运算符用括号括起来，并构成查询 FROM 子句的一部分。
 
 ```sql
 PIVOT (aggregation_function(column_to_aggregate)
@@ -107,14 +104,14 @@ PIVOT (aggregation_function(column_to_aggregate)
 )
 ```
 
-PIVOT syntax parameters:
+PIVOT 语法参数：
 
-* `aggregation_function`: An aggregation function, such as SUM, COUNT, MIN, MAX, or AVG.
-* `column_to_aggregate`: The source column to be aggregated.
-* `column_with_values_to_pivot`: The column that contains values for the pivoted column names.
-* `pivoted_columnN`: The list of values to pivot into headers in the output.
+* `aggregation_function`：聚合函数，例如 SUM、COUNT、MIN、MAX 或 AVG。
+* `column_to_aggregate`：要聚合的源列。
+* `column_with_values_to_pivot`：其值将作为透视后列名的列。
+* `pivoted_columnN`：要透视为输出列标题的值列表。
 
-The following example demonstrates how to transform `cityName` values into column headers `ba_sum_deleted` and `ny_sum_deleted`:
+以下示例演示了如何将 `cityName` 的值转换为列标题 `ba_sum_deleted` 和 `ny_sum_deleted`：
 
 ```sql
 SELECT user, channel, ba_sum_deleted, ny_sum_deleted
@@ -125,7 +122,7 @@ LIMIT 15
 ```
 
 <details>
-<summary> View results </summary>
+<summary> 查看结果 </summary>
 
 |`user`|`channel`|`ba_sum_deleted`|`ny_sum_deleted`|
 |------|---------|----------------|----------------|
@@ -147,16 +144,16 @@ LIMIT 15
 
 </details>
 
-## UNPIVOT
+## UNPIVOT {#unpivot}
 
 :::info
-The UNPIVOT operator is an [experimental feature](../development/experimental.md).
+UNPIVOT 运算符是一项[实验性功能](../development/experimental.md)。
 :::
 
-The UNPIVOT operator transforms existing column values into rows.
-Note that UNPIVOT isn't the exact reverse operation of PIVOT. The PIVOT operator carries out an aggregation and merges rows as needed. UNPIVOT doesn't reproduce the original rows that have been merged.
+UNPIVOT 运算符将现有的列值转换为行。
+请注意，UNPIVOT 并不是 PIVOT 的完全逆操作。PIVOT 运算符会执行聚合并根据需要合并行，而 UNPIVOT 不会还原已被合并的原始行。
 
-The following is the general syntax for the UNPIVOT operator. Note that the UNPIVOT operator is enclosed in parentheses and forms part of the FROM clause of the query.
+以下是 UNPIVOT 运算符的通用语法。请注意，UNPIVOT 运算符用括号括起来，并构成查询 FROM 子句的一部分。
 
 ```sql
 UNPIVOT (values_column 
@@ -165,13 +162,13 @@ UNPIVOT (values_column
 )
 ```
 
-UNPIVOT syntax parameters:
+UNPIVOT 语法参数：
 
-* `values_column`: The column that contains the values of the unpivoted columns.
-* `names_column`: The column that contains the names of the unpivoted columns.
-* `unpivoted_columnN`: The list of columns to transform into rows in the output.
+* `values_column`：包含被逆透视列的值的列。
+* `names_column`：包含被逆透视列的名称的列。
+* `unpivoted_columnN`：要在输出中转换为行的列的列表。
 
-The following example demonstrates how to transform the columns `added` and `deleted` into row values that correspond to a particular `channel`:
+以下示例演示了如何将 `added` 和 `deleted` 列转换为与特定 `channel` 相对应的行值：
 
 ```sql
 SELECT channel, user, action, SUM(changes) AS total_changes
@@ -183,7 +180,7 @@ LIMIT 15
 ```
 
 <details>
-<summary> View results </summary>
+<summary> 查看结果 </summary>
 
 |`channel`|`user`|`action`|`total_changes`|
 |---------|------|--------|---------------|
@@ -205,11 +202,11 @@ LIMIT 15
 
 </details>
 
-## UNNEST
+## UNNEST {#unnest}
 
-The UNNEST clause unnests ARRAY typed values. The source for UNNEST can be an array type column, or an input that's been transformed into an array, such as with helper functions like [`MV_TO_ARRAY`](./sql-multivalue-string-functions.md) or [`ARRAY`](./sql-array-functions.md).
+UNNEST 子句用于展开 ARRAY 类型的值。UNNEST 的来源可以是数组类型的列，也可以是已被转换为数组的输入，例如使用 [`MV_TO_ARRAY`](./sql-multivalue-string-functions.md) 或 [`ARRAY`](./sql-array-functions.md) 等辅助函数转换得到的数组。
 
-The following is the general syntax for UNNEST, specifically a query that returns the column that gets unnested:
+以下是 UNNEST 的通用语法，具体来说是一个返回被展开列的查询：
 
 ```sql
 SELECT column_alias_name
@@ -218,122 +215,110 @@ CROSS JOIN UNNEST(source_expression1) AS table_alias_name1(column_alias_name1)
 CROSS JOIN UNNEST(source_expression2) AS table_alias_name2(column_alias_name2) ...
 ```
 
-* The `datasource` for UNNEST can be any Druid datasource, such as the following:
-  * A table, such as  `FROM a_table`.
-  * A subset of a table based on a query, a filter, or a JOIN. For example, `FROM (SELECT columnA,columnB,columnC from a_table)`.
-* The `source_expression` for the UNNEST function must be an array and can come from any expression. UNNEST works directly on Druid ARRAY typed columns. If the column you are unnesting is a multi-value VARCHAR, you must specify `MV_TO_ARRAY(dimension)` to convert it to an ARRAY type. You can also specify any expression that has an SQL array datatype. For example, you can call UNNEST on the following:
-  * `ARRAY[dim1,dim2]` if you want to make an array out of two dimensions. 
-  * `ARRAY_CONCAT(dim1,dim2)` if you want to concatenate two multi-value dimensions. 
-* The `AS table_alias_name(column_alias_name)` clause  is not required but is highly recommended. Use it to specify the output, which can be an existing column or a new one. Replace `table_alias_name` and `column_alias_name` with a table and column name you want to alias the unnested results to. If you don't provide this, Druid uses a nondescriptive name, such as `EXPR$0`.
+* UNNEST 的 `datasource` 可以是任意 Druid 数据源，例如：
+  * 一张表，例如 `FROM a_table`。
+  * 基于查询、过滤器或 JOIN 得到的表的子集。例如 `FROM (SELECT columnA,columnB,columnC from a_table)`。
+* UNNEST 函数的 `source_expression` 必须是数组，可以来自任意表达式。UNNEST 可以直接作用于 Druid 的 ARRAY 类型列。如果要展开的列是多值 VARCHAR，必须指定 `MV_TO_ARRAY(dimension)` 将其转换为 ARRAY 类型。你也可以指定任何具有 SQL 数组数据类型的表达式。例如，可以对以下内容调用 UNNEST：
+  * `ARRAY[dim1,dim2]`：用两个维度构造一个数组。
+  * `ARRAY_CONCAT(dim1,dim2)`：拼接两个多值维度。
+* `AS table_alias_name(column_alias_name)` 子句不是必需的，但强烈建议使用。可以用它来指定输出，输出既可以是现有列，也可以是新列。请将 `table_alias_name` 和 `column_alias_name` 替换为你想为展开结果设置的表别名和列别名。如果不提供，Druid 会使用一个没有描述性的名称，例如 `EXPR$0`。
 
-Keep the following things in mind when writing your query:
+编写查询时，请注意以下几点：
 
-- You can unnest multiple source expressions in a single query.
-- Notice the CROSS JOIN between the datasource and the UNNEST function. This is needed in most cases of the UNNEST function. Specifically, it is not needed when you're unnesting an inline array since the array itself is the datasource.
-- If you view the native explanation of a SQL UNNEST, you'll notice that Druid uses `j0.unnest` as a virtual column to perform the unnest. An underscore is added for each unnest, so you may notice virtual columns named `_j0.unnest` or `__j0.unnest`.
-- UNNEST preserves the ordering of the source array that is being unnested.
+- 可以在单个查询中展开多个源表达式。
+- 注意数据源与 UNNEST 函数之间的 CROSS JOIN。大多数情况下使用 UNNEST 函数都需要它。具体来说，展开内联数组时不需要，因为数组本身就是数据源。
+- 如果查看 SQL UNNEST 的原生查询解释，你会发现 Druid 使用 `j0.unnest` 作为虚拟列来执行展开。每多一次展开就会多加一个下划线，因此你可能会看到名为 `_j0.unnest` 或 `__j0.unnest` 的虚拟列。
+- UNNEST 会保留被展开的源数组中元素的顺序。
 
-For examples, see the [Unnest arrays tutorial](../tutorials/tutorial-unnest-arrays.md).
+有关示例，请参阅[展开数组教程](../tutorials/tutorial-unnest-arrays.md)。
 
-The UNNEST function has the following limitations:
+UNNEST 函数有以下限制：
 
-- The function does not remove any duplicates or nulls in an array. Nulls will be treated as any other value in an array. If there are multiple nulls within the array, a record corresponding to each of the nulls gets created.
-- Arrays of complex objects inside complex JSON types are not supported.
+- 该函数不会删除数组中的任何重复值或 null。null 会被视为数组中的普通值。如果数组中有多个 null，则每个 null 都会生成一条对应的记录。
+- 不支持复杂 JSON 类型内部的复杂对象数组。
   
-UNNEST is the SQL equivalent of the [unnest datasource](./datasource.md#unnest).
+UNNEST 在 SQL 中等价于 [unnest 数据源](./datasource.md#unnest)。
 
-## WHERE
+## WHERE {#where}
 
-The WHERE clause refers to columns in the FROM table, and will be translated to [native filters](filters.md). The
-WHERE clause can also reference a subquery, like `WHERE col1 IN (SELECT foo FROM ...)`. Queries like this are executed
-as a join on the subquery, described in the [Query translation](sql-translation.md#subqueries) section.
+WHERE 子句引用 FROM 表中的列，并会被转换为[原生过滤器](filters.md)。WHERE 子句也可以引用子查询，
+例如 `WHERE col1 IN (SELECT foo FROM ...)`。这类查询会作为对子查询的 join 执行，详见[查询转换](sql-translation.md#subqueries)部分。
 
-Strings and numbers can be compared in the WHERE clause of a SQL query through implicit type conversion.
-For example, you can evaluate `WHERE stringDim = 1` for a string-typed dimension named `stringDim`.
-However, for optimal performance, you should explicitly cast the reference number as a string when comparing against a string dimension:
+在 SQL 查询的 WHERE 子句中，字符串和数字可以通过隐式类型转换进行比较。
+例如，对于名为 `stringDim` 的字符串类型维度，可以计算 `WHERE stringDim = 1`。
+不过，为了获得最佳性能，与字符串维度比较时，应将用于比较的数字显式转换为字符串：
 ```
 WHERE stringDim = '1'
 ```
 
-Similarly, if you compare a string-typed dimension with reference to an array of numbers, cast the numbers to strings:
+同样，如果将字符串类型维度与一个数字数组进行比较，也应将这些数字转换为字符串：
 ```
 WHERE stringDim IN ('1', '2', '3')
 ```
 
-Note that explicit type casting does not lead to significant performance improvement when comparing strings and numbers involving numeric dimensions since numeric dimensions are not indexed.
+请注意，在涉及数值维度的字符串与数字比较中，显式类型转换并不会显著提升性能，因为数值维度没有索引。
 
-## GROUP BY
+## GROUP BY {#group-by}
 
-The GROUP BY clause refers to columns in the FROM table. Using GROUP BY, DISTINCT, or any aggregation functions will
-trigger an aggregation query using one of Druid's [three native aggregation query types](sql-translation.md#query-types). GROUP BY
-can refer to an expression or a select clause ordinal position (like `GROUP BY 2` to group by the second selected
-column).
+GROUP BY 子句引用 FROM 表中的列。使用 GROUP BY、DISTINCT 或任何聚合函数，都会触发使用 Druid
+[三种原生聚合查询类型](sql-translation.md#query-types)之一的聚合查询。GROUP BY 可以引用表达式，也可以引用 select 子句中的序号位置
+（例如 `GROUP BY 2` 表示按第二个被选择的列分组）。
 
-The GROUP BY clause can also refer to multiple grouping sets in three ways. The most flexible is GROUP BY GROUPING SETS,
-for example `GROUP BY GROUPING SETS ( (country, city), () )`. This example is equivalent to a `GROUP BY country, city`
-followed by `GROUP BY ()` (a grand total). With GROUPING SETS, the underlying data is only scanned one time, leading to
-better efficiency. Second, GROUP BY ROLLUP computes a grouping set for each level of the grouping expressions. For
-example `GROUP BY ROLLUP (country, city)` is equivalent to `GROUP BY GROUPING SETS ( (country, city), (country), () )`
-and will produce grouped rows for each country / city pair, along with subtotals for each country, along with a grand
-total. Finally, GROUP BY CUBE computes a grouping set for each combination of grouping expressions. For example,
-`GROUP BY CUBE (country, city)` is equivalent to `GROUP BY GROUPING SETS ( (country, city), (country), (city), () )`.
+GROUP BY 子句还可以通过三种方式引用多个分组集。最灵活的方式是 GROUP BY GROUPING SETS，
+例如 `GROUP BY GROUPING SETS ( (country, city), () )`。该示例等价于先执行 `GROUP BY country, city`，
+再执行 `GROUP BY ()`（总计）。使用 GROUPING SETS 时，底层数据只扫描一次，因此效率更高。其次，GROUP BY ROLLUP 会为分组表达式的每个层级计算一个分组集。
+例如，`GROUP BY ROLLUP (country, city)` 等价于 `GROUP BY GROUPING SETS ( (country, city), (country), () )`，
+会为每个 country / city 组合生成分组行，同时生成每个 country 的小计以及总计。
+最后，GROUP BY CUBE 会为分组表达式的每种组合计算一个分组集。例如，
+`GROUP BY CUBE (country, city)` 等价于 `GROUP BY GROUPING SETS ( (country, city), (country), (city), () )`。
 
-Grouping columns that do not apply to a particular row will contain `NULL`. For example, when computing
-`GROUP BY GROUPING SETS ( (country, city), () )`, the grand total row corresponding to `()` will have `NULL` for the
-"country" and "city" columns. Column may also be `NULL` if it was `NULL` in the data itself. To differentiate such rows, 
-you can use `GROUPING` aggregation. 
+不适用于某一行的分组列将包含 `NULL`。例如，计算 `GROUP BY GROUPING SETS ( (country, city), () )` 时，
+与 `()` 对应的总计行中，"country" 和 "city" 列的值为 `NULL`。如果数据本身的值就是 `NULL`，列也可能为 `NULL`。
+要区分这两类行，可以使用 `GROUPING` 聚合。
 
-When using GROUP BY GROUPING SETS, GROUP BY ROLLUP, or GROUP BY CUBE, be aware that results may not be generated in the
-order that you specify your grouping sets in the query. If you need results to be generated in a particular order, use
-the ORDER BY clause.
+使用 GROUP BY GROUPING SETS、GROUP BY ROLLUP 或 GROUP BY CUBE 时，请注意结果的生成顺序不一定与查询中指定分组集的顺序一致。
+如果需要按特定顺序生成结果，请使用 ORDER BY 子句。
 
-## HAVING
+## HAVING {#having}
 
-The HAVING clause refers to columns that are present after execution of GROUP BY. It can be used to filter on either
-grouping expressions or aggregated values. It can only be used together with GROUP BY.
+HAVING 子句引用 GROUP BY 执行后存在的列。它可用于对分组表达式或聚合值进行过滤。它只能与 GROUP BY 一起使用。
 
-## ORDER BY
+## ORDER BY {#order-by}
 
-The ORDER BY clause refers to columns that are present after execution of GROUP BY. It can be used to order the results
-based on either grouping expressions or aggregated values. ORDER BY can refer to an expression or a select clause
-ordinal position (like `ORDER BY 2` to order by the second selected column). For non-aggregation queries, ORDER BY
-can only order by the `__time` column. For aggregation queries, ORDER BY can order by any column.
+ORDER BY 子句引用 GROUP BY 执行后存在的列。它可用于根据分组表达式或聚合值对结果进行排序。ORDER BY 可以引用表达式，
+也可以引用 select 子句中的序号位置（例如 `ORDER BY 2` 表示按第二个被选择的列排序）。对于非聚合查询，ORDER BY
+只能按 `__time` 列排序。对于聚合查询，ORDER BY 可以按任意列排序。
 
-## LIMIT
+## LIMIT {#limit}
 
-The LIMIT clause limits the number of rows returned. In some situations Druid will push down this limit to data servers,
-which boosts performance. Limits are always pushed down for queries that run with the native Scan or TopN query types.
-With the native GroupBy query type, it is pushed down when ordering on a column that you are grouping by. If you notice
-that adding a limit doesn't change performance very much, then it's possible that Druid wasn't able to push down the
-limit for your query.
+LIMIT 子句限制返回的行数。在某些情况下，Druid 会将该限制下推到数据服务器，从而提升性能。
+对于以原生 Scan 或 TopN 查询类型运行的查询，limit 总是会被下推。对于原生 GroupBy 查询类型，当按某个分组列排序时，limit 会被下推。
+如果你发现添加 limit 后性能变化不大，那么可能是 Druid 无法为你的查询下推 limit。
 
-## OFFSET
+## OFFSET {#offset}
 
-The OFFSET clause skips a certain number of rows when returning results.
+OFFSET 子句在返回结果时跳过一定数量的行。
 
-If both LIMIT and OFFSET are provided, then OFFSET will be applied first, followed by LIMIT. For example, using
-LIMIT 100 OFFSET 10 will return 100 rows, starting from row number 10.
+如果同时提供了 LIMIT 和 OFFSET，则先应用 OFFSET，再应用 LIMIT。例如，使用
+LIMIT 100 OFFSET 10 将从第 10 行开始返回 100 行。
 
-Together, LIMIT and OFFSET can be used to implement pagination. However, note that if the underlying datasource is
-modified between page fetches, then the different pages will not necessarily align with each other.
+LIMIT 和 OFFSET 结合使用可以实现分页。但请注意，如果底层数据源在两次获取分页之间被修改，那么不同的分页之间不一定能对齐。
 
-There are two important factors that can affect the performance of queries that use OFFSET:
+有两个重要因素会影响使用 OFFSET 的查询的性能：
 
-- Skipped rows still need to be generated internally and then discarded, meaning that raising offsets to high values
-  can cause queries to use additional resources.
-- OFFSET is only supported by the Scan and GroupBy [native query types](sql-translation.md#query-types). Therefore, a query with OFFSET
-  will use one of those two types, even if it might otherwise have run as a Timeseries or TopN. Switching query engines
-  in this way can affect performance.
+- 被跳过的行仍需在内部生成，然后再被丢弃。这意味着将 offset 调到很大的值，可能会导致查询占用更多资源。
+- 只有 Scan 和 GroupBy 这两种[原生查询类型](sql-translation.md#query-types)支持 OFFSET。因此，带有 OFFSET 的查询会使用这两种类型之一，
+  即使它原本可能以 Timeseries 或 TopN 运行。以这种方式切换查询引擎可能会影响性能。
 
-## UNION ALL
+## UNION ALL {#union-all}
 
-The UNION ALL operator fuses multiple queries together. Druid SQL supports the UNION ALL operator in two situations: top-level and table-level, as described below. Queries that use UNION ALL in any other way will fail.
+UNION ALL 运算符将多个查询合并在一起。Druid SQL 在两种情况下支持 UNION ALL 运算符：顶层和表级，如下所述。以其他任何方式使用 UNION ALL 的查询都会失败。
 
-### Top-level
+### 顶层 {#top-level}
 
-In top-level queries, you can use UNION ALL at the very top outer layer of the query - not in a subquery, and not in the FROM clause. The underlying queries run sequentially. Druid concatenates their results so that they appear one after the other.
+在顶层查询中，可以在查询的最外层使用 UNION ALL——不能在子查询中，也不能在 FROM 子句中。底层查询依次运行，Druid 会将它们的结果拼接起来，使其一个接一个地出现。
 
-For example:
+例如：
 
 ```
 SELECT COUNT(*) FROM tbl WHERE my_column = 'value1'
@@ -341,17 +326,17 @@ UNION ALL
 SELECT COUNT(*) FROM tbl WHERE my_column = 'value2'
 ```
 
-Certain limitations apply when you use a top-level UNION ALL. For all top-level UNION ALL queries, you can't apply a GROUP BY, ORDER BY, or any other operator to the results of the query. For any top-level UNION ALL that uses the MSQ task engine, the SQL planner attempts to plan the top-level UNION ALL as a table-level UNION ALL. Because of this, UNION ALL queries that use the MSQ task engine always behave the same as table-level UNION ALL queries. They have the same characteristics and limitations. If the planner can't plan the query as a table-level UNION ALL, the query fails.
+使用顶层 UNION ALL 时存在一些限制。对于所有顶层 UNION ALL 查询，都不能对查询结果应用 GROUP BY、ORDER BY 或任何其他运算符。对于任何使用 MSQ 任务引擎的顶层 UNION ALL，SQL 规划器会尝试将其规划为表级 UNION ALL。因此，使用 MSQ 任务引擎的 UNION ALL 查询的行为始终与表级 UNION ALL 查询相同，具有相同的特性和限制。如果规划器无法将查询规划为表级 UNION ALL，查询就会失败。
 
-### Table-level
+### 表级 {#table-level}
 
-In table-level queries, you must use UNION or UNION ALL in a subquery in the FROM clause, and create the lower-level subqueries that are inputs to the UNION operator as simple table SELECTs. Each input can filter its table with WHERE, and can select expressions and alias columns, but can't use features like JOIN, GROUP BY, or ORDER BY.
+在表级查询中，必须在 FROM 子句的子查询中使用 UNION 或 UNION ALL，并且作为 UNION 运算符输入的下层子查询必须是简单的表 SELECT。每个输入都可以使用 WHERE 过滤其表，也可以选择表达式和设置列别名，但不能使用 JOIN、GROUP BY 或 ORDER BY 等功能。
 
-The query runs natively using a [union datasource](datasource.md#union).
+该查询会使用 [union 数据源](datasource.md#union)以原生方式运行。
 
-At table-level queries, you must select the same number of columns from each table, which are matched up by position, and those columns must either have the same types, or types that can be implicitly cast to each other (such as different numeric types). For this reason, it is generally more robust to write your queries to select specific columns. If you use `SELECT *`, you must modify your queries if a new column is added to one table but not to the others.
+在表级查询中，必须从每张表中选择相同数量的列，这些列按位置一一对应，并且必须具有相同的类型，或者具有可以相互隐式转换的类型（例如不同的数值类型）。因此，编写查询时选择具体的列通常更加稳妥。如果使用 `SELECT *`，那么当某张表新增了一列而其他表没有时，就必须修改查询。
 
-For example:
+例如：
 
 ```
 SELECT col1, COUNT(*)
@@ -363,36 +348,35 @@ FROM (
 GROUP BY col1
 ```
 
-With table-level UNION ALL, the rows from the unioned tables are not guaranteed to process in any particular order. They may process in an interleaved fashion. If you need a particular result ordering, use [ORDER BY](#order-by) on the outer query.
+使用表级 UNION ALL 时，不保证来自各个被合并表的行按任何特定顺序处理，它们可能会交错处理。如果需要特定的结果顺序，请在外层查询中使用 [ORDER BY](#order-by)。
 
-To reference such unions a [TABLE(APPEND())](datasource.md#dynamic-table-append) datasource could also be used:
+也可以使用 [TABLE(APPEND())](datasource.md#dynamic-table-append) 数据源来引用这类 union：
 ```sql
 SELECT col1, COUNT(*) from TABLE(APPEND('tbl1', 'tbl2'))
 ```
 
 
-## EXPLAIN PLAN
+## EXPLAIN PLAN {#explain-plan}
 
-Add "EXPLAIN PLAN FOR" to the beginning of any query to get information about how it will be translated. In this case,
-the query will not actually be executed. Refer to the [Query translation](sql-translation.md#interpreting-explain-plan-output)
-documentation for more information on the output of EXPLAIN PLAN.
+在任意查询的开头添加 "EXPLAIN PLAN FOR"，即可获取该查询将如何被转换的信息。此时查询并不会真正执行。
+有关 EXPLAIN PLAN 输出的更多信息，请参阅[查询转换](sql-translation.md#interpreting-explain-plan-output)文档。
 
 :::info
- For the legacy plan, be careful when interpreting EXPLAIN PLAN output, and use [request logging](../configuration/index.md#request-logging) if in doubt.
-Request logs show the exact native query that will be run. Alternatively, to see the native query plan, set `useNativeQueryExplain` to true in the query context.
+ 对于旧版计划，解读 EXPLAIN PLAN 输出时请务必谨慎，如有疑问，请使用[请求日志](../configuration/index.md#request-logging)。
+请求日志会显示将要运行的确切原生查询。或者，要查看原生查询计划，可以在查询上下文中将 `useNativeQueryExplain` 设置为 true。
 :::
 
-## SET
+## SET {#set}
 
-SET statements allow you to specify SQL query context parameters that modify the behavior of a Druid SQL query. You can include one or more SET statements before the main SQL query. Druid supports using SET in the Druid SQL [JSON API](../api-reference/sql-api.md), the [web console](../operations/web-console.md), and the [Druid JDBC driver](./sql-jdbc.md#set-statements). 
+SET 语句用于指定 SQL 查询上下文参数，以修改 Druid SQL 查询的行为。可以在主 SQL 查询之前包含一条或多条 SET 语句。Druid 支持在 Druid SQL [JSON API](../api-reference/sql-api.md)、[Web 控制台](../operations/web-console.md)和 [Druid JDBC 驱动](./sql-jdbc.md#set-statements)中使用 SET。
 
-The syntax of a `SET` statement is:
+`SET` 语句的语法为：
 
 ```sql
 SET identifier = literal;
 ```
 
-For example:
+例如：
 
 ```sql
 SET useApproximateTopN = false;
@@ -401,39 +385,35 @@ SET timeout = 90000;
 SELECT some_column, COUNT(*) FROM druid.foo WHERE other_column = 'foo' GROUP BY 1 ORDER BY 2 DESC
 ```
 
-In the JSON API and the web console, SET statements only apply to the query in the same request. Subsequent requests are not affected. With the [Druid JDBC driver](./sql-jdbc.md#set-statements), they apply to all subsequent queries on the same connection.
+在 JSON API 和 Web 控制台中，SET 语句只作用于同一请求中的查询，不会影响后续请求。使用 [Druid JDBC 驱动](./sql-jdbc.md#set-statements)时，SET 语句会作用于同一连接上的所有后续查询。
 
-SET statements work with SELECT, INSERT, and REPLACE queries.
+SET 语句适用于 SELECT、INSERT 和 REPLACE 查询。
 
-If you use the [JSON API](../api-reference/sql-api.md), you can also include query context parameters using the `context` field. If you include both, the parameter value in SET takes precedence over the parameter value in `context`.
+如果使用 [JSON API](../api-reference/sql-api.md)，也可以通过 `context` 字段包含查询上下文参数。如果两者同时包含，SET 中的参数值优先于 `context` 中的参数值。
 
-Note that you can only use SET to assign literal values, such as numbers, strings, or Booleans. To set a query context parameter to an array or JSON object, use the `context` field rather than SET.
+请注意，SET 只能用于赋予字面量值，例如数字、字符串或布尔值。要将查询上下文参数设置为数组或 JSON 对象，请使用 `context` 字段，而不是 SET。
 
-For other approaches to set the query context, see [Set query context](./query-context.md).
+有关设置查询上下文的其他方法，请参阅[设置查询上下文](./query-context.md)。
 
-## Identifiers and literals
+## 标识符和字面量 {#identifiers-and-literals}
 
-Identifiers like datasource and column names can optionally be quoted using double quotes. To escape a double quote
-inside an identifier, use another double quote, like `"My ""very own"" identifier"`. All identifiers are case-sensitive
-and no implicit case conversions are performed.
+数据源名称、列名等标识符可以选择用双引号括起来。要在标识符中转义双引号，请再使用一个双引号，例如 `"My ""very own"" identifier"`。
+所有标识符都区分大小写，并且不会执行任何隐式大小写转换。
 
-Literal strings should be quoted with single quotes, like `'foo'`. Literal strings with Unicode escapes can be written
-like `U&'fo\00F6'`, where character codes in hex are prefixed by a backslash. Literal numbers can be written in forms
-like `100` (denoting an integer), `100.0` (denoting a floating point value), or `1.0e5` (scientific notation). Literal
-timestamps can be written like `TIMESTAMP '2000-01-01 00:00:00'`. Literal intervals, used for time arithmetic, can be
-written like `INTERVAL '1' HOUR`, `INTERVAL '1 02:03' DAY TO MINUTE`, `INTERVAL '1-2' YEAR TO MONTH`, and so on.
+字符串字面量应使用单引号括起来，例如 `'foo'`。带有 Unicode 转义的字符串字面量可以写成 `U&'fo\00F6'` 这样的形式，
+其中十六进制字符码以反斜杠为前缀。数字字面量可以写成 `100`（表示整数）、`100.0`（表示浮点值）或 `1.0e5`（科学记数法）等形式。
+时间戳字面量可以写成 `TIMESTAMP '2000-01-01 00:00:00'` 这样的形式。用于时间运算的时间间隔字面量可以写成
+`INTERVAL '1' HOUR`、`INTERVAL '1 02:03' DAY TO MINUTE`、`INTERVAL '1-2' YEAR TO MONTH` 等形式。
 
 
-## Dynamic parameters
+## 动态参数 {#dynamic-parameters}
 
-Druid SQL supports dynamic parameters using question mark (`?`) syntax, where parameters are bound to `?` placeholders
-at execution time. To use dynamic parameters, replace any literal in the query with a `?` character and provide a
-corresponding parameter value when you execute the query. Parameters are bound to the placeholders in the order in
-which they are passed. Parameters are supported in the [HTTP POST](../api-reference/sql-api.md) API and by both the
-[Druid](./sql-jdbc.md) and [Avatica](./sql-jdbc-avatica.md) JDBC drivers.
+Druid SQL 支持使用问号（`?`）语法的动态参数，参数会在执行时绑定到 `?` 占位符。要使用动态参数，
+请将查询中的任意字面量替换为 `?` 字符，并在执行查询时提供相应的参数值。参数按照传入的顺序绑定到占位符。
+[HTTP POST](../api-reference/sql-api.md) API 以及 [Druid](./sql-jdbc.md) 和 [Avatica](./sql-jdbc-avatica.md) 两种 JDBC 驱动都支持参数。
 
-Druid supports double and null values in arrays for dynamic queries.
-The following example query uses the [ARRAY_CONTAINS](./sql-functions.md#array_contains) function to return `doubleArrayColumn` when the reference array `[-25.7, null, 36.85]` contains all elements of the value of `doubleArrayColumn`:
+对于动态查询，Druid 支持数组中的 double 值和 null 值。
+以下示例查询使用 [ARRAY_CONTAINS](./sql-functions.md#array_contains) 函数，当参考数组 `[-25.7, null, 36.85]` 包含 `doubleArrayColumn` 值的所有元素时，返回 `doubleArrayColumn`：
 
 ```sql
 {
@@ -447,39 +427,39 @@ The following example query uses the [ARRAY_CONTAINS](./sql-functions.md#array_c
 }
 ```
 
-In certain cases, using dynamic parameters in expressions can cause type inference issues which cause your query to fail, for example:
+在某些情况下，在表达式中使用动态参数可能会导致类型推断问题，从而导致查询失败，例如：
 
 ```sql
 SELECT * FROM druid.foo WHERE dim1 like CONCAT('%', ?, '%')
 ```
 
-To solve this issue, explicitly provide the type of the dynamic parameter using the `CAST` keyword. Consider the fix for the preceding example:
+要解决这个问题，请使用 `CAST` 关键字显式指定动态参数的类型。上例的修正如下：
 
 ```sql
 SELECT * FROM druid.foo WHERE dim1 like CONCAT('%', CAST (? AS VARCHAR), '%')
 ```
 
-Dynamic parameters can even replace arrays, reducing the parsing time. Refer to the parameters in the [API request body](../api-reference/sql-api.md#request-body) for usage.
+动态参数甚至可以替代数组，从而减少解析时间。用法请参阅 [API 请求体](../api-reference/sql-api.md#request-body)中的 parameters。
 
 ```sql
 SELECT arrayColumn from druid.table where ARRAY_CONTAINS(arrayColumn, ?)
 ```
 
-You can replace an IN filter with many values by dynamically passing a parameter into [SCALAR_IN_ARRAY](sql-functions.md#scalar_in_array).
-For example Java queries, see [Dynamic parameters](./sql-jdbc-avatica.md#dynamic-parameters).
+可以通过向 [SCALAR_IN_ARRAY](sql-functions.md#scalar_in_array) 动态传入参数，来替代包含大量值的 IN 过滤器。
+有关 Java 查询示例，请参阅[动态参数](./sql-jdbc-avatica.md#dynamic-parameters)。
 
 ```sql
 SELECT count(city) from druid.table where SCALAR_IN_ARRAY(city, ?)
 ```
 
-## Reserved keywords
+## 保留关键字 {#reserved-keywords}
 
-Druid SQL reserves certain keywords which are used in its query language. Apache&circledR; Druid inherits all of the reserved keywords from [Apache Calcite](https://calcite.apache.org/docs/reference.html#keywords). In addition to these, the following reserved keywords are unique to Apache Druid:
+Druid SQL 保留了其查询语言中使用的某些关键字。Apache&circledR; Druid 继承了 [Apache Calcite](https://calcite.apache.org/docs/reference.html#keywords) 的所有保留关键字。除此之外，以下保留关键字是 Apache Druid 特有的：
 
 * **CLUSTERED**
 * **PARTITIONED**
 
-To use the reserved keywords in queries, enclose them in double quotation marks. For example, the reserved keyword **PARTITIONED** can be used in a query if and only if it is correctly quoted:
+要在查询中使用保留关键字，请用双引号将其括起来。例如，只有在正确加引号的情况下，才能在查询中使用保留关键字 **PARTITIONED**：
 
 ```sql
 SELECT "PARTITIONED" from druid.table

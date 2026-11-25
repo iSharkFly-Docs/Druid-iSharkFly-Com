@@ -1,7 +1,6 @@
 ---
-title: "TopN queries"
+title: "TopN 查询"
 sidebar_label: "TopN"
-untranslated: true
 ---
 
 <!--
@@ -23,20 +22,20 @@ untranslated: true
   ~ under the License.
   -->
 
-# TopN queries
+# TopN 查询
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes a query
- type in the native language. For information about when Druid SQL will use this query type, refer to the
- [SQL documentation](sql-translation.md#query-types).
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文介绍的是原生查询语言中的一种查询
+ 类型。关于 Druid SQL 何时会使用这种查询类型，请参阅
+ [SQL 文档](sql-translation.md#query-types)。
 :::
 
-Apache&circledR; Druid TopN queries return a sorted set of results for the values in a given dimension according to some criteria. Conceptually, they can be thought of as an approximate [GroupByQuery](../querying/groupbyquery.md) over a single dimension with an [Ordering](../querying/limitspec.md) spec. TopNs are much faster and resource efficient than GroupBys for this use case. These types of queries take a topN query object and return an array of JSON objects where each object represents a value asked for by the topN query.
+Apache&circledR; Druid TopN 查询会按照某种条件，对给定维度中的值返回一组排好序的结果。从概念上讲，可以把它看作是在单个维度上、带有 [Ordering](../querying/limitspec.md) 规范的近似 [GroupByQuery](../querying/groupbyquery.md)。在这种场景下，TopN 比 GroupBy 快得多，资源效率也高得多。这类查询接收一个 topN 查询对象，并返回一个 JSON 对象数组，其中每个对象表示 topN 查询所请求的一个值。
 
-TopNs are approximate in that each data process will rank their top K results and only return those top K results to the Broker. K, by default in Druid, is `max(1000, threshold)`.
+TopN 之所以是近似的，是因为每个数据进程会对各自的前 K 个结果进行排名，并只将这前 K 个结果返回给 Broker。在 Druid 中，K 默认为 `max(1000, threshold)`。
 
-A topN query object looks like:
+topN 查询对象如下所示：
 
 ```json
 {
@@ -98,25 +97,25 @@ A topN query object looks like:
 }
 ```
 
-There are 11 parts to a topN query.
+topN 查询由 11 个部分组成。
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|queryType|This String should always be "topN"; this is the first thing Druid looks at to figure out how to interpret the query|yes|
-|dataSource|A String or Object defining the data source to query, very similar to a table in a relational database. See [DataSource](../querying/datasource.md) for more information.|yes|
-|intervals|A JSON Object representing ISO-8601 Intervals. This defines the time ranges to run the query over.|yes|
-|granularity|Defines the granularity to bucket query results. See [Granularities](../querying/granularities.md)|yes|
-|filter|See [Filters](../querying/filters.md)|no|
-|virtualColumns|A JSON list of [virtual columns](./virtual-columns.md). You can reference a virtual column as the grouping `dimension` or as an input in `aggregations` or `postAggregations`.| no (default none)|
-|aggregations|See [Aggregations](../querying/aggregations.md)|for numeric metricSpec, aggregations or postAggregations should be specified. Otherwise no.|
-|postAggregations|See [Post Aggregations](../querying/post-aggregations.md)|for numeric metricSpec, aggregations or postAggregations should be specified. Otherwise no.|
-|dimension|A String or JSON object defining the dimension that you want the top taken for. For more info, see [DimensionSpecs](../querying/dimensionspecs.md)|yes|
-|threshold|An integer defining the N in the topN (i.e. how many results you want in the top list)|yes|
-|metric|A String or JSON object specifying the metric to sort by for the top list. For more info, see [TopNMetricSpec](../querying/topnmetricspec.md).|yes|
-|context|See [Query context reference](../querying/query-context-reference.md)|no|
+|queryType|该字符串应始终为 "topN"；Druid 首先根据它来确定如何解析查询|是|
+|dataSource|定义要查询的数据源的字符串或对象，与关系型数据库中的表非常相似。更多信息请参阅 [DataSource](../querying/datasource.md)。|是|
+|intervals|表示 ISO-8601 时间间隔的 JSON 对象，定义了运行查询的时间范围。|是|
+|granularity|定义对查询结果分桶所用的粒度。参阅[粒度](../querying/granularities.md)|是|
+|filter|参阅[过滤器](../querying/filters.md)|否|
+|virtualColumns|[虚拟列](./virtual-columns.md)的 JSON 列表。可以将虚拟列作为分组的 `dimension` 引用，也可以作为 `aggregations` 或 `postAggregations` 的输入引用。| 否（默认无）|
+|aggregations|参阅[聚合](../querying/aggregations.md)|对于数值型 metricSpec，应指定 aggregations 或 postAggregations；否则为否。|
+|postAggregations|参阅[后聚合](../querying/post-aggregations.md)|对于数值型 metricSpec，应指定 aggregations 或 postAggregations；否则为否。|
+|dimension|定义要取其 top 值的维度的字符串或 JSON 对象。更多信息请参阅 [DimensionSpecs](../querying/dimensionspecs.md)|是|
+|threshold|定义 topN 中 N 的整数（即希望在 top 列表中返回多少个结果）|是|
+|metric|指定 top 列表排序所依据的指标的字符串或 JSON 对象。更多信息请参阅 [TopNMetricSpec](../querying/topnmetricspec.md)。|是|
+|context|参阅[查询上下文参考](../querying/query-context-reference.md)|否|
 
-Please note the context JSON object is also available for topN queries and should be used with the same caution as the timeseries case.
-The format of the results would look like so:
+请注意，topN 查询同样可以使用 context JSON 对象，并且应与 timeseries 查询一样谨慎使用。
+结果的格式如下所示：
 
 ```json
 [
@@ -158,34 +157,34 @@ The format of the results would look like so:
 ]
 ```
 
-## Behavior on multi-value dimensions
+## 多值维度上的行为 {#behavior-on-multi-value-dimensions}
 
-topN queries can group on multi-value dimensions. When grouping on a multi-value dimension, _all_ values
-from matching rows will be used to generate one group per value. It's possible for a query to return more groups than
-there are rows. For example, a topN on the dimension `tags` with filter `"t1" AND "t3"` would match only row1, and
-generate a result with three groups: `t1`, `t2`, and `t3`. If you only need to include values that match
-your filter, you can use a [filtered dimensionSpec](dimensionspecs.md#filtered-dimensionspecs). This can also
-improve performance.
+topN 查询可以按多值维度分组。按多值维度分组时，匹配行中的*所有*值
+都会被使用，每个值生成一个分组。因此，查询返回的分组数可能多于
+行数。例如，在维度 `tags` 上使用过滤器 `"t1" AND "t3"` 执行 topN，只会匹配 row1，
+并生成包含三个分组的结果：`t1`、`t2` 和 `t3`。如果只需要包含与过滤器匹配的值，
+可以使用[带过滤的 dimensionSpec](dimensionspecs.md#filtered-dimensionspecs)。这样还能
+提升性能。
 
-See [Multi-value dimensions](multi-value-dimensions.md) for more details.
+更多详情请参阅[多值维度](multi-value-dimensions.md)。
 
-## Aliasing
+## 混叠 {#aliasing}
 
-The current TopN algorithm is an approximate algorithm. The top 1000 local results from each segment are returned for merging to determine the global topN. As such, the topN algorithm is approximate in both rank and results. Approximate results *ONLY APPLY WHEN THERE ARE MORE THAN 1000 DIM VALUES*. A topN over a dimension with fewer than 1000 unique dimension values can be considered accurate in rank and accurate in aggregates.
+当前的 TopN 算法是一种近似算法。每个段会返回本地排名前 1000 的结果，再合并以确定全局的 topN。因此，topN 算法在排名和结果上都是近似的。近似结果*仅在维度值超过 1000 个时才会出现*。对于唯一维度值少于 1000 个的维度，topN 的排名和聚合值都可以视为准确的。
 
-The threshold can be modified from its default 1000 via `minTopNThreshold` in the query context, which takes effect per query.
+可以通过查询上下文中的 `minTopNThreshold` 修改该阈值的默认值 1000，修改对单个查询生效。
 
-If you are wanting the top 100 of a high cardinality, uniformly distributed dimension ordered by some low-cardinality, uniformly distributed dimension, you are potentially going to get aggregates back that are missing data.
+如果你希望获取某个高基数、均匀分布的维度的前 100 名，并按某个低基数、均匀分布的维度排序，那么返回的聚合值可能会缺失数据。
 
-To put it another way, the best use cases for topN are when you can have confidence that the overall results are uniformly in the top. For example, if a particular site ID is in the top 10 for some metric for every hour of every day, then it will probably be accurate in the topN over multiple days. But if a site is barely in the top 1000 for any given hour, but over the whole query granularity is in the top 500 (example: a site which gets highly uniform traffic co-mingling in the dataset with sites with highly periodic data), then a top500 query may not have that particular site at the exact rank, and may not be accurate for that particular site's aggregates.
+换句话说，topN 最适合的场景是：你能够确信总体结果始终稳定地位于前列。例如，如果某个站点 ID 在每天的每个小时里，某个指标都位于前 10 名，那么在跨越多天的 topN 中，它的结果很可能是准确的。但如果某个站点在任意给定小时内都勉强处于前 1000 名，而在整个查询粒度上却位于前 500 名（例如：某个流量非常均匀的站点，与数据周期性很强的站点混杂在同一数据集中），那么 top500 查询可能无法给出该站点的准确排名，其聚合值也可能不准确。
 
-Before continuing in this section, please consider if you really need exact results. Getting exact results is a very resource intensive process. For the vast majority of "useful" data results, an approximate topN algorithm supplies plenty of accuracy.
+在继续阅读本节之前，请考虑你是否真的需要精确结果。获取精确结果是一个非常消耗资源的过程。对于绝大多数“有用”的数据结果来说，近似 topN 算法提供的精度已经足够。
 
-Users wishing to get an *exact rank and exact aggregates* topN over a dimension with greater than 1000 unique values should issue a groupBy query and sort the results themselves. This is very computationally expensive for high-cardinality dimensions.
+如果用户希望在唯一值超过 1000 个的维度上获得*精确排名和精确聚合值*的 topN，应发出 groupBy 查询并自行对结果排序。对于高基数维度，这种做法的计算开销非常大。
 
-Users who can tolerate *approximate rank* topN over a dimension with greater than 1000 unique values, but require *exact aggregates* can issue two queries. One to get the approximate topN dimension values, and another topN with dimension selection filters which only use the topN results of the first.
+如果用户可以接受在唯一值超过 1000 个的维度上得到*近似排名*的 topN，但要求*精确的聚合值*，可以发出两个查询：第一个查询获取近似的 topN 维度值，第二个 topN 查询使用维度选择过滤器，只选取第一个查询返回的 topN 结果。
 
-### Example First query
+### 第一个查询示例 {#example-first-query}
 
 ```json
 {
@@ -208,7 +207,7 @@ Users who can tolerate *approximate rank* topN over a dimension with greater tha
 }
 ```
 
-### Example second query
+### 第二个查询示例 {#example-second-query}
 
 ```json
 {

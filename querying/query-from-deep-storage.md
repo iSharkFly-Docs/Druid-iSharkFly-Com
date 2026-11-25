@@ -1,6 +1,5 @@
 ---
-title: "Query from deep storage"
-untranslated: true
+title: "从深度存储查询"
 ---
 
 <!--
@@ -22,26 +21,26 @@ untranslated: true
   ~ under the License.
   -->
 
-# Query from deep storage
+# 从深度存储查询
 
-Druid can query segments that are only stored in deep storage. Running a query from deep storage is slower than running queries from segments that are loaded on Historical processes, but it's a great tool for data that you either access infrequently or where the low latency results that typical Druid queries provide is not necessary. Queries from deep storage can increase the surface area of data available to query without requiring you to scale your Historical processes to accommodate more segments.
+Druid 可以查询仅存储在深度存储中的段。从深度存储查询比查询已加载到 Historical 进程上的段要慢，但对于访问频率较低、或者不需要 Druid 常规查询那样低延迟结果的数据来说，它是一个很好的工具。从深度存储查询可以扩大可供查询的数据范围，而无需为了容纳更多段而扩容 Historical 进程。
 
-## Prerequisites
+## 前提条件 {#prerequisites}
 
-To be queryable, your datasource must meet one of the following conditions:
+要能够被查询，数据源必须满足以下条件之一：
 
-- At least one segment from the datasource is loaded onto a Historical service for Druid to plan the query. This segment can be any segment from the datasource. You can verify that a datasource has at least one segment on a Historical service if it's visible in the Druid console.
-- You have the centralized datasource schema feature enabled. For more information, see [Centralized datasource schema](../configuration/index.md#centralized-datasource-schema-experimental).
+- 数据源中至少有一个段已加载到 Historical 服务上，以便 Druid 规划查询。这个段可以是该数据源中的任意段。如果数据源在 Druid 控制台中可见，就说明它至少有一个段位于 Historical 服务上。
+- 你已启用集中式数据源 schema 功能。更多信息参见[集中式数据源 schema](../configuration/index.md#centralized-datasource-schema-experimental)。
 
-If you use centralized data source schema, there's an additional step for any datasource created prior to enabling it to make the datasource queryable from deep storage. You need to load the segments from deep storage onto a Historical so that the schema can be backfilled in the metadata database. You can load some or all of the segments that are only in deep storage. If you don't load all the segments, any dimensions that are only in the segments you didn't load will not be in the queryable datasource schema and won't be queryable from deep storage. That is, only the dimensions that are present in the segment schema in metadata database are queryable. Once that process is complete, you can unload all the segments from the Historical and only keep the data in deep storage.
+如果你使用集中式数据源 schema，那么对于在启用该功能之前创建的数据源，还需要一个额外步骤才能让它支持从深度存储查询：需要把段从深度存储加载到 Historical 上，以便在元数据数据库中回填 schema。你可以加载仅存在于深度存储中的部分或全部段。如果没有加载全部段，那些只存在于未加载段中的维度就不会出现在可查询的数据源 schema 中，也就无法从深度存储查询。也就是说，只有元数据数据库中段 schema 里存在的维度才可以查询。该过程完成后，你可以从 Historical 上卸载所有段，只在深度存储中保留数据。
 
-## Keep segments in deep storage only
+## 仅在深度存储中保留段 {#keep-segments-in-deep-storage-only}
 
-Any data you ingest into Druid is already stored in deep storage, so you don't need to perform any additional configuration from that perspective. However, to take advantage of the cost savings that querying from deep storage provides, make sure not all your segments get loaded onto Historical processes. If you use centralized datasource schema, a datasource can be kept only in deep storage but remain queryable.
+摄取到 Druid 中的任何数据都已经存储在深度存储中，因此从这个角度来说无需任何额外配置。不过，要享受从深度存储查询带来的成本节省，需要确保并非所有段都被加载到 Historical 进程上。如果你使用集中式数据源 schema，数据源可以只保留在深度存储中，同时仍然可以查询。
 
-To manage which segments are kept only in deep storage and which get loaded onto Historical processes, configure [load rules](../operations/rule-configuration.md#load-rules) 
+要管理哪些段仅保留在深度存储中、哪些段加载到 Historical 进程上，请配置[加载规则](../operations/rule-configuration.md#load-rules)。
 
-The easiest way to keep segments only in deep storage is to explicitly configure the segments that don't get loaded onto Historical processes. Set `tieredReplicants` to an empty array and `useDefaultTierForNull` to `false`. For example, if you configure the following rule for a datasource:
+让段仅保留在深度存储中最简单的方法，是显式配置不加载到 Historical 进程上的段。将 `tieredReplicants` 设置为空数组，并将 `useDefaultTierForNull` 设置为 `false`。例如，为某个数据源配置如下规则：
 
 ```json
 [
@@ -54,51 +53,51 @@ The easiest way to keep segments only in deep storage is to explicitly configure
 ]
 ```
 
-Any segment that falls within the specified interval exists only in deep storage. For segments that aren't in this interval, they'll use the default cluster load rules or any other load rules you configure.
+那么落在指定时间间隔内的任何段都只存在于深度存储中。不在该时间间隔内的段将使用集群默认的加载规则或你配置的其他加载规则。
 
-To configure the load rules through the Druid console, go to **Datasources > ... in the Actions column > Edit retention rules**. Then, paste the provided JSON into the JSON tab:
+要通过 Druid 控制台配置加载规则，请进入 **Datasources > Actions 列中的 ... > Edit retention rules**，然后将上面的 JSON 粘贴到 JSON 选项卡中：
 
-![](../en/assets/tutorial-query-deepstorage-retention-rule.png)
+![Druid 控制台中编辑保留规则的 JSON 选项卡](../en/assets/tutorial-query-deepstorage-retention-rule.png)
 
 
-You can verify that a segment is not loaded on any Historical tiers by querying the Druid metadata table:
+你可以通过查询 Druid 元数据表来确认某个段没有加载到任何 Historical tier 上：
 
 ```sql
 SELECT "segment_id", "replication_factor" FROM sys."segments" WHERE "replication_factor" = 0 AND "datasource" = YOUR_DATASOURCE
 ```
 
-Segments with a `replication_factor` of `0` are not assigned to any Historical tiers. Queries against these segments are run directly against the segment in deep storage. 
+`replication_factor` 为 `0` 的段没有分配给任何 Historical tier。针对这些段的查询会直接在深度存储中的段上运行。
 
-You can also confirm this through the Druid console. On the **Segments** page, see the **Replication factor** column.
+你也可以通过 Druid 控制台确认这一点：在 **Segments** 页面查看 **Replication factor** 列。
 
-Note that the actual number of replicas may differ from the replication factor temporarily as Druid processes your load rules.
+注意，在 Druid 处理加载规则期间，实际副本数可能会暂时与副本因子不一致。
 
-## Run a query from deep storage
+## 运行从深度存储查询 {#run-a-query-from-deep-storage}
 
-### Submit a query
+### 提交查询 {#submit-a-query}
 
-You can query data from deep storage by submitting a query to the API using `POST /sql/statements`  or the Druid console. Druid uses the multi-stage query (MSQ) task engine to perform the query.
+你可以通过 `POST /sql/statements` API 或 Druid 控制台提交查询，从深度存储查询数据。Druid 使用多阶段查询（MSQ）任务引擎执行该查询。
 
-To run a query from deep storage, send your query to the Router using the POST method:
+要运行从深度存储查询，请使用 POST 方法将查询发送给 Router：
 
 ```
 POST https://ROUTER:8888/druid/v2/sql/statements
 ```
 
-Submitting a query from deep storage uses the same syntax as any other Druid SQL query where the query is contained in the "query" field in the JSON object within the request payload. For example:
+提交从深度存储查询使用的语法与其他 Druid SQL 查询相同，查询语句放在请求负载 JSON 对象的 "query" 字段中。例如：
 
 ```json
 {"query" : "SELECT COUNT(*) FROM data_source WHERE foo = 'bar'"}
 ```  
 
-Generally, the request body fields are the same between the `sql` and `sql/statements` endpoints.
+一般来说，`sql` 端点和 `sql/statements` 端点的请求体字段相同。
 
-Apart from the context parameters mentioned [here](../multi-stage-query/reference.md#context-parameters) there are additional context parameters for `sql/statements`: 
+除了[这里](../multi-stage-query/reference.md#context-parameters)提到的上下文参数之外，`sql/statements` 还有以下额外的上下文参数：
 
-   - `executionMode`  (required) determines how query results are fetched. Set this to `ASYNC`. 
-   - `selectDestination` (optional) set to `durableStorage` instructs Druid to write the results of SELECT queries to durable storage. For result sets with more than 3000 rows, it is highly recommended to use `durableStorage`. Note that this requires you to have [durable storage for MSQ enabled](../operations/durable-storage.md).
+   - `executionMode`（必需）决定如何获取查询结果。请将其设置为 `ASYNC`。
+   - `selectDestination`（可选）设置为 `durableStorage` 时，Druid 会将 SELECT 查询的结果写入持久存储。对于超过 3000 行的结果集，强烈建议使用 `durableStorage`。注意，这要求你已[为 MSQ 启用持久存储](../operations/durable-storage.md)。
 
-The following sample query includes the two additional context parameters that querying from deep storage supports:
+以下示例查询包含了从深度存储查询所支持的这两个额外上下文参数：
 
 ```
 curl --location 'http://localhost:8888/druid/v2/sql/statements' \
@@ -113,13 +112,13 @@ curl --location 'http://localhost:8888/druid/v2/sql/statements' \
 }'
 ```
 
-Note that you can also submit context parameters using [SET](../querying/sql.md#set). For example:
+注意，你也可以使用 [SET](../querying/sql.md#set) 提交上下文参数。例如：
 
 ```
   "query": "SET executionMode = '\''ASYNC'\''; SET selectDestination = '\''durableStorage'\''; SELECT * FROM \"YOUR_DATASOURCE\" WHERE \"__time\" > TIMESTAMP '\''2017-09-01'\'' AND \"__time\" <= TIMESTAMP '\''2017-09-02'\''"
 ```
 
-The response for submitting a query includes the query ID along with basic information, such as when you submitted the query and the schema of the results:
+提交查询后的响应包含查询 ID 以及一些基本信息，例如提交查询的时间和结果的 schema：
 
 ```json
 {
@@ -138,25 +137,25 @@ The response for submitting a query includes the query ID along with basic infor
 }
 ```
 
-### Get query status
+### 获取查询状态 {#get-query-status}
 
-You can check the status of a query with the following API call:
+你可以使用以下 API 调用检查查询状态：
 
 ```
 GET https://ROUTER:8888/druid/v2/sql/statements/QUERYID
 ```
 
-The query returns the status of the query, such as `ACCEPTED` or `RUNNING`. Before you attempt to get results, make sure the state is `SUCCESS`. 
+该调用会返回查询的状态，例如 `ACCEPTED` 或 `RUNNING`。在尝试获取结果之前，请确保状态为 `SUCCESS`。
 
-When you check the status on a successful query,  it includes useful information about your query results including a sample record and information about how the results are organized by `pages`. The information for each page includes the following:
+对于成功的查询，检查状态时会返回有关查询结果的有用信息，包括一条示例记录，以及结果如何按 `pages` 组织的信息。每个页面的信息包括：
 
-- `numRows`: the number of rows in that page of results
-- `sizeInBytes`: the size of the page
-- `id`: the indexed page number that you can use to reference a specific page when you get query results
+- `numRows`：该结果页中的行数
+- `sizeInBytes`：该页的大小
+- `id`：页的索引编号，获取查询结果时可用它引用特定页
 
-You can use `page` as a parameter to refine the results you retrieve. 
+你可以使用 `page` 参数来细化要获取的结果。
 
-The following snippet shows the structure of the `result` object:
+以下片段展示了 `result` 对象的结构：
 
 ```json
 {
@@ -184,25 +183,25 @@ The following snippet shows the structure of the `result` object:
 }
 ```
 
-### Get query results
+### 获取查询结果 {#get-query-results}
 
-Only the user who submitted a query can retrieve the results for the query.
+只有提交查询的用户才能获取该查询的结果。
 
-Use the following endpoint to retrieve results:
+使用以下端点获取结果：
 
 ```
 GET https://ROUTER:8888/druid/v2/sql/statements/QUERYID/results?page=PAGENUMBER&resultFormat=FORMAT
 ```
 
-Results are returned in JSON format.
+结果以 JSON 格式返回。
 
-You can use the optional `page` parameter to refine your results, and `resultFormat` parameter to define the format in which the results will be presented. 
-* You can retrieve the `page` information for your results by fetching the status of the completed query.
-* For `resultFormat` the following options are supported `arrayLines`,`objectLines`,`array`,`object`, and `csv`. Default value is `object`. More documentation present [here](../api-reference/sql-api.md#request-body). 
+你可以使用可选的 `page` 参数细化结果，并使用 `resultFormat` 参数指定结果的呈现格式。
+* 通过获取已完成查询的状态，可以得到结果的 `page` 信息。
+* `resultFormat` 支持以下选项：`arrayLines`、`objectLines`、`array`、`object` 和 `csv`。默认值为 `object`。更多说明参见[这里](../api-reference/sql-api.md#request-body)。
 
-When you try to get results for a query from deep storage, you may receive an error that states the query is still running. Wait until the query completes before you try again.
+当你尝试获取从深度存储查询的结果时，可能会收到查询仍在运行的错误。请等待查询完成后再重试。
 
-## Further reading
+## 延伸阅读 {#further-reading}
 
-* [Query from deep storage tutorial](../tutorials/tutorial-query-deep-storage.md)
-* [Query from deep storage API reference](../api-reference/sql-api.md#query-from-deep-storage)
+* [从深度存储查询教程](../tutorials/tutorial-query-deep-storage.md)
+* [从深度存储查询 API 参考](../api-reference/sql-api.md#query-from-deep-storage)

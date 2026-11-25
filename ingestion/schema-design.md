@@ -82,7 +82,7 @@ Druid 数据源大体上相当于关系数据库中的表。Druid [lookup](../qu
 在 Druid 中对日志数据建模的技巧：
 
 * 如果事先不知道要摄取哪些列，可以让 Druid 执行 [schema 自动发现](#schema-auto-discovery-for-dimensions)。
-* 如果数据是嵌套的，可以使用[嵌套列](../querying/nested-columns.md)功能来摄取，或使用 [`flattenSpec`](./data-formats.md#flattenspec) 将其展平。
+* 如果数据是嵌套的，可以使用[嵌套列](../querying/nested-columns.md)功能来摄取，或使用 [`flattenSpec`](./data-formats.md#flattenspec) 将其扁平化。
 * 如果你的日志数据主要用于分析场景，可以考虑启用 [rollup](./rollup.md)。这意味着你将无法从 Druid 中检索单个事件，但有可能获得大幅的压缩效果和查询性能提升。
 
 ## 通用技巧与最佳实践 {#general-tips-and-best-practices}
@@ -131,7 +131,7 @@ Druid 的 schema 必须始终包含一个主时间戳。主时间戳用于对数
 
 你可以在 Druid 列中以 `COMPLEX<json>` 数据类型摄取并存储嵌套数据。更多信息请参阅[嵌套列](../querying/nested-columns.md)。
 
-如果要摄取的嵌套数据格式不受嵌套列功能支持，则必须使用 `flattenSpec` 对象将其展平。例如，如果你有如下形式的数据：
+如果要摄取的嵌套数据格式不受嵌套列功能支持，则必须使用 `flattenSpec` 对象将其扁平化。例如，如果你有如下形式的数据：
 
 ```json
 { "foo": { "bar": 3 } }

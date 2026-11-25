@@ -32,7 +32,10 @@ function linkTargets(body, file) {
     if (/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(t)) return t;
     const [p, suffix = ''] = t.split(/(?=[#?])/);
     if (/\.md$/i.test(p) || !p) return t;
-    return toPosix(path.relative(ROOT_DIR, path.resolve(dir, decodeURI(p)))) + suffix;
+    // 与 sync-zh.mjs 一致：只有实际存在的文件才按位置换算，否则（例如指向目录的链接）原样比较
+    const abs = path.resolve(dir, decodeURI(p));
+    if (!fs.existsSync(abs) || fs.statSync(abs).isDirectory()) return t;
+    return toPosix(path.relative(ROOT_DIR, abs)) + suffix;
   }).sort();
 }
 
@@ -86,8 +89,9 @@ for (const rel of targets) {
     problems.push(`links differ. missing: ${JSON.stringify([...new Set(missing)])} extra: ${JSON.stringify([...new Set(extra)])}`);
 
   const cjk = count(CJK, zh.body);
-  if (cjk < 20) problems.push('page contains almost no Chinese');
-  const enWords = count(/[A-Za-z]{2,}/g, linesOutsideFences(en.body).map(l => l.line).join('\n').replace(/`[^`]*`/g, ''));
+  const enWords = count(/[A-Za-z]{2,}/g, linesOutsideFences(en.body).map(l => l.line).join('\n').replace(/`[^`]*`/g, '').replace(/<!--[\s\S]*?-->/g, ''));
+  // 只有一两句话的页面（如跳转说明）按英文长度降低要求
+  if (cjk < Math.min(20, enWords * 0.5)) problems.push('page contains almost no Chinese');
   if (enWords > 200 && cjk < enWords * 0.5) warnings.push(`little Chinese relative to the English length (${cjk} CJK chars vs ${enWords} English words); part of the page may be untranslated`);
 
   if (problems.length || warnings.length) {

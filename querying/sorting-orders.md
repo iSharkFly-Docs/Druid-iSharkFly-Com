@@ -1,6 +1,5 @@
 ---
-title: "String comparators"
-untranslated: true
+title: "字符串比较器"
 ---
 
 <!--
@@ -22,40 +21,40 @@ untranslated: true
   ~ under the License.
   -->
 
-# String comparators
+# 字符串比较器
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes the native
- language. For information about functions available in SQL, refer to the
- [SQL documentation](sql-scalar.md).
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文档介绍的是原生查询语言。
+ 关于 SQL 中可用的函数，请参阅
+ [SQL 文档](sql-scalar.md)。
 :::
 
-These sorting orders are used by the [TopNMetricSpec](./topnmetricspec.md), [SearchQuery](./searchquery.md), GroupByQuery's [LimitSpec](./limitspec.md), and [BoundFilter](./filters.md#bound-filter).
+这些排序顺序用于 [TopNMetricSpec](./topnmetricspec.md)、[SearchQuery](./searchquery.md)、GroupByQuery 的 [LimitSpec](./limitspec.md) 以及 [BoundFilter](./filters.md#bound-filter)。
 
-## Lexicographic
-Sorts values by converting Strings to their UTF-8 byte array representations and comparing lexicographically, byte-by-byte.
+## Lexicographic {#lexicographic}
+将字符串转换为 UTF-8 字节数组表示，并逐字节按字典序比较，以此对值进行排序。
 
-## Alphanumeric
-Suitable for strings with both numeric and non-numeric content, e.g.: "file12 sorts after file2"
+## Alphanumeric {#alphanumeric}
+适用于同时包含数字和非数字内容的字符串，例如："file12 排在 file2 之后"
 
-See https://github.com/amjjd/java-alphanum for more details on how this ordering sorts values.
+关于该排序顺序如何对值进行排序的更多详情，请参阅 https://github.com/amjjd/java-alphanum 。
 
-This ordering is not suitable for numbers with decimal points or negative numbers.
-* For example, "1.3" precedes "1.15" in this ordering because "15" has more significant digits than "3".
-* Negative numbers are sorted after positive numbers (because numeric characters precede the "-" in the negative numbers).
+该排序顺序不适用于带小数点的数字或负数。
+* 例如，在该排序顺序中，"1.3" 排在 "1.15" 之前，因为 "15" 的有效数字位数比 "3" 多。
+* 负数会排在正数之后（因为负数中的数字字符排在 "-" 之前）。
 
-## Numeric
-Sorts values as numbers, supports integers and floating point values. Negative values are supported.
+## Numeric {#numeric}
+将值作为数字排序，支持整数和浮点数，也支持负数。
 
-This sorting order will try to parse all string values as numbers. Unparseable values are treated as nulls, and nulls precede numbers.
+该排序顺序会尝试将所有字符串值解析为数字。无法解析的值被视为 null，而 null 排在数字之前。
 
-When comparing two unparseable values (e.g., "hello" and "world"), this ordering will sort by comparing the unparsed strings lexicographically.
+在比较两个无法解析的值（例如 "hello" 和 "world"）时，该排序顺序会按字典序比较未解析的原始字符串。
 
-## Strlen
-Sorts values by their string lengths. When there is a tie, this comparator falls back to using the String compareTo method.
+## Strlen {#strlen}
+按字符串长度对值进行排序。长度相同时，该比较器会退而使用 String 的 compareTo 方法。
 
-## Version
-Sorts values as versions, e.g.: "10.0 sorts after 9.0", "1.0.0-SNAPSHOT sorts after 1.0.0".
+## Version {#version}
+将值作为版本号排序，例如："10.0 排在 9.0 之后"，"1.0.0-SNAPSHOT 排在 1.0.0 之后"。
 
-See https://maven.apache.org/ref/3.6.0/maven-artifact/apidocs/org/apache/maven/artifact/versioning/ComparableVersion.html for more details on how this ordering sorts values.
+关于该排序顺序如何对值进行排序的更多详情，请参阅 https://maven.apache.org/ref/3.6.0/maven-artifact/apidocs/org/apache/maven/artifact/versioning/ComparableVersion.html 。

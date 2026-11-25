@@ -1,6 +1,5 @@
 ---
-title: "Query processing"
-untranslated: true
+title: "查询处理"
 ---
 
 <!--
@@ -22,29 +21,29 @@ untranslated: true
   ~ under the License.
   -->
 
-# Query processing
+# 查询处理
 
-This topic provides a high-level overview of how Apache&circledR; Druid distributes and processes queries.
+本文从整体上概述 Apache&circledR; Druid 如何分发和处理查询。
 
-The general flow is as follows:
+基本流程如下：
 
-1. A query enters the [Broker](../design/broker.md) service, which identifies the segments with data that may pertain to that query. The list of segments is always pruned by time, and may also be pruned by other attributes depending on how the datasource is partitioned.
-2. The Broker identifies which [Historical](../design/historical.md) and [Middle Manager](../design/middlemanager.md) services are serving those segments and distributes a rewritten subquery to each of the services.
-3. The Historical and Middle Manager services execute each subquery and return results to the Broker.
-4. The Broker merges the partial results to get the final answer, which it returns to the original caller.
+1. 查询进入 [Broker](../design/broker.md) 服务，Broker 找出可能包含该查询相关数据的段。段列表总会按时间进行裁剪，并且根据数据源的分区方式，还可能按其他属性进行裁剪。
+2. Broker 确定哪些 [Historical](../design/historical.md) 和 [Middle Manager](../design/middlemanager.md) 服务正在提供这些段，并向每个服务分发一个改写后的子查询。
+3. Historical 和 Middle Manager 服务执行各自的子查询，并将结果返回给 Broker。
+4. Broker 合并这些部分结果得到最终答案，并将其返回给最初的调用方。
 
-Druid uses time and attribute pruning to minimize the data it must scan for each query.
+Druid 使用时间裁剪和属性裁剪来尽量减少每个查询需要扫描的数据量。
 
-For filters that are more precise than what the Broker uses for pruning, the [indexing structures](../design/storage.md#indexing-and-handoff) inside each segment allow Historical services to identify matching rows before accessing the data. Once the Historical service knows which rows match a particular query, it only accesses the requires rows and columns.
+对于比 Broker 裁剪时所用条件更精确的过滤器，Historical 服务可以借助每个段内部的[索引结构](../design/storage.md#indexing-and-handoff)，在访问数据之前先找出匹配的行。一旦 Historical 服务知道哪些行与某个查询匹配，它就只访问所需的行和列。
 
-To maximize query performance, Druid uses the following techniques:
+为了最大化查询性能，Druid 使用了以下技术：
 
-- Pruning the set of segments accessed for a query.
-- Within each segment, using indexes to identify which rows must be accessed.
-- Within each segment, only reading the specific rows and columns that are relevant to a particular query.
+- 裁剪查询要访问的段集合。
+- 在每个段内，使用索引确定必须访问哪些行。
+- 在每个段内，只读取与特定查询相关的行和列。
 
-## Learn more
+## 了解更多 {#learn-more}
 
-See the following topic for more information:
+更多信息请参阅以下主题：
 
-* [Query execution](../querying/query-execution.md) to learn how Druid services process query statements.
+* [查询执行](../querying/query-execution.md)：了解 Druid 服务如何处理查询语句。

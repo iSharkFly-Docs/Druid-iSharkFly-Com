@@ -88,6 +88,27 @@
 | Further reading / Next steps | 延伸阅读 / 后续步骤 | |
 | data loader | 数据加载器 | |
 | query context | 查询上下文 | |
+| bitmap index | 位图索引 | |
+| Bloom filter | Bloom 过滤器 | |
+| per-segment caching / whole-query caching | 按段缓存 / 整体查询缓存 | |
+| spill (to disk) | 溢写（到磁盘） | spill file 译为溢写文件 |
+| merge buffer | 合并缓冲区 | |
+| flatten | 扁平化 | 与 flattenSpec 一致 |
+| pull up (lookup rewrite) / reverse lookup | 上拉 / 反向 lookup | |
+| injective | 单射 | |
+| nested column | 嵌套列 | |
+| multi-value dimension / string | 多值维度 / 多值字符串 | |
+| extraction function | 提取函数 | |
+| SQL planner | SQL 规划器 | |
+| SQL query translation | SQL 查询转换 | |
+| window function / window frame | 窗口函数 / 窗口框架 | |
+| quantile / percentile | 分位数 / 百分位数 | |
+| fixed buckets histogram | 固定分桶直方图 | |
+| grouping sets / subtotals / grand total | 分组集 / 小计 / 总计 | |
+| literal | 字面量 | |
+| finalize | 最终化 | |
+| JDBC driver | JDBC 驱动 | |
+| Function type / Syntax / Example（SQL 函数参考） | 函数类型 / 语法 / 示例 | |
 
 ## 其他约定
 

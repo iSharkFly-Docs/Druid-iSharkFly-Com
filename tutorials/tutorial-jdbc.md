@@ -1,5 +1,5 @@
 ---
-title: "使用 JDBC 驱动程序查询 Druid"
+title: "使用 JDBC 驱动查询 Druid"
 sidebar_label: "JDBC 连接器教程"
 ---
 
@@ -22,6 +22,6 @@ sidebar_label: "JDBC 连接器教程"
   ~ under the License.
   -->
 
-# 使用 JDBC 驱动程序查询 Druid
+# 使用 JDBC 驱动查询 Druid
 
-本页面的内容已移至 [Druid JDBC 驱动程序文档](../querying/sql-jdbc.md)。
+本页面的内容已移至 [Druid JDBC 驱动文档](../querying/sql-jdbc.md)。

@@ -1,7 +1,6 @@
 ---
-title: "Query filters"
-sidebar_label: "Filters"
-untranslated: true
+title: "查询过滤器"
+sidebar_label: "过滤器"
 ---
 
 <!--
@@ -23,111 +22,111 @@ untranslated: true
   ~ under the License.
   -->
 
-# Query filters
+# 查询过滤器
 
-A filter is a JSON object indicating which rows of data should be included in the computation for a query. It’s essentially the equivalent of the WHERE clause in SQL.
-Filters are commonly applied on dimensions, but can be applied on aggregated metrics, for example, see [Filtered aggregator](./aggregations.md#filtered-aggregator) and [Having filters](./having.md).
+过滤器是一个 JSON 对象，用于指定哪些数据行应参与查询的计算，本质上相当于 SQL 中的 WHERE 子句。
+过滤器通常作用于维度，但也可以作用于聚合后的指标，例如参见[过滤聚合器](./aggregations.md#filtered-aggregator)和 [Having 过滤器](./having.md)。
 
-By default, Druid uses SQL compatible three-value logic when filtering. See [Boolean logic](./sql-data-types.md#boolean-logic) for more details.
+默认情况下，Druid 在过滤时使用与 SQL 兼容的三值逻辑。详情请参阅[布尔逻辑](./sql-data-types.md#boolean-logic)。
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes the native
- language. For information about aggregators available in SQL, refer to the
- [SQL documentation](sql-scalar.md).
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文介绍的是原生查询
+ 语言。有关 SQL 中可用聚合器的信息，请参阅
+ [SQL 文档](sql-scalar.md)。
 :::
 
-This topic describes the filter types supported in Apache&circledR; Druid.
+本文介绍 Apache&circledR; Druid 支持的各种过滤器类型。
 
-## Selector filter
+## Selector 过滤器 {#selector-filter}
 
-The simplest filter is a selector filter. The selector filter matches a specific dimension with a specific value. Selector filters can be used as the base filters for more complex Boolean expressions of filters.
+最简单的过滤器是 selector 过滤器。selector 过滤器将指定维度与指定值进行匹配。selector 过滤器可以作为基础过滤器，组合成更复杂的布尔过滤表达式。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `selector`.| Yes |
-| `dimension` | Input column or virtual column name to filter on. | Yes |
-| `value` | String value to match. | No. If not specified the filter matches NULL values. |
-| `extractionFn` | [Extraction function](./dimensionspecs.md#extraction-functions) to apply to `dimension` prior to value matching. See [filtering with extraction functions](#filtering-with-extraction-functions) for details. | No |
+| `type` | 必须为 `selector`。| 是 |
+| `dimension` | 要过滤的输入列或虚拟列的名称。 | 是 |
+| `value` | 要匹配的字符串值。 | 否。如果未指定，过滤器将匹配 NULL 值。 |
+| `extractionFn` | 在匹配值之前应用于 `dimension` 的[提取函数](./dimensionspecs.md#extraction-functions)。详情请参阅[使用提取函数进行过滤](#filtering-with-extraction-functions)。 | 否 |
 
-The selector filter can only match against `STRING` (single and multi-valued), `LONG`, `FLOAT`, `DOUBLE` types. Use the newer null and equality filters to match against `ARRAY` or `COMPLEX` types.
+selector 过滤器只能匹配 `STRING`（单值和多值）、`LONG`、`FLOAT`、`DOUBLE` 类型。如需匹配 `ARRAY` 或 `COMPLEX` 类型，请使用较新的 null 过滤器和 equality 过滤器。
 
-When the selector filter matches against numeric inputs, the string `value` will be best-effort coerced into a numeric value.
+当 selector 过滤器匹配数值类型的输入时，字符串 `value` 会尽可能被强制转换为数值。
 
-**Example**: equivalent of `WHERE someColumn = 'hello'`
+**示例**：等价于 `WHERE someColumn = 'hello'`
 
 ``` json
 { "type": "selector", "dimension": "someColumn", "value": "hello" }
 ```
 
-**Example**: equivalent of `WHERE someColumn IS NULL`
+**示例**：等价于 `WHERE someColumn IS NULL`
 
 ``` json
 { "type": "selector", "dimension": "someColumn", "value": null }
 ```
 
-## Equality filter
+## Equality 过滤器 {#equality-filter}
 
-The equality filter is a replacement for the selector filter with the ability to match against any type of column. The equality filter is designed to have more SQL compatible behavior than the selector filter and so can not match null values. To match null values use the null filter.
+equality 过滤器用于替代 selector 过滤器，能够匹配任意类型的列。equality 过滤器在设计上比 selector 过滤器更符合 SQL 的行为，因此无法匹配 null 值。要匹配 null 值，请使用 null 过滤器。
 
-Druid's SQL planner uses the equality filter by default instead of selector filter whenever unless `sqlUseBoundAndSelectors` is set to true on the [SQL query context](./sql-query-context.md).
+除非在 [SQL 查询上下文](./sql-query-context.md)中将 `sqlUseBoundAndSelectors` 设置为 true，否则 Druid 的 SQL 规划器默认使用 equality 过滤器而不是 selector 过滤器。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `equals`.| Yes |
-| `column` | Input column or virtual column name to filter on. | Yes |
-| `matchValueType` | String specifying the type of value to match. For example `STRING`, `LONG`, `DOUBLE`, `FLOAT`, `ARRAY<STRING>`, `ARRAY<LONG>`, or any other Druid type. The `matchValueType` determines how Druid interprets the `matchValue` to assist in converting to the type of the matched `column`. | Yes |
-| `matchValue` | Value to match, must not be null. | Yes |
+| `type` | 必须为 `equals`。| 是 |
+| `column` | 要过滤的输入列或虚拟列的名称。 | 是 |
+| `matchValueType` | 指定要匹配的值的类型的字符串，例如 `STRING`、`LONG`、`DOUBLE`、`FLOAT`、`ARRAY<STRING>`、`ARRAY<LONG>` 或任何其他 Druid 类型。`matchValueType` 决定 Druid 如何解释 `matchValue`，以便将其转换为所匹配 `column` 的类型。 | 是 |
+| `matchValue` | 要匹配的值，不能为 null。 | 是 |
 
-**Example**: equivalent of `WHERE someColumn = 'hello'`
+**示例**：等价于 `WHERE someColumn = 'hello'`
 
 ```json
 { "type": "equals", "column": "someColumn", "matchValueType": "STRING", "matchValue": "hello" }
 ```
 
-**Example**: equivalent of `WHERE someNumericColumn = 1.23`
+**示例**：等价于 `WHERE someNumericColumn = 1.23`
 
 ```json
 { "type": "equals", "column": "someNumericColumn", "matchValueType": "DOUBLE", "matchValue": 1.23 }
 ```
 
-**Example**: equivalent of `WHERE someArrayColumn = ARRAY[1, 2, 3]`
+**示例**：等价于 `WHERE someArrayColumn = ARRAY[1, 2, 3]`
 
 ```json
 { "type": "equals", "column": "someArrayColumn", "matchValueType": "ARRAY<LONG>", "matchValue": [1, 2, 3] }
 ```
 
-## Null filter
+## Null 过滤器 {#null-filter}
 
-The null filter is a partial replacement for the selector filter. It is dedicated to matching NULL values.
+null 过滤器可以部分替代 selector 过滤器，专门用于匹配 NULL 值。
 
-Druid's SQL planner uses the null filter by default instead of selector filter unless `sqlUseBoundAndSelectors` is set to true on the [SQL query context](./sql-query-context.md).
+除非在 [SQL 查询上下文](./sql-query-context.md)中将 `sqlUseBoundAndSelectors` 设置为 true，否则 Druid 的 SQL 规划器默认使用 null 过滤器而不是 selector 过滤器。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `null`.| Yes |
-| `column` | Input column or virtual column name to filter on. | Yes |
+| `type` | 必须为 `null`。| 是 |
+| `column` | 要过滤的输入列或虚拟列的名称。 | 是 |
 
-**Example**: equivalent of `WHERE someColumn IS NULL`
+**示例**：等价于 `WHERE someColumn IS NULL`
 
 ```json
 { "type": "null", "column": "someColumn" }
 ```
 
-## Column comparison filter
+## 列比较过滤器 {#column-comparison-filter}
 
-The column comparison filter is similar to the selector filter, but compares dimensions to each other. For example:
+列比较过滤器与 selector 过滤器类似，不同之处在于它比较的是维度与维度。例如：
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `selector`.| Yes |
-| `dimensions` | List of [`DimensionSpec`](./dimensionspecs.md) to compare. | Yes |
+| `type` | 必须为 `selector`。| 是 |
+| `dimensions` | 要比较的 [`DimensionSpec`](./dimensionspecs.md) 列表。 | 是 |
 
-`dimensions` is list of [DimensionSpecs](./dimensionspecs.md), making it possible to apply an extraction function if needed.
+`dimensions` 是一个 [DimensionSpec](./dimensionspecs.md) 列表，因此可以在需要时应用提取函数。
 
-Note that the column comparison filter converts all values to strings prior to comparison. This allows differently-typed input columns to match without a cast operation.
+注意，列比较过滤器在比较之前会将所有值转换为字符串。这样，不同类型的输入列无需类型转换即可进行匹配。
 
-**Example**: equivalent of `WHERE someColumn = someLongColumn`
+**示例**：等价于 `WHERE someColumn = someLongColumn`
 
 ``` json
 {
@@ -143,17 +142,17 @@ Note that the column comparison filter converts all values to strings prior to c
 }
 ```
 
-## Logical expression filters
+## 逻辑表达式过滤器 {#logical-expression-filters}
 
-### AND
+### AND {#and}
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `and`.| Yes |
-| `fields` | List of filter JSON objects, such as any other filter defined on this page or provided by extensions. | Yes |
+| `type` | 必须为 `and`。| 是 |
+| `fields` | 过滤器 JSON 对象列表，可以是本页定义的任何其他过滤器，也可以是扩展提供的过滤器。 | 是 |
 
 
-**Example**: equivalent of `WHERE someColumn = 'a' AND otherColumn = 1234 AND anotherColumn IS NULL`
+**示例**：等价于 `WHERE someColumn = 'a' AND otherColumn = 1234 AND anotherColumn IS NULL`
 
 ``` json
 {
@@ -166,14 +165,14 @@ Note that the column comparison filter converts all values to strings prior to c
 }
 ```
 
-### OR
+### OR {#or}
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `or`.| Yes |
-| `fields` | List of filter JSON objects, such as any other filter defined on this page or provided by extensions. | Yes |
+| `type` | 必须为 `or`。| 是 |
+| `fields` | 过滤器 JSON 对象列表，可以是本页定义的任何其他过滤器，也可以是扩展提供的过滤器。 | 是 |
 
-**Example**: equivalent of `WHERE someColumn = 'a' OR otherColumn = 1234 OR anotherColumn IS NULL`
+**示例**：等价于 `WHERE someColumn = 'a' OR otherColumn = 1234 OR anotherColumn IS NULL`
 
 ``` json
 {
@@ -186,36 +185,36 @@ Note that the column comparison filter converts all values to strings prior to c
 }
 ```
 
-### NOT
+### NOT {#not}
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `not`.| Yes |
-| `field` | Filter JSON objects, such as any other filter defined on this page or provided by extensions. | Yes |
+| `type` | 必须为 `not`。| 是 |
+| `field` | 过滤器 JSON 对象，可以是本页定义的任何其他过滤器，也可以是扩展提供的过滤器。 | 是 |
 
-**Example**: equivalent of `WHERE someColumn IS NOT NULL`
+**示例**：等价于 `WHERE someColumn IS NOT NULL`
 
 ```json
 { "type": "not", "field": { "type": "null", "column": "someColumn" }}
 ```
 
-## In filter
-The in filter can match input rows against a set of values, where a match occurs if the value is contained in the set.
+## In 过滤器 {#in-filter}
+in 过滤器可以将输入行与一组值进行匹配，只要值包含在该集合中即视为匹配。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `in`.| Yes |
-| `dimension` | Input column or virtual column name to filter on. | Yes |
-| `values` | List of string value to match. | Yes |
-| `extractionFn` | [Extraction function](./dimensionspecs.md#extraction-functions) to apply to `dimension` prior to value matching. See [filtering with extraction functions](#filtering-with-extraction-functions) for details. | No |
+| `type` | 必须为 `in`。| 是 |
+| `dimension` | 要过滤的输入列或虚拟列的名称。 | 是 |
+| `values` | 要匹配的字符串值列表。 | 是 |
+| `extractionFn` | 在匹配值之前应用于 `dimension` 的[提取函数](./dimensionspecs.md#extraction-functions)。详情请参阅[使用提取函数进行过滤](#filtering-with-extraction-functions)。 | 否 |
 
 
-If an empty `values` array is passed to the "in" filter, it will simply return an empty result.
+如果传给 "in" 过滤器的 `values` 数组为空，它会直接返回空结果。
 
-If the `values` array contains `null`, the "in" filter matches null values. This differs from the SQL IN filter, which
-does not match NULL values.
+如果 `values` 数组中包含 `null`，"in" 过滤器会匹配 null 值。这一点与 SQL 的 IN 过滤器不同，后者
+不会匹配 NULL 值。
 
-**Example**: equivalent of `WHERE `outlaw` IN ('Good', 'Bad', 'Ugly')`
+**示例**：等价于 `WHERE `outlaw` IN ('Good', 'Bad', 'Ugly')`
 
 ```json
 {
@@ -225,30 +224,30 @@ does not match NULL values.
 }
 ```
 
-## Bound filter
+## Bound 过滤器 {#bound-filter}
 
-Bound filters can be used to filter on ranges of dimension values. It can be used for comparison filtering like
-greater than, less than, greater than or equal to, less than or equal to, and "between" (if both "lower" and
-"upper" are set).
+bound 过滤器可用于按维度值的范围进行过滤，支持大于、小于、大于等于、小于等于等比较过滤，
+以及“between”（同时设置 "lower" 和
+"upper" 时）。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `bound`. | Yes |
-| `dimension` | Input column or virtual column name to filter on. | Yes |
-| `lower` | The lower bound string match value for the filter. | No |
-| `upper`| The upper bound string match value for the filter. | No |
-| `lowerStrict` | Boolean indicating whether to perform strict comparison on the `lower` bound (`>` instead of `>=`). | No, default: `false` |
-| `upperStrict` | Boolean indicating whether to perform strict comparison on the upper bound (`<` instead of `<=`). | No, default: `false`|
-| `ordering` | String that specifies the sorting order to use when comparing values against the bound. Can be one of the following values: `"lexicographic"`, `"alphanumeric"`, `"numeric"`, `"strlen"`, `"version"`. See [Sorting Orders](./sorting-orders.md) for more details. | No, default: `"lexicographic"`|
-| `extractionFn` | [Extraction function](./dimensionspecs.md#extraction-functions) to apply to `dimension` prior to value matching. See [filtering with extraction functions](#filtering-with-extraction-functions) for details. | No |
+| `type` | 必须为 `bound`。 | 是 |
+| `dimension` | 要过滤的输入列或虚拟列的名称。 | 是 |
+| `lower` | 过滤器的下界字符串匹配值。 | 否 |
+| `upper`| 过滤器的上界字符串匹配值。 | 否 |
+| `lowerStrict` | 布尔值，表示是否对 `lower` 下界执行严格比较（使用 `>` 而不是 `>=`）。 | 否，默认值：`false` |
+| `upperStrict` | 布尔值，表示是否对上界执行严格比较（使用 `<` 而不是 `<=`）。 | 否，默认值：`false`|
+| `ordering` | 字符串，指定将值与边界比较时使用的排序顺序。可选值为：`"lexicographic"`、`"alphanumeric"`、`"numeric"`、`"strlen"`、`"version"`。详情请参阅[排序顺序](./sorting-orders.md)。 | 否，默认值：`"lexicographic"`|
+| `extractionFn` | 在匹配值之前应用于 `dimension` 的[提取函数](./dimensionspecs.md#extraction-functions)。详情请参阅[使用提取函数进行过滤](#filtering-with-extraction-functions)。 | 否 |
 
-When the bound filter matches against numeric inputs, the string `lower` and `upper` bound values are best-effort coerced into a numeric value when using the `"numeric"` mode of ordering.
+当 bound 过滤器匹配数值类型的输入且使用 `"numeric"` 排序模式时，字符串形式的 `lower` 和 `upper` 边界值会尽可能被强制转换为数值。
 
-The bound filter can only match against `STRING` (single and multi-valued), `LONG`, `FLOAT`, `DOUBLE` types. Use the newer range to match against `ARRAY` or `COMPLEX` types.
+bound 过滤器只能匹配 `STRING`（单值和多值）、`LONG`、`FLOAT`、`DOUBLE` 类型。如需匹配 `ARRAY` 或 `COMPLEX` 类型，请使用较新的 range 过滤器。
 
-Note that the bound filter matches null values if you don't specify a lower bound. Use the range filter if SQL-compatible behavior.
+注意，如果不指定下界，bound 过滤器会匹配 null 值。如果需要与 SQL 兼容的行为，请使用 range 过滤器。
 
-**Example**: equivalent to `WHERE 21 <= age <= 31`
+**示例**：等价于 `WHERE 21 <= age <= 31`
 
 ```json
 {
@@ -260,7 +259,7 @@ Note that the bound filter matches null values if you don't specify a lower boun
 }
 ```
 
-**Example**: equivalent to `WHERE 'foo' <= name <= 'hoo'`, using the default lexicographic sorting order
+**示例**：等价于 `WHERE 'foo' <= name <= 'hoo'`，使用默认的字典序排序
 
 ```json
 {
@@ -271,7 +270,7 @@ Note that the bound filter matches null values if you don't specify a lower boun
 }
 ```
 
-**Example**: equivalent to `WHERE 21 < age < 31`
+**示例**：等价于 `WHERE 21 < age < 31`
 
 ```json
 {
@@ -285,7 +284,7 @@ Note that the bound filter matches null values if you don't specify a lower boun
 }
 ```
 
-**Example**: equivalent to `WHERE age < 31`
+**示例**：等价于 `WHERE age < 31`
 
 ```json
 {
@@ -297,7 +296,7 @@ Note that the bound filter matches null values if you don't specify a lower boun
 }
 ```
 
-**Example**: equivalent to `WHERE age >= 18`
+**示例**：等价于 `WHERE age >= 18`
 
 ```json
 {
@@ -308,23 +307,23 @@ Note that the bound filter matches null values if you don't specify a lower boun
 }
 ```
 
-## Range filter
+## Range 过滤器 {#range-filter}
 
-The range filter is a replacement for the bound filter. It compares against any type of column and is designed to have has more SQL compliant behavior than the bound filter. It won't match null values, even if you don't specify a lower bound.
+range 过滤器用于替代 bound 过滤器。它可以与任意类型的列进行比较，在设计上比 bound 过滤器更符合 SQL 的行为。即使不指定下界，它也不会匹配 null 值。
 
-Druid's SQL planner uses the range filter by default instead of bound filter unless `sqlUseBoundAndSelectors` is set to true on the [SQL query context](./sql-query-context.md).
+除非在 [SQL 查询上下文](./sql-query-context.md)中将 `sqlUseBoundAndSelectors` 设置为 true，否则 Druid 的 SQL 规划器默认使用 range 过滤器而不是 bound 过滤器。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `range`.| Yes |
-| `column` | Input column or virtual column name to filter on. | Yes |
-| `matchValueType` | String specifying the type of bounds to match. For example `STRING`, `LONG`, `DOUBLE`, `FLOAT`, `ARRAY<STRING>`, `ARRAY<LONG>`, or any other Druid type. The `matchValueType` determines how Druid interprets the `matchValue` to assist in converting to the type of the matched `column` and also defines the type of comparison used when matching values. | Yes |
-| `lower` | Lower bound value to match. | No. At least one of `lower` or `upper` must not be null. |
-| `upper` | Upper bound value to match. | No. At least one of `lower` or `upper` must not be null. |
-| `lowerOpen` | Boolean indicating if lower bound is open in the interval of values defined by the range (`>` instead of `>=`). | No |
-| `upperOpen` | Boolean indicating if upper bound is open on the interval of values defined by range (`<` instead of `<=`). | No |
+| `type` | 必须为 `range`。| 是 |
+| `column` | 要过滤的输入列或虚拟列的名称。 | 是 |
+| `matchValueType` | 指定要匹配的边界类型的字符串，例如 `STRING`、`LONG`、`DOUBLE`、`FLOAT`、`ARRAY<STRING>`、`ARRAY<LONG>` 或任何其他 Druid 类型。`matchValueType` 决定 Druid 如何解释 `matchValue`，以便将其转换为所匹配 `column` 的类型，同时也决定了匹配值时使用的比较类型。 | 是 |
+| `lower` | 要匹配的下界值。 | 否。`lower` 和 `upper` 中至少有一个不能为 null。 |
+| `upper` | 要匹配的上界值。 | 否。`lower` 和 `upper` 中至少有一个不能为 null。 |
+| `lowerOpen` | 布尔值，表示在该范围定义的值区间中下界是否为开区间（使用 `>` 而不是 `>=`）。 | 否 |
+| `upperOpen` | 布尔值，表示在该范围定义的值区间中上界是否为开区间（使用 `<` 而不是 `<=`）。 | 否 |
 
-**Example**: equivalent to `WHERE 21 <= age <= 31`
+**示例**：等价于 `WHERE 21 <= age <= 31`
 
 ```json
 {
@@ -336,7 +335,7 @@ Druid's SQL planner uses the range filter by default instead of bound filter unl
 }
 ```
 
-**Example**: equivalent to `WHERE 'foo' <= name <= 'hoo'`, using STRING comparison
+**示例**：等价于 `WHERE 'foo' <= name <= 'hoo'`，使用 STRING 比较
 
 ```json
 {
@@ -348,7 +347,7 @@ Druid's SQL planner uses the range filter by default instead of bound filter unl
 }
 ```
 
-**Example**: equivalent to `WHERE 21 < age < 31`
+**示例**：等价于 `WHERE 21 < age < 31`
 
 ```json
 {
@@ -362,7 +361,7 @@ Druid's SQL planner uses the range filter by default instead of bound filter unl
 }
 ```
 
-**Example**: equivalent to `WHERE age < 31`
+**示例**：等价于 `WHERE age < 31`
 
 ```json
 {
@@ -374,7 +373,7 @@ Druid's SQL planner uses the range filter by default instead of bound filter unl
 }
 ```
 
-**Example**: equivalent to `WHERE age >= 18`
+**示例**：等价于 `WHERE age >= 18`
 
 ```json
 {
@@ -385,7 +384,7 @@ Druid's SQL planner uses the range filter by default instead of bound filter unl
 }
 ```
 
-**Example**: equivalent to `WHERE ARRAY['a','b','c'] < arrayColumn < ARRAY['d','e','f']`, using ARRAY comparison
+**示例**：等价于 `WHERE ARRAY['a','b','c'] < arrayColumn < ARRAY['d','e','f']`，使用 ARRAY 比较
 
 ```json
 {
@@ -400,22 +399,22 @@ Druid's SQL planner uses the range filter by default instead of bound filter unl
 ```
 
 
-## Like filter
+## Like 过滤器 {#like-filter}
 
-Like filters can be used for basic wildcard searches. They are equivalent to the SQL LIKE operator. Special characters
-supported are "%" (matches any number of characters) and "\_" (matches any one character).
+like 过滤器可用于基本的通配符搜索，等价于 SQL 的 LIKE 运算符。支持的特殊字符
+有 "%"（匹配任意数量的字符）和 "\_"（匹配任意单个字符）。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `like`.| Yes |
-| `dimension` | Input column or virtual column name to filter on. | Yes |
-| `pattern` | String LIKE pattern, such as "foo%" or "___bar".| Yes |
-| `escape`| A string escape character that can be used to escape special characters. | No |
-| `extractionFn` | [Extraction function](./dimensionspecs.md#extraction-functions) to apply to `dimension` prior to value matching. See [filtering with extraction functions](#filtering-with-extraction-functions) for details. | No |
+| `type` | 必须为 `like`。| 是 |
+| `dimension` | 要过滤的输入列或虚拟列的名称。 | 是 |
+| `pattern` | 字符串形式的 LIKE 模式，例如 "foo%" 或 "___bar"。| 是 |
+| `escape`| 用于转义特殊字符的字符串转义字符。 | 否 |
+| `extractionFn` | 在匹配值之前应用于 `dimension` 的[提取函数](./dimensionspecs.md#extraction-functions)。详情请参阅[使用提取函数进行过滤](#filtering-with-extraction-functions)。 | 否 |
 
-Like filters support the use of extraction functions, see [Filtering with Extraction Functions](#filtering-with-extraction-functions) for details.
+like 过滤器支持使用提取函数，详情请参阅[使用提取函数进行过滤](#filtering-with-extraction-functions)。
 
-**Example**: equivalent of `WHERE last_name LIKE "D%"` (last_name starts with "D")
+**示例**：等价于 `WHERE last_name LIKE "D%"`（last_name 以 "D" 开头）
 
 ```json
 {
@@ -425,49 +424,49 @@ Like filters support the use of extraction functions, see [Filtering with Extrac
 }
 ```
 
-## Regular expression filter
+## 正则表达式过滤器 {#regular-expression-filter}
 
-The regular expression filter is similar to the selector filter, but using regular expressions. It matches the specified dimension with the given pattern.
+正则表达式过滤器与 selector 过滤器类似，但使用的是正则表达式。它将指定维度与给定的模式进行匹配。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `regex`.| Yes |
-| `dimension` | Input column or virtual column name to filter on. | Yes |
-| `pattern` | String pattern to match - any standard [Java regular expression](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/regex/Pattern.html). | Yes |
-| `extractionFn` | [Extraction function](./dimensionspecs.md#extraction-functions) to apply to `dimension` prior to value matching. See [filtering with extraction functions](#filtering-with-extraction-functions) for details. | No |
+| `type` | 必须为 `regex`。| 是 |
+| `dimension` | 要过滤的输入列或虚拟列的名称。 | 是 |
+| `pattern` | 要匹配的字符串模式，可以是任何标准的 [Java 正则表达式](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/regex/Pattern.html)。 | 是 |
+| `extractionFn` | 在匹配值之前应用于 `dimension` 的[提取函数](./dimensionspecs.md#extraction-functions)。详情请参阅[使用提取函数进行过滤](#filtering-with-extraction-functions)。 | 否 |
 
-Note that it is often more optimal to use a like filter instead of a regex for simple matching of prefixes.
+注意，对于简单的前缀匹配，使用 like 过滤器通常比使用 regex 更高效。
 
-**Example**: matches values that start with `50.`
+**示例**：匹配以 `50.` 开头的值
 
 ``` json
 { "type": "regex", "dimension": "someColumn", "pattern": ^50.* }
 ```
 
-## Array contains element filter
+## 数组包含元素过滤器 {#array-contains-element-filter}
 
-The `arrayContainsElement` filter checks if an `ARRAY` contains a specific element but can also match against any type of column. When matching against scalar columns, scalar columns are treated as single-element arrays.
+`arrayContainsElement` 过滤器用于检查 `ARRAY` 是否包含某个特定元素，但它也可以匹配任意类型的列。匹配标量列时，标量列会被视为单元素数组。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `arrayContainsElement`.| Yes |
-| `column` | Input column or virtual column name to filter on. | Yes |
-| `elementMatchValueType` | String specifying the type of element value to match. For example `STRING`, `LONG`, `DOUBLE`, `FLOAT`, `ARRAY<STRING>`, `ARRAY<LONG>`, or any other Druid type. The `elementMatchValueType` determines how Druid interprets the `elementMatchValue` to assist in converting to the type of elements contained in the matched `column`. | Yes |
-| `elementMatchValue` | Array element value to match. This value can be null. | Yes |
+| `type` | 必须为 `arrayContainsElement`。| 是 |
+| `column` | 要过滤的输入列或虚拟列的名称。 | 是 |
+| `elementMatchValueType` | 指定要匹配的元素值类型的字符串，例如 `STRING`、`LONG`、`DOUBLE`、`FLOAT`、`ARRAY<STRING>`、`ARRAY<LONG>` 或任何其他 Druid 类型。`elementMatchValueType` 决定 Druid 如何解释 `elementMatchValue`，以便将其转换为所匹配 `column` 中元素的类型。 | 是 |
+| `elementMatchValue` | 要匹配的数组元素值，可以为 null。 | 是 |
 
-**Example**: equivalent of `WHERE ARRAY_CONTAINS(someArrayColumn, 'hello')`
+**示例**：等价于 `WHERE ARRAY_CONTAINS(someArrayColumn, 'hello')`
 
 ```json
 { "type": "arrayContainsElement", "column": "someArrayColumn", "elementMatchValueType": "STRING", "elementMatchValue": "hello" }
 ```
 
-**Example**: equivalent of `WHERE ARRAY_CONTAINS(someNumericArrayColumn, 1.23)`
+**示例**：等价于 `WHERE ARRAY_CONTAINS(someNumericArrayColumn, 1.23)`
 
 ```json
 { "type": "arrayContainsElement", "column": "someNumericArrayColumn", "elementMatchValueType": "DOUBLE", "elementMatchValue": 1.23 }
 ```
 
-**Example**: equivalent of `WHERE ARRAY_CONTAINS(someNumericArrayColumn, ARRAY[1, 2, 3])`
+**示例**：等价于 `WHERE ARRAY_CONTAINS(someNumericArrayColumn, ARRAY[1, 2, 3])`
 
 ```json
 {
@@ -481,7 +480,7 @@ The `arrayContainsElement` filter checks if an `ARRAY` contains a specific eleme
 
 ```
 
-**Example**: equivalent of `WHERE ARRAY_OVERLAPS(someNumericArrayColumn, ARRAY[1, 2, 3])`
+**示例**：等价于 `WHERE ARRAY_OVERLAPS(someNumericArrayColumn, ARRAY[1, 2, 3])`
 
 ```json
 {
@@ -494,24 +493,24 @@ The `arrayContainsElement` filter checks if an `ARRAY` contains a specific eleme
 }
 ```
 
-## Interval filter
+## Interval 过滤器 {#interval-filter}
 
-The Interval filter enables range filtering on columns that contain long millisecond values, with the boundaries specified as ISO 8601 time intervals. It is suitable for the `__time` column, long metric columns, and dimensions with values that can be parsed as long milliseconds.
+interval 过滤器用于对包含 long 型毫秒值的列进行范围过滤，边界以 ISO 8601 时间间隔的形式指定。它适用于 `__time` 列、long 型指标列，以及值可以解析为 long 型毫秒数的维度。
 
-This filter converts the ISO 8601 intervals to long millisecond start/end ranges and translates to an OR of Bound filters on those millisecond ranges, with numeric comparison. The Bound filters will have left-closed and right-open matching (i.e., start `<=` time `<` end).
+该过滤器会将 ISO 8601 时间间隔转换为 long 型毫秒的起止范围，再转换为针对这些毫秒范围、使用数值比较的多个 bound 过滤器的 OR 组合。这些 bound 过滤器采用左闭右开的匹配方式（即 start `<=` time `<` end）。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `interval`. | Yes |
-| `dimension` | Input column or virtual column name to filter on. | Yes |
-| `intervals` | A JSON array containing ISO-8601 interval strings that defines the time ranges to filter on. | Yes |
-| `extractionFn` | [Extraction function](./dimensionspecs.md#extraction-functions) to apply to `dimension` prior to value matching. See [filtering with extraction functions](#filtering-with-extraction-functions) for details. | No |
+| `type` | 必须为 `interval`。 | 是 |
+| `dimension` | 要过滤的输入列或虚拟列的名称。 | 是 |
+| `intervals` | 一个 JSON 数组，包含 ISO-8601 时间间隔字符串，定义要过滤的时间范围。 | 是 |
+| `extractionFn` | 在匹配值之前应用于 `dimension` 的[提取函数](./dimensionspecs.md#extraction-functions)。详情请参阅[使用提取函数进行过滤](#filtering-with-extraction-functions)。 | 否 |
 
-The interval filter supports the use of extraction functions, see [Filtering with Extraction Functions](#filtering-with-extraction-functions) for details.
+interval 过滤器支持使用提取函数，详情请参阅[使用提取函数进行过滤](#filtering-with-extraction-functions)。
 
-If an extraction function is used with this filter, the extraction function should output values that are parseable as long milliseconds.
+如果在该过滤器中使用了提取函数，提取函数输出的值应当能够解析为 long 型毫秒数。
 
-The following example filters on the time ranges of October 1-7, 2014 and November 15-16, 2014.
+下面的示例按 2014 年 10 月 1 日至 7 日以及 2014 年 11 月 15 日至 16 日这两个时间范围进行过滤。
 
 ```json
 {
@@ -524,7 +523,7 @@ The following example filters on the time ranges of October 1-7, 2014 and Novemb
 }
 ```
 
-The filter above is equivalent to the following OR of Bound filters:
+上面的过滤器等价于下面由 bound 过滤器组成的 OR：
 
 ```json
 {
@@ -552,25 +551,25 @@ The filter above is equivalent to the following OR of Bound filters:
 }
 ```
 
-## True filter
+## True 过滤器 {#true-filter}
 
-A filter which matches all values. You can use it to temporarily disable other filters without removing them.
+匹配所有值的过滤器。你可以用它临时停用其他过滤器，而无需将其删除。
 
 ```json
 { "type" : "true" }
 ```
 
-## False filter
+## False 过滤器 {#false-filter}
 
-A filter matches no values. You can use it to force a query to match no values.
+不匹配任何值的过滤器。你可以用它强制让查询不匹配任何值。
 
 ```json
 {"type": "false" }
 ```
 
-## Search filter
+## Search 过滤器 {#search-filter}
 
-You can use search filters to filter on partial string matches.
+search 过滤器可用于按部分字符串匹配进行过滤。
 
 ```json
 {
@@ -585,51 +584,51 @@ You can use search filters to filter on partial string matches.
 }
 ```
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `search`. | Yes |
-| `dimension` | Input column or virtual column name to filter on. | Yes |
-| `query`| A JSON object for the type of search. See [search query spec](#search-query-spec) for more information. | Yes |
-| `extractionFn` | [Extraction function](./dimensionspecs.md#extraction-functions) to apply to `dimension` prior to value matching. See [filtering with extraction functions](#filtering-with-extraction-functions) for details. | No |
+| `type` | 必须为 `search`。 | 是 |
+| `dimension` | 要过滤的输入列或虚拟列的名称。 | 是 |
+| `query`| 描述搜索类型的 JSON 对象。详情请参阅[搜索查询规范](#search-query-spec)。 | 是 |
+| `extractionFn` | 在匹配值之前应用于 `dimension` 的[提取函数](./dimensionspecs.md#extraction-functions)。详情请参阅[使用提取函数进行过滤](#filtering-with-extraction-functions)。 | 否 |
 
-### Search query spec
+### 搜索查询规范 {#search-query-spec}
 
-#### Contains
+#### Contains {#contains}
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `contains`. | Yes |
-| `value` | A String value to search. | Yes |
-| `caseSensitive` | Whether the string comparison is case-sensitive or not. | No, default is false (insensitive) |
+| `type` | 必须为 `contains`。 | 是 |
+| `value` | 要搜索的字符串值。 | 是 |
+| `caseSensitive` | 字符串比较是否区分大小写。 | 否，默认为 false（不区分大小写） |
 
-#### Insensitive contains
+#### Insensitive contains {#insensitive-contains}
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `insensitive_contains`. | Yes |
-| `value` | A String value to search. | Yes |
+| `type` | 必须为 `insensitive_contains`。 | 是 |
+| `value` | 要搜索的字符串值。 | 是 |
 
-Note that an "insensitive_contains" search is equivalent to a "contains" search with "caseSensitive": false (or not
-provided).
+注意，"insensitive_contains" 搜索等价于 "caseSensitive" 为 false（或未提供该参数）的
+"contains" 搜索。
 
-#### Fragment
+#### Fragment {#fragment}
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `fragment`. | Yes |
-| `values` | A JSON array of string values to search. | Yes |
-| `caseSensitive` | Whether the string comparison is case-sensitive or not. | No, default is false (insensitive) |
+| `type` | 必须为 `fragment`。 | 是 |
+| `values` | 要搜索的字符串值组成的 JSON 数组。 | 是 |
+| `caseSensitive` | 字符串比较是否区分大小写。 | 否，默认为 false（不区分大小写） |
 
-## Expression filter
+## 表达式过滤器 {#expression-filter}
 
-The expression filter allows for the implementation of arbitrary conditions, leveraging the Druid expression system. This filter allows for complete flexibility, but it might be less performant than a combination of the other filters on this page because it can't always use the same optimizations available to other filters.
+表达式过滤器借助 Druid 表达式系统，可以实现任意条件。该过滤器提供了完全的灵活性，但性能可能不如本页其他过滤器的组合，因为它并不总能使用其他过滤器可用的那些优化。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `expression`. | Yes |
-| `expression` | Expression string to evaluate into true or false. See the [Druid expression system](math-expr.md) for more details. | Yes |
+| `type` | 必须为 `expression`。 | 是 |
+| `expression` | 求值结果为 true 或 false 的表达式字符串。详情请参阅 [Druid 表达式系统](math-expr.md)。 | 是 |
 
-**Example**: expression based matching
+**示例**：基于表达式的匹配
 
 ```json
 { 
@@ -638,18 +637,18 @@ The expression filter allows for the implementation of arbitrary conditions, lev
 }
 ```
 
-## JavaScript filter
+## JavaScript 过滤器 {#javascript-filter}
 
-The JavaScript filter matches a dimension against the specified JavaScript function predicate. The filter matches values for which the function returns true.
+JavaScript 过滤器使用指定的 JavaScript 函数谓词来匹配维度，匹配函数返回 true 的值。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `javascript`. | Yes |
-| `dimension` | Input column or virtual column name to filter on. | Yes |
-| `function` | JavaScript function which accepts the dimension value as a single argument, and returns either true or false. | Yes |
-| `extractionFn` | [Extraction function](./dimensionspecs.md#extraction-functions) to apply to `dimension` prior to value matching. See [filtering with extraction functions](#filtering-with-extraction-functions) for details. | No |
+| `type` | 必须为 `javascript`。 | 是 |
+| `dimension` | 要过滤的输入列或虚拟列的名称。 | 是 |
+| `function` | JavaScript 函数，接收维度值作为唯一参数，返回 true 或 false。 | 是 |
+| `extractionFn` | 在匹配值之前应用于 `dimension` 的[提取函数](./dimensionspecs.md#extraction-functions)。详情请参阅[使用提取函数进行过滤](#filtering-with-extraction-functions)。 | 否 |
 
-**Example**: matching any dimension values for the dimension `name` between `'bar'` and `'foo'`
+**示例**：匹配维度 `name` 中介于 `'bar'` 和 `'foo'` 之间的任意维度值
 
 ```json
 {
@@ -660,28 +659,28 @@ The JavaScript filter matches a dimension against the specified JavaScript funct
 ```
 
 :::info
- JavaScript-based functionality is disabled by default. Please refer to the Druid [JavaScript programming guide](../development/javascript.md) for guidelines about using Druid's JavaScript functionality, including instructions on how to enable it.
+ 基于 JavaScript 的功能默认处于禁用状态。有关使用 Druid JavaScript 功能的指导（包括如何启用该功能），请参阅 Druid [JavaScript 编程指南](../development/javascript.md)。
 :::
 
-## Extraction filter
+## Extraction 过滤器 {#extraction-filter}
 
 :::info
- The extraction filter is now deprecated. The selector filter with an extraction function specified
- provides identical functionality and should be used instead.
+ extraction 过滤器现已弃用。指定了提取函数的 selector 过滤器
+ 能提供完全相同的功能，应改用后者。
 :::
 
-Extraction filter matches a dimension using a specific [extraction function](./dimensionspecs.md#extraction-functions).
-The following filter matches the values for which the extraction function has a transformation entry `input_key=output_value` where
-`output_value` is equal to the filter `value` and `input_key` is present as a dimension.
+extraction 过滤器使用特定的[提取函数](./dimensionspecs.md#extraction-functions)来匹配维度。
+下面的过滤器匹配这样的值：提取函数中存在转换条目 `input_key=output_value`，其中
+`output_value` 等于过滤器的 `value`，且 `input_key` 作为维度值存在。
 
-| Property | Description | Required |
+| 属性 | 描述 | 是否必需 |
 | -------- | ----------- | -------- |
-| `type` | Must be `extraction`. | Yes |
-| `dimension` | Input column or virtual column name to filter on. | Yes |
-| `value` | String value to match. | No. If not specified the filter will match NULL values. |
-| `extractionFn` | [Extraction function](./dimensionspecs.md#extraction-functions) to apply to `dimension` prior to value matching. See [filtering with extraction functions](#filtering-with-extraction-functions) for details. | No |
+| `type` | 必须为 `extraction`。 | 是 |
+| `dimension` | 要过滤的输入列或虚拟列的名称。 | 是 |
+| `value` | 要匹配的字符串值。 | 否。如果未指定，过滤器将匹配 NULL 值。 |
+| `extractionFn` | 在匹配值之前应用于 `dimension` 的[提取函数](./dimensionspecs.md#extraction-functions)。详情请参阅[使用提取函数进行过滤](#filtering-with-extraction-functions)。 | 否 |
 
-**Example**: matching dimension values in `[product_1, product_3, product_5]` for the column `product`
+**示例**：匹配列 `product` 中属于 `[product_1, product_3, product_5]` 的维度值
 
 ```json
 {
@@ -704,17 +703,17 @@ The following filter matches the values for which the extraction function has a 
 }
 ```
 
-## Filtering with extraction functions
+## 使用提取函数进行过滤 {#filtering-with-extraction-functions}
 
-All filters except the "spatial" filter support extraction functions.
-An extraction function is defined by setting the "extractionFn" field on a filter.
-See [Extraction function](./dimensionspecs.md#extraction-functions) for more details on extraction functions.
+除 "spatial" 过滤器外，所有过滤器都支持提取函数。
+在过滤器上设置 "extractionFn" 字段即可定义提取函数。
+有关提取函数的更多信息，请参阅[提取函数](./dimensionspecs.md#extraction-functions)。
 
-If specified, the extraction function will be used to transform input values before the filter is applied.
-The example below shows a selector filter combined with an extraction function. This filter will transform input values
-according to the values defined in the lookup map; transformed values will then be matched with the string "bar_1".
+如果指定了提取函数，会先用它转换输入值，然后再应用过滤器。
+下面的示例展示了一个与提取函数结合使用的 selector 过滤器。该过滤器会根据 lookup 映射中定义的值转换输入值，
+然后将转换后的值与字符串 "bar_1" 进行匹配。
 
-**Example**: matches dimension values in `[product_1, product_3, product_5]` for the column `product`
+**示例**：匹配列 `product` 中属于 `[product_1, product_3, product_5]` 的维度值
 
 ```json
 {
@@ -737,33 +736,33 @@ according to the values defined in the lookup map; transformed values will then 
 }
 ```
 
-## Column types
+## 列类型 {#column-types}
 
-Druid supports filtering on timestamp, string, long, and float columns.
+Druid 支持对时间戳列、字符串列、long 列和 float 列进行过滤。
 
-Note that only string columns and columns produced with the ['auto' ingestion spec](../ingestion/ingestion-spec.md#dimension-objects) also used by [type aware schema discovery](../ingestion/schema-design.md#type-aware-schema-discovery) have bitmap indexes. Queries that filter on other column types must
-scan those columns.
+注意，只有字符串列，以及使用 ['auto' 摄取规范](../ingestion/ingestion-spec.md#dimension-objects)（[类型感知 schema 发现](../ingestion/schema-design.md#type-aware-schema-discovery)也使用该规范）生成的列才有 位图索引。对其他类型的列进行过滤的查询必须
+扫描这些列。
 
-### Filtering on multi-value string columns
+### 对多值字符串列进行过滤 {#filtering-on-multi-value-string-columns}
 
-All filters return true if any one of the dimension values is satisfies the filter.
+只要维度值中有任意一个满足过滤条件，所有过滤器都会返回 true。
 
-**Example**: multi-value match behavior
+**示例**：多值匹配行为
 
-Given a multi-value STRING row with values `['a', 'b', 'c']`, a filter such as
+假设某个多值 STRING 行的值为 `['a', 'b', 'c']`，像下面这样的过滤器
 
 ```json
 { "type": "equals", "column": "someMultiValueColumn", "matchValueType": "STRING", "matchValue": "b" }
 ```
-will successfully match the entire row. This can produce sometimes unintuitive behavior when coupled with the implicit UNNEST functionality of Druid [GroupBy](./groupbyquery.md) and [TopN](./topnquery.md) queries.
+会成功匹配整行。当与 Druid [GroupBy](./groupbyquery.md) 和 [TopN](./topnquery.md) 查询中隐式的 UNNEST 功能结合使用时，这有时会产生不太直观的行为。
 
-Additionally, contradictory filters may be defined and perfectly legal in native queries which will not work in SQL.
+此外，在原生查询中可以定义一些相互矛盾、但完全合法的过滤器，而这类过滤器在 SQL 中无法生效。
 
-**Example**: SQL "contradiction"
+**示例**：SQL 中的“矛盾”
 
-This query is impossible to express as is in SQL since it is a contradiction that the SQL planner will optimize to false and match nothing.
+这样的查询无法直接用 SQL 表达，因为它在 SQL 中属于矛盾条件，SQL 规划器会将其优化为 false，从而什么也不匹配。
 
-Given a multi-value STRING row with values `['a', 'b', 'c']`, and filter such as
+假设某个多值 STRING 行的值为 `['a', 'b', 'c']`，以及像下面这样的过滤器
 ```json
 {
   "type": "and",
@@ -783,19 +782,19 @@ Given a multi-value STRING row with values `['a', 'b', 'c']`, and filter such as
   ]
 }
 ```
-will successfully match the entire row, but not match a row with value `['a', 'c']`.
+它会成功匹配整行，但不会匹配值为 `['a', 'c']` 的行。
 
-To express this filter in SQL, use [SQL multi-value string functions](./sql-multivalue-string-functions.md) such as `MV_CONTAINS`, which can be optimized by the planner to the same native filters.
+要在 SQL 中表达这种过滤器，请使用 `MV_CONTAINS` 等 [SQL 多值字符串函数](./sql-multivalue-string-functions.md)，规划器可以将其优化为相同的原生过滤器。
 
-### Filtering on numeric columns
+### 对数值列进行过滤 {#filtering-on-numeric-columns}
 
-Some filters, such as equality and range filters allow accepting numeric match values directly since they include a secondary `matchValueType` parameter.
+有些过滤器（例如 equality 过滤器和 range 过滤器）带有额外的 `matchValueType` 参数，因此可以直接接受数值类型的匹配值。
 
-When filtering on numeric columns using string based filters such as the selector, in, and bounds filters, you can write filter match values as if they were strings. In most cases, your filter will be
-converted into a numeric predicate and will be applied to the numeric column values directly. In some cases (such as
-the "regex" filter) the numeric column values will be converted to strings during the scan.
+使用 selector、in 和 bound 等基于字符串的过滤器对数值列进行过滤时，可以像写字符串一样书写过滤器的匹配值。大多数情况下，过滤器会被
+转换为数值谓词，并直接应用于数值列的值。在某些情况下（例如
+"regex" 过滤器），数值列的值会在扫描过程中被转换为字符串。
 
-**Example**: filtering on a specific value, `myFloatColumn = 10.1`
+**示例**：按特定值过滤，`myFloatColumn = 10.1`
 
 ```json
 {
@@ -806,7 +805,7 @@ the "regex" filter) the numeric column values will be converted to strings durin
 }
 ```
 
-or with a selector filter:
+或使用 selector 过滤器：
 
 ```json
 {
@@ -816,7 +815,7 @@ or with a selector filter:
 }
 ```
 
-**Example**: filtering on a range of values, `10 <= myFloatColumn < 20`
+**示例**：按值的范围过滤，`10 <= myFloatColumn < 20`
 
 ```json
 {
@@ -830,7 +829,7 @@ or with a selector filter:
 }
 ```
 
-or with a bound filter:
+或使用 bound 过滤器：
 
 ```json
 {
@@ -844,15 +843,15 @@ or with a bound filter:
 }
 ```
 
-### Filtering on the timestamp column
+### 对时间戳列进行过滤 {#filtering-on-the-timestamp-column}
 
-Query filters can also be applied to the timestamp column. The timestamp column has long millisecond values. To refer
-to the timestamp column, use the string `__time` as the dimension name. Like numeric dimensions, timestamp filters
-should be specified as if the timestamp values were strings.
+查询过滤器也可以应用于时间戳列。时间戳列的值为 long 型毫秒数。要引用
+时间戳列，请使用字符串 `__time` 作为维度名称。与数值维度一样，指定时间戳过滤器时
+应将时间戳值当作字符串来书写。
 
-If you want to interpret the timestamp with a specific format, timezone, or locale, the [Time Format Extraction Function](./dimensionspecs.md#time-format-extraction-function) is useful.
+如果想按特定的格式、时区或区域设置来解释时间戳，可以使用[时间格式提取函数](./dimensionspecs.md#time-format-extraction-function)。
 
-**Example**: filtering on a long timestamp value
+**示例**：按 long 型时间戳值过滤
 
 ```json
 {
@@ -863,7 +862,7 @@ If you want to interpret the timestamp with a specific format, timezone, or loca
 }
 ```
 
-or with a selector filter:
+或使用 selector 过滤器：
 
 ```json
 {
@@ -873,7 +872,7 @@ or with a selector filter:
 }
 ```
 
-**Example**: filtering on day of week using an extraction function
+**示例**：使用提取函数按星期几过滤
 
 ```json
 {
@@ -889,7 +888,7 @@ or with a selector filter:
 }
 ```
 
-**Example**: filtering on a set of ISO 8601 intervals
+**示例**：按一组 ISO 8601 时间间隔过滤
 
 ```json
 {

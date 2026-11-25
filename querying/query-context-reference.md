@@ -1,7 +1,6 @@
 ---
-title: "Query context reference"
-sidebar_label: "Query context reference"
-untranslated: true
+title: "查询上下文参考"
+sidebar_label: "查询上下文参考"
 ---
 
 <!--
@@ -23,121 +22,114 @@ untranslated: true
   ~ under the License.
   -->
 
-# Query context reference
+# 查询上下文参考
 
-The query context provides runtime configuration for individual queries in Apache&circledR; Druid. Each parameter in the query context controls a specific aspect of query behavior—from execution timeouts and resource limits to caching policies and processing strategies.
+查询上下文为 Apache&circledR; Druid 中的单个查询提供运行时配置。查询上下文中的每个参数都控制查询行为的某个特定方面，从执行超时和资源限制，到缓存策略和处理策略。
 
-This reference contains context parameters organized by their scope: 
+本参考按作用范围组织上下文参数：
 
-- **General parameters**: Applies to all query types.
-- **Parameters by query type**: Applies to a specific type of query, such as TopN.
-- **Vectorization parameters**: Controls vectorized query execution for supported queries.
+- **通用参数**：适用于所有查询类型。
+- **按查询类型划分的参数**：适用于特定类型的查询，例如 TopN。
+- **向量化参数**：控制受支持查询的向量化执行。
 
-To learn how to set the query context, see [Set query context](./query-context.md).
+要了解如何设置查询上下文，请参阅[设置查询上下文](./query-context.md)。
 
-For reference on query context parameters specific to Druid SQL, visit [SQL query context](sql-query-context.md). 
-For context parameters related to SQL-based ingestion, see the [SQL-based ingestion reference](../multi-stage-query/reference.md#context-parameters).
+有关 Druid SQL 特有的查询上下文参数，请参阅 [SQL 查询上下文](sql-query-context.md)。
+有关基于 SQL 的摄取相关的上下文参数，请参阅[基于 SQL 的摄取参考](../multi-stage-query/reference.md#context-parameters)。
 
 
-## General parameters
+## 通用参数 {#general-parameters}
 
-Unless otherwise noted, the following parameters apply to all query types, and to both native and SQL queries.
+除非另有说明，以下参数适用于所有查询类型，并且同时适用于原生查询和 SQL 查询。
 
-|Parameter          |Default                                 | Description          |
+|参数          |默认值                                 | 描述          |
 |-------------------|----------------------------------------|----------------------|
-|`timeout`| `druid.server.http.defaultQueryTimeout` | Query timeout in millis, beyond which unfinished queries will be cancelled. 0 timeout means `no timeout` (up to the server-side maximum query timeout, `druid.server.http.maxQueryTimeout`). To set the default timeout and maximum timeout, see [Broker configuration](../configuration/index.md#broker).| <!-- GENERATED QUERY CONTEXT PARAMETER: timeout -->
-|`perSegmentTimeout`| `null` | Per-segment processing timeout in millis, beyond which unfinished queries will be cancelled. Should be ≤ `timeout`. 0 `perSegmentTimeout` means `no per-segment timeout`. Generally, a standard default should be O(X seconds). A cluster-wide default value for this query context can be specified via `druid.query.default.context.perSegmentTimeout`.| <!-- GENERATED QUERY CONTEXT PARAMETER: perSegmentTimeout -->
-|`priority`| The default priority is one of the following: <ul><li>Value of `priority` in the query context, if set</li><li>The value of the runtime property `druid.query.default.context.priority`, if set and not null</li><li>`0` if the priority is not set in the query context or runtime properties</li></ul> | Query priority. Queries with higher priority get precedence for computational resources.| <!-- GENERATED QUERY CONTEXT PARAMETER: priority -->
-|`lane`| `null` | Query lane, used to control usage limits on classes of queries. See [Broker configuration](../configuration/index.md#broker) for more details.| <!-- GENERATED QUERY CONTEXT PARAMETER: lane -->
-|`queryId`| auto-generated | Unique identifier given to this query. If a query ID is set or known, this can be used to cancel the query.| <!-- GENERATED QUERY CONTEXT PARAMETER: queryId -->
-|`brokerService`| `null` | Broker service to which this query should be routed. This parameter is honored only by a broker selector strategy of type *manual*. See [Router strategies](../design/router.md#router-strategies) for more details.| <!-- GENERATED QUERY CONTEXT PARAMETER: brokerService -->
-|`useCache`| `true` | Flag indicating whether to leverage the query cache for this query. When set to false, it disables reading from the query cache for this query. When set to true, Apache Druid uses `druid.broker.cache.useCache` or `druid.historical.cache.useCache` to determine whether or not to read from the query cache.| <!-- GENERATED QUERY CONTEXT PARAMETER: useCache -->
-|`populateCache`| `true` | Flag indicating whether to save the results of the query to the query cache. Primarily used for debugging. When set to false, it disables saving the results of this query to the query cache. When set to true, Druid uses `druid.broker.cache.populateCache` or `druid.historical.cache.populateCache` to determine whether or not to save the results of this query to the query cache.| <!-- GENERATED QUERY CONTEXT PARAMETER: populateCache -->
-|`useResultLevelCache`| `true` | Flag indicating whether to leverage the result level cache for this query. When set to false, it disables reading from the query cache for this query. When set to true, Druid uses `druid.broker.cache.useResultLevelCache` to determine whether or not to read from the result-level query cache.| <!-- GENERATED QUERY CONTEXT PARAMETER: useResultLevelCache -->
-|`populateResultLevelCache`| `true` | Flag indicating whether to save the results of the query to the result level cache. Primarily used for debugging. When set to false, it disables saving the results of this query to the query cache. When set to true, Druid uses `druid.broker.cache.populateResultLevelCache` to determine whether or not to save the results of this query to the result-level query cache.| <!-- GENERATED QUERY CONTEXT PARAMETER: populateResultLevelCache -->
-|`bySegment`| `false` | Native queries only. Return "by segment" results. Primarily used for debugging, setting it to `true` returns results associated with the data segment they came from.| <!-- GENERATED QUERY CONTEXT PARAMETER: bySegment -->
-|`finalize`| `N/A` | Flag indicating whether to "finalize" aggregation results. Primarily used for debugging. For instance, the `hyperUnique` aggregator returns the full HyperLogLog sketch instead of the estimated cardinality when this flag is set to `false`.| <!-- GENERATED QUERY CONTEXT PARAMETER: finalize -->
-|`maxScatterGatherBytes`| `druid.server.http.maxScatterGatherBytes` | Maximum number of bytes gathered from data processes such as Historicals and realtime processes to execute a query. This parameter can be used to further reduce `maxScatterGatherBytes` limit at query time. See [Broker configuration](../configuration/index.md#broker) for more details.| <!-- GENERATED QUERY CONTEXT PARAMETER: maxScatterGatherBytes -->
-|`maxQueuedBytes`| `druid.broker.http.maxQueuedBytes` | Maximum number of bytes queued per query before exerting backpressure on the channel to the data server. Similar to `maxScatterGatherBytes`, except unlike that configuration, this one will trigger backpressure rather than query failure. Zero means disabled.| <!-- GENERATED QUERY CONTEXT PARAMETER: maxQueuedBytes -->
-|`maxSubqueryRows`| `druid.server.http.maxSubqueryRows` | Upper limit on the number of rows a subquery can generate. See [Broker configuration](../configuration/index.md#broker) and [subquery guardrails](../configuration/index.md#Guardrails for materialization of subqueries) for more details.| <!-- GENERATED QUERY CONTEXT PARAMETER: maxSubqueryRows -->
-|`maxSubqueryBytes`| `druid.server.http.maxSubqueryBytes` | Upper limit on the number of bytes a subquery can generate. Accepts `auto`, `disabled`, or a non-negative number of bytes. See [Broker configuration](../configuration/index.md#broker) and [subquery guardrails](../configuration/index.md#Guardrails for materialization of subqueries) for more details.| <!-- GENERATED QUERY CONTEXT PARAMETER: maxSubqueryBytes -->
-|`serializeDateTimeAsLong`| `false` | If true, DateTime is serialized as long in the result returned by Broker and the data transportation between Broker and compute process| <!-- GENERATED QUERY CONTEXT PARAMETER: serializeDateTimeAsLong -->
-|`serializeDateTimeAsLongInner`| `false` | If true, DateTime is serialized as long in the data transportation between Broker and compute process| <!-- GENERATED QUERY CONTEXT PARAMETER: serializeDateTimeAsLongInner -->
-|`enableParallelMerge`| `true` | Enable parallel result merging on the Broker. Note that `druid.processing.merge.useParallelMergePool` must be enabled for this setting to be set to `true`. See [Broker configuration](../configuration/index.md#broker) for more details.| <!-- GENERATED QUERY CONTEXT PARAMETER: enableParallelMerge -->
-|`parallelMergeParallelism`| `druid.processing.merge.parallelism` | Maximum number of parallel threads to use for parallel result merging on the Broker. See [Broker configuration](../configuration/index.md#broker) for more details.| <!-- GENERATED QUERY CONTEXT PARAMETER: parallelMergeParallelism -->
-|`parallelMergeInitialYieldRows`| `druid.processing.merge.initialYieldNumRows` | Number of rows to yield per ForkJoinPool merge task for parallel result merging on the Broker, before forking off a new task to continue merging sequences. See [Broker configuration](../configuration/index.md#broker) for more details.| <!-- GENERATED QUERY CONTEXT PARAMETER: parallelMergeInitialYieldRows -->
-|`parallelMergeSmallBatchRows`| `druid.processing.merge.smallBatchNumRows` | Size of result batches to operate on in ForkJoinPool merge tasks for parallel result merging on the Broker. See [Broker configuration](../configuration/index.md#broker) for more details.| <!-- GENERATED QUERY CONTEXT PARAMETER: parallelMergeSmallBatchRows -->
-|`useFilterCNF`| `false` | If true, Druid will attempt to convert the query filter to Conjunctive Normal Form (CNF). During query processing, columns can be pre-filtered by intersecting the bitmap indexes of all values that match the eligible filters, often greatly reducing the raw number of rows which need to be scanned. But this effect only happens for the top level filter, or individual clauses of a top level 'and' filter. As such, filters in CNF potentially have a higher chance to utilize a large amount of bitmap indexes on string columns during pre-filtering. However, this setting should be used with great caution, as it can sometimes have a negative effect on performance, and in some cases, the act of computing CNF of a filter can be expensive. We recommend hand tuning your filters to produce an optimal form if possible, or at least verifying through experimentation that using this parameter actually improves your query performance with no ill-effects.| <!-- GENERATED QUERY CONTEXT PARAMETER: useFilterCNF -->
-|`secondaryPartitionPruning`| `true` | Enable secondary partition pruning on the Broker. The Broker will always prune unnecessary segments from the input scan based on a filter on time intervals, but if the data is further partitioned with hash or range partitioning, this option will enable additional pruning based on a filter on secondary partition dimensions.| <!-- GENERATED QUERY CONTEXT PARAMETER: secondaryPartitionPruning -->
-|`debug`| `false` | Flag indicating whether to enable debugging outputs for the query. When set to false, no additional logs will be produced (logs produced will be entirely dependent on your logging level). When set to true, the following addition logs will be produced:<br />- Log the stack trace of the exception (if any) produced by the query| <!-- GENERATED QUERY CONTEXT PARAMETER: debug -->
-|`setProcessingThreadNames`| `false` | Flag indicating whether processing thread names will be set to `processing_<queryId>` while processing a query. Thread renaming aids in interpreting thread dumps, but has measurable thread renaming overhead when segment scans are very quick.| <!-- GENERATED QUERY CONTEXT PARAMETER: setProcessingThreadNames -->
-|`sqlPlannerBloat`|`1000`|Calcite parameter which controls whether to merge two Project operators when inlining expressions causes complexity to increase. Implemented as a workaround to exception `There are not enough rules to produce a node with desired properties: convention=DRUID, sort=[]` thrown after rejecting the merge of two projects.|
-|`cloneQueryMode`| `excludeClones` | Indicates whether clone Historicals should be queried by brokers. Clone servers are created by the `cloneServers` Coordinator dynamic configuration. Possible values are `excludeClones`, `includeClones` and `preferClones`. `excludeClones` means that clone Historicals are not queried by the broker. `preferClones` indicates that when given a choice between the clone Historical and the original Historical which is being cloned, the broker chooses the clones. Historicals which are not involved in the cloning process will still be queried. `includeClones` means that broker queries any Historical without regarding clone status. This parameter only affects native queries. MSQ does not query Historicals directly.| <!-- GENERATED QUERY CONTEXT PARAMETER: cloneQueryMode -->
-|`realtimeSegmentsMode`| `include` | Controls whether realtime segments are queried. `include` queries all segments, including realtime. `exclude` skips realtime segments. `exclusive` queries only realtime segments.| <!-- GENERATED QUERY CONTEXT PARAMETER: realtimeSegmentsMode -->
-|`realtimeSegmentsOnly`| `false` | **Deprecated.** Use `realtimeSegmentsMode=exclusive` instead. When set to `true`, this is equivalent to `realtimeSegmentsMode=exclusive`. When set to `false`, this is equivalent to `realtimeSegmentsMode=include`.| <!-- GENERATED QUERY CONTEXT PARAMETER: realtimeSegmentsOnly -->
+|`timeout`| `druid.server.http.defaultQueryTimeout` | 查询超时时间（毫秒），超过该时间仍未完成的查询将被取消。超时时间为 0 表示 `no timeout`（不超时，但不超过服务器端的最大查询超时时间 `druid.server.http.maxQueryTimeout`）。要设置默认超时时间和最大超时时间，请参阅 [Broker 配置](../configuration/index.md#broker)。| <!-- GENERATED QUERY CONTEXT PARAMETER: timeout -->
+|`perSegmentTimeout`| `null` | 每个段的处理超时时间（毫秒），超过该时间仍未完成的查询将被取消。应当 ≤ `timeout`。`perSegmentTimeout` 为 0 表示 `no per-segment timeout`（不设每段超时）。一般来说，标准默认值应在 O(X 秒) 量级。可以通过 `druid.query.default.context.perSegmentTimeout` 为该查询上下文参数指定集群范围的默认值。| <!-- GENERATED QUERY CONTEXT PARAMETER: perSegmentTimeout -->
+|`priority`| 默认优先级为以下之一：<ul><li>查询上下文中 `priority` 的值（如果已设置）</li><li>运行时属性 `druid.query.default.context.priority` 的值（如果已设置且不为 null）</li><li>如果查询上下文和运行时属性中都未设置优先级，则为 `0`</li></ul> | 查询优先级。优先级较高的查询会优先获得计算资源。| <!-- GENERATED QUERY CONTEXT PARAMETER: priority -->
+|`lane`| `null` | 查询通道（lane），用于控制各类查询的使用限制。更多详情请参阅 [Broker 配置](../configuration/index.md#broker)。| <!-- GENERATED QUERY CONTEXT PARAMETER: lane -->
+|`queryId`| 自动生成 | 为该查询指定的唯一标识符。如果已设置或已知查询 ID，可以用它来取消查询。| <!-- GENERATED QUERY CONTEXT PARAMETER: queryId -->
+|`brokerService`| `null` | 该查询应路由到的 Broker 服务。只有 *manual* 类型的 Broker 选择策略才会遵循此参数。更多详情请参阅 [Router 策略](../design/router.md#router-strategies)。| <!-- GENERATED QUERY CONTEXT PARAMETER: brokerService -->
+|`useCache`| `true` | 指示该查询是否使用查询缓存的标志。设置为 false 时，该查询不会从查询缓存中读取。设置为 true 时，Apache Druid 会根据 `druid.broker.cache.useCache` 或 `druid.historical.cache.useCache` 来决定是否从查询缓存中读取。| <!-- GENERATED QUERY CONTEXT PARAMETER: useCache -->
+|`populateCache`| `true` | 指示是否将查询结果保存到查询缓存的标志。主要用于调试。设置为 false 时，不会将该查询的结果保存到查询缓存。设置为 true 时，Druid 会根据 `druid.broker.cache.populateCache` 或 `druid.historical.cache.populateCache` 来决定是否将该查询的结果保存到查询缓存。| <!-- GENERATED QUERY CONTEXT PARAMETER: populateCache -->
+|`useResultLevelCache`| `true` | 指示该查询是否使用结果级缓存的标志。设置为 false 时，该查询不会从查询缓存中读取。设置为 true 时，Druid 会根据 `druid.broker.cache.useResultLevelCache` 来决定是否从结果级查询缓存中读取。| <!-- GENERATED QUERY CONTEXT PARAMETER: useResultLevelCache -->
+|`populateResultLevelCache`| `true` | 指示是否将查询结果保存到结果级缓存的标志。主要用于调试。设置为 false 时，不会将该查询的结果保存到查询缓存。设置为 true 时，Druid 会根据 `druid.broker.cache.populateResultLevelCache` 来决定是否将该查询的结果保存到结果级查询缓存。| <!-- GENERATED QUERY CONTEXT PARAMETER: populateResultLevelCache -->
+|`bySegment`| `false` | 仅适用于原生查询。返回“按段”划分的结果。主要用于调试，设置为 `true` 时，返回的结果会关联到其来源的数据段。| <!-- GENERATED QUERY CONTEXT PARAMETER: bySegment -->
+|`finalize`| `N/A` | 指示是否对聚合结果进行“最终化（finalize）”的标志。主要用于调试。例如，当此标志设置为 `false` 时，`hyperUnique` 聚合器会返回完整的 HyperLogLog sketch，而不是估算的基数。| <!-- GENERATED QUERY CONTEXT PARAMETER: finalize -->
+|`maxScatterGatherBytes`| `druid.server.http.maxScatterGatherBytes` | 执行查询时从数据进程（例如 Historical 和实时进程）收集的最大字节数。此参数可用于在查询时进一步降低 `maxScatterGatherBytes` 限制。更多详情请参阅 [Broker 配置](../configuration/index.md#broker)。| <!-- GENERATED QUERY CONTEXT PARAMETER: maxScatterGatherBytes -->
+|`maxQueuedBytes`| `druid.broker.http.maxQueuedBytes` | 每个查询在对通往数据服务器的通道施加背压之前，可以排队的最大字节数。与 `maxScatterGatherBytes` 类似，但不同之处在于，该配置触发的是背压而不是查询失败。0 表示禁用。| <!-- GENERATED QUERY CONTEXT PARAMETER: maxQueuedBytes -->
+|`maxSubqueryRows`| `druid.server.http.maxSubqueryRows` | 子查询可以生成的行数上限。更多详情请参阅 [Broker 配置](../configuration/index.md#broker)和[子查询防护机制](../configuration/index.md#Guardrails for materialization of subqueries)。| <!-- GENERATED QUERY CONTEXT PARAMETER: maxSubqueryRows -->
+|`maxSubqueryBytes`| `druid.server.http.maxSubqueryBytes` | 子查询可以生成的字节数上限。可接受 `auto`、`disabled` 或非负的字节数。更多详情请参阅 [Broker 配置](../configuration/index.md#broker)和[子查询防护机制](../configuration/index.md#Guardrails for materialization of subqueries)。| <!-- GENERATED QUERY CONTEXT PARAMETER: maxSubqueryBytes -->
+|`serializeDateTimeAsLong`| `false` | 如果为 true，在 Broker 返回的结果中，以及 Broker 与计算进程之间的数据传输中，DateTime 都会序列化为 long 类型| <!-- GENERATED QUERY CONTEXT PARAMETER: serializeDateTimeAsLong -->
+|`serializeDateTimeAsLongInner`| `false` | 如果为 true，在 Broker 与计算进程之间的数据传输中，DateTime 会序列化为 long 类型| <!-- GENERATED QUERY CONTEXT PARAMETER: serializeDateTimeAsLongInner -->
+|`enableParallelMerge`| `true` | 在 Broker 上启用并行结果合并。注意，只有启用了 `druid.processing.merge.useParallelMergePool`，才能将此设置设为 `true`。更多详情请参阅 [Broker 配置](../configuration/index.md#broker)。| <!-- GENERATED QUERY CONTEXT PARAMETER: enableParallelMerge -->
+|`parallelMergeParallelism`| `druid.processing.merge.parallelism` | 在 Broker 上进行并行结果合并时使用的最大并行线程数。更多详情请参阅 [Broker 配置](../configuration/index.md#broker)。| <!-- GENERATED QUERY CONTEXT PARAMETER: parallelMergeParallelism -->
+|`parallelMergeInitialYieldRows`| `druid.processing.merge.initialYieldNumRows` | 在 Broker 上进行并行结果合并时，每个 ForkJoinPool 合并任务在派生（fork）新任务继续合并序列之前要让出的行数。更多详情请参阅 [Broker 配置](../configuration/index.md#broker)。| <!-- GENERATED QUERY CONTEXT PARAMETER: parallelMergeInitialYieldRows -->
+|`parallelMergeSmallBatchRows`| `druid.processing.merge.smallBatchNumRows` | 在 Broker 上进行并行结果合并时，ForkJoinPool 合并任务所处理的结果批次大小。更多详情请参阅 [Broker 配置](../configuration/index.md#broker)。| <!-- GENERATED QUERY CONTEXT PARAMETER: parallelMergeSmallBatchRows -->
+|`useFilterCNF`| `false` | 如果为 true，Druid 会尝试将查询过滤器转换为合取范式（CNF）。在查询处理过程中，可以通过对所有匹配可用过滤器的值的位图索引求交集来预先过滤列，这通常能大幅减少需要扫描的原始行数。但这种效果只适用于顶层过滤器，或顶层 'and' 过滤器的各个子句。因此，CNF 形式的过滤器在预过滤时更有可能利用字符串列上的大量位图索引。不过，使用此设置时应格外谨慎，因为它有时会对性能产生负面影响，而且在某些情况下，计算过滤器的 CNF 本身开销就很大。我们建议尽可能手动调优过滤器，使其达到最优形式，或者至少通过实验验证使用此参数确实能提升查询性能且没有副作用。| <!-- GENERATED QUERY CONTEXT PARAMETER: useFilterCNF -->
+|`secondaryPartitionPruning`| `true` | 在 Broker 上启用二级分区裁剪。Broker 总是会根据时间间隔过滤器从输入扫描中裁剪掉不必要的段；如果数据还通过哈希分区或范围分区做了进一步分区，此选项会基于二级分区维度上的过滤器启用额外的裁剪。| <!-- GENERATED QUERY CONTEXT PARAMETER: secondaryPartitionPruning -->
+|`debug`| `false` | 指示是否为查询启用调试输出的标志。设置为 false 时，不会产生额外的日志（产生的日志完全取决于你的日志级别）。设置为 true 时，会产生以下额外日志：<br />- 记录查询产生的异常（如果有）的堆栈跟踪| <!-- GENERATED QUERY CONTEXT PARAMETER: debug -->
+|`setProcessingThreadNames`| `false` | 指示在处理查询时是否将处理线程名设置为 `processing_<queryId>` 的标志。线程重命名有助于解读线程转储（thread dump），但当段扫描非常快时，线程重命名会带来可观的开销。| <!-- GENERATED QUERY CONTEXT PARAMETER: setProcessingThreadNames -->
+|`sqlPlannerBloat`|`1000`|Calcite 参数，用于控制在内联表达式导致复杂度增加时是否合并两个 Project 运算符。这是一种变通方案，用于解决拒绝合并两个 Project 后抛出的异常 `There are not enough rules to produce a node with desired properties: convention=DRUID, sort=[]`。|
+|`cloneQueryMode`| `excludeClones` | 指示 Broker 是否应查询克隆 Historical。克隆服务器由 Coordinator 动态配置 `cloneServers` 创建。可选值为 `excludeClones`、`includeClones` 和 `preferClones`。`excludeClones` 表示 Broker 不查询克隆 Historical。`preferClones` 表示当可以在克隆 Historical 和被克隆的原始 Historical 之间选择时，Broker 选择克隆。未参与克隆过程的 Historical 仍然会被查询。`includeClones` 表示 Broker 查询任意 Historical，而不考虑其克隆状态。此参数只影响原生查询。MSQ 不会直接查询 Historical。| <!-- GENERATED QUERY CONTEXT PARAMETER: cloneQueryMode -->
+|`realtimeSegmentsMode`| `include` | 控制是否查询实时段。`include` 查询所有段，包括实时段。`exclude` 跳过实时段。`exclusive` 只查询实时段。| <!-- GENERATED QUERY CONTEXT PARAMETER: realtimeSegmentsMode -->
+|`realtimeSegmentsOnly`| `false` | **已弃用。** 请改用 `realtimeSegmentsMode=exclusive`。设置为 `true` 时，等同于 `realtimeSegmentsMode=exclusive`。设置为 `false` 时，等同于 `realtimeSegmentsMode=include`。| <!-- GENERATED QUERY CONTEXT PARAMETER: realtimeSegmentsOnly -->
 
-## Parameters by query type
+## 按查询类型划分的参数 {#parameters-by-query-type}
 
-Some query types offer context parameters specific to that query type.
+某些查询类型提供了该查询类型特有的上下文参数。
 
-### TopN
+### TopN {#topn}
 
-|Parameter        |Default              | Description          |
+|参数        |默认值              | 描述          |
 |-----------------|---------------------|----------------------|
-|`minTopNThreshold`| `1000` | The top minTopNThreshold local results from each segment are returned for merging to determine the global topN.| <!-- GENERATED QUERY CONTEXT PARAMETER: minTopNThreshold -->
+|`minTopNThreshold`| `1000` | 每个段返回本地排名前 minTopNThreshold 的结果用于合并，以确定全局 topN。| <!-- GENERATED QUERY CONTEXT PARAMETER: minTopNThreshold -->
 
-### Timeseries
+### Timeseries {#timeseries}
 
-|Parameter        |Default              | Description          |
+|参数        |默认值              | 描述          |
 |-----------------|---------------------|----------------------|
-|`skipEmptyBuckets`| `false` | Disable timeseries zero-filling behavior, so only buckets with results will be returned.| <!-- GENERATED QUERY CONTEXT PARAMETER: skipEmptyBuckets -->
+|`skipEmptyBuckets`| `false` | 禁用 timeseries 的补零行为，只返回有结果的时间桶。| <!-- GENERATED QUERY CONTEXT PARAMETER: skipEmptyBuckets -->
 
-### Join filter
+### join 过滤器 {#join-filter}
 
-|Parameter        |Default              | Description          |
+|参数        |默认值              | 描述          |
 |-----------------|---------------------|----------------------|
-|`enableJoinFilterPushDown`| `true` | Controls whether a join query will attempt filter push down, which reduces the number of rows that have to be compared in a join operation.| <!-- GENERATED QUERY CONTEXT PARAMETER: enableJoinFilterPushDown -->
-|`enableJoinFilterRewrite`| `true` | Controls whether filter clauses that reference non-base table columns will be rewritten into filters on base table columns.| <!-- GENERATED QUERY CONTEXT PARAMETER: enableJoinFilterRewrite -->
-|`enableJoinFilterRewriteValueColumnFilters`| `false` | Controls whether Druid rewrites non-base table filters on non-key columns in the non-base table. Requires a scan of the non-base table.| <!-- GENERATED QUERY CONTEXT PARAMETER: enableJoinFilterRewriteValueColumnFilters -->
-|`enableRewriteJoinToFilter`| `true` | Controls whether a join can be pushed partial or fully to the base table as a filter at runtime.| <!-- GENERATED QUERY CONTEXT PARAMETER: enableRewriteJoinToFilter -->
-|`joinFilterRewriteMaxSize`| `10000` | The maximum size of the correlated value set used for filter rewrites. Set this limit to prevent excessive memory use.| <!-- GENERATED QUERY CONTEXT PARAMETER: joinFilterRewriteMaxSize -->
+|`enableJoinFilterPushDown`| `true` | 控制 join 查询是否尝试进行过滤器下推，以减少 join 操作中需要比较的行数。| <!-- GENERATED QUERY CONTEXT PARAMETER: enableJoinFilterPushDown -->
+|`enableJoinFilterRewrite`| `true` | 控制是否将引用非基础表列的过滤子句改写为基础表列上的过滤器。| <!-- GENERATED QUERY CONTEXT PARAMETER: enableJoinFilterRewrite -->
+|`enableJoinFilterRewriteValueColumnFilters`| `false` | 控制 Druid 是否改写非基础表中非键列上的非基础表过滤器。需要扫描非基础表。| <!-- GENERATED QUERY CONTEXT PARAMETER: enableJoinFilterRewriteValueColumnFilters -->
+|`enableRewriteJoinToFilter`| `true` | 控制在运行时是否可以将 join 部分或全部作为过滤器下推到基础表。| <!-- GENERATED QUERY CONTEXT PARAMETER: enableRewriteJoinToFilter -->
+|`joinFilterRewriteMaxSize`| `10000` | 用于过滤器改写的关联值集合的最大大小。设置此限制可以防止内存占用过高。| <!-- GENERATED QUERY CONTEXT PARAMETER: joinFilterRewriteMaxSize -->
 
-### GroupBy
+### GroupBy {#groupby}
 
-See the list of [GroupBy query context](groupbyquery.md#advanced-configurations) parameters available on the groupBy
-query page.
+可用的 [GroupBy 查询上下文](groupbyquery.md#advanced-configurations)参数列表请参阅 groupBy 查询页面。
 
-## Vectorization parameters
+## 向量化参数 {#vectorization-parameters}
 
-The GroupBy, Timeseries, TimeBoundary, and Scan (in MSQ only) query types can run in _vectorized_ mode, which speeds up
-query execution by processing batches of rows at a time. Not all queries can be vectorized. In particular, vectorization
-currently has the following requirements:
+GroupBy、Timeseries、TimeBoundary 和 Scan（仅限 MSQ）查询类型可以在*向量化*模式下运行，通过一次处理一批行来加快查询执行。并非所有查询都能向量化。具体来说，向量化目前有以下要求：
 
-- All query-level filters must either be able to run on bitmap indexes or must offer vectorized row-matchers. These
-include `selector`, `bound`, `in`, `like`, `regex`, `search`, `and`, `or`, and `not`.
-- All filters in filtered aggregators must offer vectorized row-matchers.
-- All aggregators must offer vectorized implementations. These include `count`, `doubleSum`, `floatSum`, `longSum`. `longMin`,
- `longMax`, `doubleMin`, `doubleMax`, `floatMin`, `floatMax`, `longAny`, `doubleAny`, `floatAny`, `stringAny`,
- `hyperUnique`, `filtered`, `approxHistogram`, `approxHistogramFold`, and `fixedBucketsHistogram` (with numerical input). 
-- All virtual columns must offer vectorized implementations. Currently for expression virtual columns, support for vectorization is decided on a per expression basis, depending on the type of input and the functions used by the expression. See the currently supported list in the [expression documentation](math-expr.md#vectorization-support).
-- For GroupBy: All dimension specs must be "default" (no extraction functions or filtered dimension specs).
-- For GroupBy: No multi-value dimensions.
-- Only immutable segments (not real-time).
-- Only [table datasources](datasource.md#table) (not joins, subqueries, lookups, or inline datasources).
+- 所有查询级过滤器要么必须能够在位图索引上运行，要么必须提供向量化的行匹配器（row-matcher）。这些过滤器包括 `selector`、`bound`、`in`、`like`、`regex`、`search`、`and`、`or` 和 `not`。
+- 过滤聚合器中的所有过滤器都必须提供向量化的行匹配器。
+- 所有聚合器都必须提供向量化实现。这些聚合器包括 `count`、`doubleSum`、`floatSum`、`longSum`、`longMin`、`longMax`、`doubleMin`、`doubleMax`、`floatMin`、`floatMax`、`longAny`、`doubleAny`、`floatAny`、`stringAny`、`hyperUnique`、`filtered`、`approxHistogram`、`approxHistogramFold` 和 `fixedBucketsHistogram`（输入为数值时）。
+- 所有虚拟列都必须提供向量化实现。目前对于表达式虚拟列，是否支持向量化需要按每个表达式分别判断，取决于输入类型以及表达式所使用的函数。当前支持的列表请参阅[表达式文档](math-expr.md#vectorization-support)。
+- 对于 GroupBy：所有维度规范都必须为“default”（不能使用提取函数或过滤维度规范）。
+- 对于 GroupBy：不能有多值维度。
+- 只能是不可变段（不能是实时段）。
+- 只能是[表数据源](datasource.md#table)（不能是 join、子查询、lookup 或 inline 数据源）。
 
-Other query types (like TopN, Search, and native Scan) ignore the `vectorize` parameter, and will execute without
-vectorization. These query types will ignore the `vectorize` parameter even if it is set to `"force"`.
+其他查询类型（例如 TopN、Search 和原生 Scan）会忽略 `vectorize` 参数，并以非向量化方式执行。即使 `vectorize` 参数设置为 `"force"`，这些查询类型也会忽略它。
 
-|Parameter|Default| Description|
+|参数|默认值| 描述|
 |---------|-------|------------|
-|`vectorize`| `true` | Enables or disables vectorized query execution. Possible values are `false` (disabled), `true` (enabled if possible, disabled otherwise, on a per-segment basis), and `force` (enabled, and query types that support vectorization will fail if they cannot be vectorized). The `"force"` setting is meant to aid in testing, and is not generally useful in production (since real-time segments can never be processed with vectorized execution, any queries on real-time data will fail). This will override `druid.query.default.context.vectorize` if it's set.| <!-- GENERATED QUERY CONTEXT PARAMETER: vectorize -->
-|`vectorSize`| `512` | Sets the row batching size for a particular query. This will override `druid.query.default.context.vectorSize` if it's set.| <!-- GENERATED QUERY CONTEXT PARAMETER: vectorSize -->
-|`vectorizeVirtualColumns`| `true` | Enables or disables vectorized query processing of queries with virtual columns, layered on top of `vectorize` (`vectorize` must also be set to true for a query to utilize vectorization). Possible values are `false` (disabled), `true` (enabled if possible, disabled otherwise, on a per-segment basis), and `force` (enabled, and groupBy or timeseries queries with virtual columns that cannot be vectorized will fail). The `"force"` setting is meant to aid in testing, and is not generally useful in production. This will override `druid.query.default.context.vectorizeVirtualColumns` if it's set.| <!-- GENERATED QUERY CONTEXT PARAMETER: vectorizeVirtualColumns -->
+|`vectorize`| `true` | 启用或禁用向量化查询执行。可选值为 `false`（禁用）、`true`（按段判断，能启用时启用，否则禁用）和 `force`（启用，如果支持向量化的查询类型无法向量化，查询将失败）。`"force"` 设置主要用于辅助测试，在生产环境中通常没有用处（由于实时段永远无法以向量化方式处理，任何针对实时数据的查询都会失败）。如果设置了 `druid.query.default.context.vectorize`，此参数会覆盖它。| <!-- GENERATED QUERY CONTEXT PARAMETER: vectorize -->
+|`vectorSize`| `512` | 设置特定查询的行批处理大小。如果设置了 `druid.query.default.context.vectorSize`，此参数会覆盖它。| <!-- GENERATED QUERY CONTEXT PARAMETER: vectorSize -->
+|`vectorizeVirtualColumns`| `true` | 在 `vectorize` 的基础上，启用或禁用带虚拟列查询的向量化处理（查询要使用向量化，`vectorize` 也必须设置为 true）。可选值为 `false`（禁用）、`true`（按段判断，能启用时启用，否则禁用）和 `force`（启用，带有无法向量化的虚拟列的 groupBy 或 timeseries 查询将失败）。`"force"` 设置主要用于辅助测试，在生产环境中通常没有用处。如果设置了 `druid.query.default.context.vectorizeVirtualColumns`，此参数会覆盖它。| <!-- GENERATED QUERY CONTEXT PARAMETER: vectorizeVirtualColumns -->
 
-## Learn more
+## 了解更多 {#learn-more}
 
-For more information, see the following topics:
+更多信息请参阅以下主题：
 
-- [Set query context](./query-context.md) to learn how to configure query context parameters.
-- [SQL query context](sql-query-context.md) for query context parameters specific to Druid SQL.
-- [SQL-based ingestion reference](../multi-stage-query/reference/#context-parameters) for context parameters used in SQL-based ingestion (MSQ).
+- [设置查询上下文](./query-context.md)：了解如何配置查询上下文参数。
+- [SQL 查询上下文](sql-query-context.md)：Druid SQL 特有的查询上下文参数。
+- [基于 SQL 的摄取参考](../multi-stage-query/reference/#context-parameters)：基于 SQL 的摄取（MSQ）中使用的上下文参数。

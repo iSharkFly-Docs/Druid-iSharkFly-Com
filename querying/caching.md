@@ -1,6 +1,5 @@
 ---
-title: "Query caching"
-untranslated: true
+title: "查询缓存"
 ---
 
 <!--
@@ -22,99 +21,98 @@ untranslated: true
   ~ under the License.
   -->
 
-# Query caching
+# 查询缓存
 
-You can enable caching in Apache&circledR; Druid to improve query times for frequently accessed data. This topic defines the different types of caching for Druid. It describes the default caching behavior and provides guidance and examples to help you hone your caching strategy.
+你可以在 Apache&circledR; Druid 中启用缓存，以缩短频繁访问数据的查询时间。本文定义了 Druid 中不同类型的缓存，介绍了默认的缓存行为，并提供指导和示例，帮助你优化缓存策略。
 
-If you're unfamiliar with Druid architecture, review the following topics before proceeding with caching:
-- [Druid Design](../design/architecture.md)
-- [Segments](../design/segments.md)
-- [Query execution](./query-execution.md)
+如果你还不熟悉 Druid 的架构，请在了解缓存之前先阅读以下主题：
+- [Druid 设计](../design/architecture.md)
+- [段](../design/segments.md)
+- [查询执行](./query-execution.md)
 
-For instructions to configure query caching see [Using query caching](./using-caching.md).
+关于如何配置查询缓存，参见[使用查询缓存](./using-caching.md)。
 
-Cache monitoring, including the hit rate and number of evictions, is available in [Druid metrics](../operations/metrics.md#cache).
+缓存监控（包括命中率和驱逐次数）可通过 [Druid 指标](../operations/metrics.md#cache)获取。
 
-Query-level caching is in addition to [data-level caching](../design/historical.md) on Historicals.
+查询级缓存是 Historical 上[数据级缓存](../design/historical.md)之外的另一层缓存。
 
-## Cache types
+## 缓存类型 {#cache-types}
 
-Druid supports two types of query caching:
+Druid 支持两种查询缓存：
 
-- [Per-segment caching](#per-segment-caching) stores partial query results for a specific segment. It is enabled by default.
-- [Whole-query caching](#whole-query-caching) stores final query results.
+- [按段缓存](#per-segment-caching)存储特定段的部分查询结果，默认启用。
+- [整体查询缓存](#whole-query-caching)存储最终的查询结果。
 
-Druid invalidates any cache the moment any underlying data change to avoid returning stale results. This is especially important for `table` datasources that have highly-variable underlying data segments, including real-time data segments.
+一旦底层数据发生任何变化，Druid 会立即使相关缓存失效，以避免返回过时的结果。这对于底层数据段变化频繁（包括实时数据段）的 `table` 数据源尤其重要。
 
 :::info
- **Druid can store cache data on the local JVM heap or in an external distributed key/value store (e.g. memcached)**
+ **Druid 可以将缓存数据存储在本地 JVM 堆中，也可以存储在外部的分布式键值存储（例如 memcached）中**
 
- The default is a local cache based upon [Caffeine](https://github.com/ben-manes/caffeine). The default maximum cache storage size is the minimum of 1 GiB / ten percent of maximum runtime memory for the JVM, with no cache expiration. See [Cache configuration](../configuration/index.md#cache-configuration) for information on how to configure cache storage.  When using caffeine, the cache is inside the JVM heap and is directly measurable.  Heap usage will grow up to the maximum configured size, and then the least recently used segment results will be evicted and replaced with newer results.
+ 默认使用基于 [Caffeine](https://github.com/ben-manes/caffeine) 的本地缓存。默认的最大缓存存储大小为 1 GiB 与 JVM 最大运行时内存的百分之十两者中的较小值，且缓存不会过期。关于如何配置缓存存储，参见[缓存配置](../configuration/index.md#cache-configuration)。使用 Caffeine 时，缓存位于 JVM 堆内，可以直接度量。堆使用量会增长到配置的最大值，之后最近最少使用的段结果会被驱逐，由更新的结果替换。
 :::
 
-### Per-segment caching
+### 按段缓存 {#per-segment-caching}
 
-The primary form of caching in Druid is a *per-segment results cache*.  This cache stores partial query results on a per-segment basis and is enabled on Historical services by default.
+Druid 中主要的缓存形式是*分段结果缓存*。该缓存按段存储部分查询结果，默认在 Historical 服务上启用。
 
-The per-segment results cache allows Druid to maintain a low-eviction-rate cache for segments that do not change, especially important for those segments that [historical](../design/historical.md) processes pull into their local _segment cache_ from [deep storage](../design/deep-storage.md). Real-time segments, on the other hand, continue to have results computed at query time.
+分段结果缓存使 Druid 能够为不发生变化的段维护一个低驱逐率的缓存，这对于 [Historical](../design/historical.md) 进程从[深度存储](../design/deep-storage.md)拉取到本地*段缓存*中的段尤为重要。而实时段的结果仍然在查询时计算。
 
-Druid may potentially merge per-segment cached results with the results of later queries that use a similar basic shape with similar filters, aggregations, etc. For example, if the query is identical except that it covers a different time period.
+对于基本形态相似、过滤器和聚合等也相似的后续查询，Druid 可能会将按段缓存结果与这些查询的结果合并。例如，查询除了覆盖的时间段不同之外完全相同。
 
-Per-segment caching is controlled by the parameters `useCache` and `populateCache`.
+按段缓存由参数 `useCache` 和 `populateCache` 控制。
 
-Use per-segment caching with real-time data. For example, your queries request data actively arriving from Kafka alongside intervals in segments that are loaded on Historicals. Druid can merge cached results from Historical segments with real-time results from the stream. [Whole-query caching](#whole-query-caching), on the other hand, is not helpful in this scenario because new data from real-time ingestion will continually invalidate the entire cached result.
+对于实时数据，请使用按段缓存。例如，你的查询既请求正在从 Kafka 持续到达的数据，又请求已加载到 Historical 上的段中的时间间隔。Druid 可以将 Historical 段的缓存结果与来自流的实时结果合并。而[整体查询缓存](#whole-query-caching)在这种场景下没有帮助，因为来自实时摄取的新数据会不断使整个缓存结果失效。
 
-### Whole-query caching
+### 整体查询缓存 {#whole-query-caching}
 
-With *whole-query caching*, Druid caches the entire results of individual queries, meaning the Broker no longer needs to merge per-segment results from data processes.
+使用*整体查询缓存*时，Druid 会缓存单个查询的完整结果，这意味着 Broker 不再需要合并来自数据进程的分段结果。
 
-Use *whole-query caching* on the Broker to increase query efficiency when there is little risk of ingestion invalidating the cache at a segment level. This applies particularly, for example, when _not_ using real-time ingestion. Perhaps your queries tend to use batch-ingested data, in which case per-segment caching would be less efficient since the underlying segments hardly ever change, yet Druid would continue to acquire per-segment results for each query.
+当摄取在段级别使缓存失效的风险较低时，可以在 Broker 上使用*整体查询缓存*来提高查询效率。例如，在*不*使用实时摄取的情况下尤其适用。也许你的查询主要使用批量摄取的数据，这种情况下按段缓存的效率较低：底层段几乎从不变化，但 Druid 仍会为每个查询获取分段结果。
 
-## Where to enable caching
+## 在哪里启用缓存 {#where-to-enable-caching}
 
-**Per-segment cache** is available as follows:
+**按段缓存**可在以下位置使用：
 
-- On Historicals, the default. Enable segment-level cache population on Historicals for larger production clusters to prevent Brokers from having to merge all query results. When you enable cache population on Historicals instead of Brokers, the Historicals merge their own local results and put less strain on the Brokers.
+- 在 Historical 上，这是默认设置。对于较大的生产集群，请在 Historical 上启用按段缓存填充，以免 Broker 必须合并所有查询结果。在 Historical 而非 Broker 上启用缓存填充时，Historical 会合并自己的本地结果，从而减轻 Broker 的压力。
 
-- On ingestion tasks in the Peon or Indexer service. Larger production clusters should enable segment-level cache population on task services only to prevent Brokers from having to merge all query results. When you enable cache population on task execution services instead of Brokers, the task execution services to merge their own local results and put less strain on the Brokers.
+- 在 Peon 或 Indexer 服务中的摄取任务上。较大的生产集群应只在任务服务上启用按段缓存填充，以免 Broker 必须合并所有查询结果。在任务执行服务而非 Broker 上启用缓存填充时，任务执行服务会合并自己的本地结果，从而减轻 Broker 的压力。
 
-     Task executor services only support caches that store data locally. For example the `caffeine` cache. This restriction exists because the cache stores results at the level of intermediate partial segments generated by the ingestion tasks. These intermediate partial segments may not be identical across task replicas. Therefore task executor services ignore remote cache types such as `memcached`.
+     任务执行服务只支持在本地存储数据的缓存，例如 `caffeine` 缓存。之所以有这一限制，是因为缓存是在摄取任务生成的中间部分段这一级别存储结果的，而这些中间部分段在不同任务副本之间可能并不相同。因此，任务执行服务会忽略 `memcached` 等远程缓存类型。
 
-- On Brokers for small production clusters with less than five servers. 
+- 在服务器少于五台的小型生产集群的 Broker 上。
 
-Avoid using per-segment cache at the Broker for large production clusters. When the Broker cache is enabled (`druid.broker.cache.populateCache` is `true`) and `populateCache` _is not_ `false` in the [query context](../querying/query-context-reference.md), individual Historicals will _not_ merge individual segment-level results, and instead pass these back to the lead Broker. The Broker must then carry out a large merge from _all_ segments on its own.
+对于大型生产集群，应避免在 Broker 上使用按段缓存。当启用了 Broker 缓存（`druid.broker.cache.populateCache` 为 `true`），且[查询上下文](../querying/query-context-reference.md)中的 `populateCache` *不*为 `false` 时，各个 Historical *不会*合并各自的段级结果，而是将它们返回给主导 Broker。这样 Broker 就必须独自对*所有*段执行大规模合并。
 
-**Whole-query cache** is available exclusively on Brokers.
+**整体查询缓存**只能在 Broker 上使用。
 
-## Performance considerations for caching
-Caching enables increased concurrency on the same system, therefore leading to noticeable performance improvements for queries on Druid clusters handling throughput for concurrent, mixed workloads.
+## 缓存的性能考量 {#performance-considerations-for-caching}
+缓存可以提高同一系统上的并发能力，因此对于处理并发混合工作负载的 Druid 集群，查询性能会有明显提升。
 
-If you are looking to improve response time for a single query or page load, you should ignore caching. In general, response time for a single task should meet performance objectives even when the cache is cold.
+如果你希望改善单个查询或单次页面加载的响应时间，则不应考虑缓存。一般来说，即使在缓存为冷的情况下，单个任务的响应时间也应满足性能目标。
 
-During query processing, the per-segment cache intercepts the query and sends the results directly to the Broker. This way the query bypasses the data server processing threads. For queries requiring minimal processing in the Broker, cached queries are very quick. If work done on the Broker causes a query bottleneck, enabling caching results in little noticeable query improvement.
+在查询处理期间，按段缓存会拦截查询并将结果直接发送给 Broker，从而让查询绕过数据服务器的处理线程。对于在 Broker 中只需极少处理的查询，命中缓存的查询非常快。如果是 Broker 上的工作造成了查询瓶颈，那么启用缓存对查询的改善不会很明显。
 
-The largest performance gains from segment caching tend to apply to `topN` and time series queries. For `groupBy` queries, if the bottleneck is in the merging phase on the broker, the impact is less. The same applies to queries with or without joins.
+段缓存带来的最大性能收益通常体现在 `topN` 和时间序列查询上。对于 `groupBy` 查询，如果瓶颈在 Broker 上的合并阶段，则影响较小。包含或不包含连接的查询也是如此。
 
-### Scenarios where caching does not increase query performance
+### 缓存无法提升查询性能的场景 {#scenarios-where-caching-does-not-increase-query-performance}
 
-Caching does not solve all types of query performance issues. For each cache type there are scenarios where caching is likely to be of little benefit.
+缓存并不能解决所有类型的查询性能问题。对于每种缓存类型，都存在缓存可能几乎没有收益的场景。
 
-**Per-segment caching** doesn't work for the following:
-- queries containing a sub-query in them. However the output of sub-queries may be cached. See [Query execution](./query-execution.md) for more details on sub-queries execution.
-- queries with joins do not support any caching on the broker.
-- GroupBy queries do not support segment level caching on broker.
-- queries with `bySegment` set in the query context are not cached on the broker.
+**按段缓存**不适用于以下情况：
+- 包含子查询的查询。不过子查询的输出可能会被缓存。关于子查询执行的更多信息，参见[查询执行](./query-execution.md)。
+- 包含连接的查询不支持在 Broker 上进行任何缓存。
+- GroupBy 查询不支持在 Broker 上进行按段缓存。
+- 在查询上下文中设置了 `bySegment` 的查询不会在 Broker 上缓存。
 
-**Whole-query caching** doesn't work for the following:
-- queries that involve an inline datasource or a lookup datasource.
-- queries with joins.
-- queries with a union datasource.
+**整体查询缓存**不适用于以下情况：
+- 涉及内联数据源或 lookup 数据源的查询。
+- 包含连接的查询。
+- 使用 union 数据源的查询。
 
 
-## Learn more
-See the following topics for more information:
-- [Using query caching](./using-caching.md) to learn how to configure and use caching.
-- [Druid Design](../design/architecture.md) to learn about Druid processes.  
-- [Segments](../design/segments.md) to learn how Druid stores data.
-- [Query execution](./query-execution.md) to learn how Druid services process query statements.
-
+## 了解更多 {#learn-more}
+更多信息请参阅以下主题：
+- [使用查询缓存](./using-caching.md)，了解如何配置和使用缓存。
+- [Druid 设计](../design/architecture.md)，了解 Druid 进程。
+- [段](../design/segments.md)，了解 Druid 如何存储数据。
+- [查询执行](./query-execution.md)，了解 Druid 服务如何处理查询语句。

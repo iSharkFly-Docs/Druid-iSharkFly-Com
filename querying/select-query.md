@@ -1,7 +1,6 @@
 ---
-title: "Select queries"
+title: "Select 查询"
 sidebar_label: "Select"
-untranslated: true
 ---
 
 <!--
@@ -23,6 +22,6 @@ untranslated: true
   ~ under the License.
   -->
 
-# Select queries
+# Select 查询
 
-Older versions of Apache&circledR; Druid included a Select query type. Since Druid 0.17.0, it has been removed and replaced by the [Scan query](../querying/scan-query.md), which offers improved memory usage and performance. This solves issues that users had with Select queries causing Druid to run out of memory or slow down.
+早期版本的 Apache&circledR; Druid 包含一种 Select 查询类型。自 Druid 0.17.0 起，该查询类型已被移除，并由 [Scan 查询](../querying/scan-query.md)取代。Scan 查询在内存使用和性能方面都有所改进，解决了用户以往使用 Select 查询时导致 Druid 内存耗尽或运行变慢的问题。

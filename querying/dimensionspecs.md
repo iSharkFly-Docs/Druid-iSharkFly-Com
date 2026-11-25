@@ -1,7 +1,6 @@
 ---
-title: "Query dimensions"
-sidebar_label: "Dimensions"
-untranslated: true
+title: "查询维度"
+sidebar_label: "维度"
 ---
 
 <!--
@@ -23,24 +22,24 @@ untranslated: true
   ~ under the License.
   -->
 
-# Query dimensions
+# 查询维度
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes the native
- language. For information about functions available in SQL, refer to the
- [SQL documentation](sql-scalar.md).
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文介绍的是原生查询
+ 语言。有关 SQL 中可用函数的信息，请参阅
+ [SQL 文档](sql-scalar.md)。
 :::
 
-The following JSON fields can be used in a query to operate on dimension values.
+在查询中，可以使用以下 JSON 字段对维度值进行操作。
 
-## DimensionSpec
+## DimensionSpec {#dimensionspec}
 
-A `DimensionSpec` defines how to transform dimension values prior to aggregation.
+`DimensionSpec` 定义了在聚合之前如何转换维度值。
 
-### Default DimensionSpec
+### 默认 DimensionSpec {#default-dimensionspec}
 
-Returns dimension values as is and optionally renames the dimension.
+按原样返回维度值，并可选择对维度进行重命名。
 
 ```json
 {
@@ -51,13 +50,13 @@ Returns dimension values as is and optionally renames the dimension.
 }
 ```
 
-When specifying a `DimensionSpec` on a numeric column, you should include the type of the column in the `outputType` field. The `outputType` defaults to STRING when not specified.
+在数值列上指定 `DimensionSpec` 时，应在 `outputType` 字段中填写该列的类型。如果未指定，`outputType` 默认为 STRING。
 
-See [Output Types](#output-types) for more details.
+更多详情请参阅[输出类型](#output-types)。
 
-### Extraction DimensionSpec
+### 提取 DimensionSpec {#extraction-dimensionspec}
 
-Returns dimension values transformed using the given [extraction function](#extraction-functions).
+返回使用给定[提取函数](#extraction-functions)转换后的维度值。
 
 ```json
 {
@@ -69,47 +68,47 @@ Returns dimension values transformed using the given [extraction function](#extr
 }
 ```
 
-You can specify an `outputType` in an `ExtractionDimensionSpec` to apply type conversion to results before merging. The `outputType` defaults to STRING when not specified.
+可以在 `ExtractionDimensionSpec` 中指定 `outputType`，以便在合并之前对结果进行类型转换。如果未指定，`outputType` 默认为 STRING。
 
-Please refer to the [Output Types](#output-types) section for more details.
+更多详情请参阅[输出类型](#output-types)一节。
 
-### Filtered DimensionSpecs
+### 过滤型 DimensionSpec {#filtered-dimensionspecs}
 
-A filtered `DimensionSpec` is only useful for multi-value dimensions. Say you have a row in Apache&circledR; Druid that has a multi-value dimension with values ["v1", "v2", "v3"] and you send a groupBy/topN query grouping by that dimension with a [query filter](filters.md) for a value of "v1". In the response you will get 3 rows containing "v1", "v2" and "v3". This behavior might be unintuitive for some use cases.
+过滤型 `DimensionSpec` 仅对多值维度有用。假设 Apache&circledR; Druid 中有一行数据，其多值维度的值为 ["v1", "v2", "v3"]，而你发送了一个按该维度分组的 groupBy/topN 查询，并使用[查询过滤器](filters.md)过滤值 "v1"。在响应中，你会得到 3 行，分别包含 "v1"、"v2" 和 "v3"。在某些使用场景下，这种行为可能不太直观。
 
-This happens because Druid uses the "query filter" internally on bitmaps to match the row to include in query result processing. With multi-value dimensions, "query filter" behaves like a contains check, which matches the row with dimension value ["v1", "v2", "v3"]. 
+出现这种情况，是因为 Druid 在内部对 bitmap 使用“查询过滤器”来匹配需要纳入查询结果处理的行。对于多值维度，“查询过滤器”的行为类似于包含检查，因此会匹配维度值为 ["v1", "v2", "v3"] 的行。 
 
-See the section on "Multi-value columns" in [segment](../design/segments.md) for more details.
+更多详情请参阅[段](../design/segments.md)中“多值列”一节。
 
-Then the groupBy/topN processing pipeline "explodes" all multi-value dimensions resulting 3 rows for "v1", "v2" and "v3" each.
+随后，groupBy/topN 处理管道会将所有多值维度“展开”，分别为 "v1"、"v2" 和 "v3" 各生成一行，共 3 行。
 
-In addition to "query filter", which efficiently selects the rows to be processed, you can use the filtered dimension spec to filter for specific values within the values of a multi-value dimension. These dimension specs take a delegate `DimensionSpec` and a filtering criteria. From the "exploded" rows, only rows matching the given filtering criteria are returned in the query result.
+“查询过滤器”可以高效地选择要处理的行；除此之外，还可以使用过滤型 dimension spec 在多值维度的值中筛选特定的值。这类 dimension spec 接受一个委托 `DimensionSpec` 和一个过滤条件。在“展开”后的行中，只有符合给定过滤条件的行才会返回到查询结果中。
 
-The following filtered dimension spec defines the values to include or exclude as per the `isWhitelist` attribute value.
+以下过滤型 dimension spec 根据 `isWhitelist` 属性的值来定义需要包含或排除的值。
 
 ```json
 { "type" : "listFiltered", "delegate" : <dimensionSpec>, "values": <array of strings>, "isWhitelist": <optional attribute for true/false, default is true> }
 ```
 
-The following filtered dimension spec retains only the values matching a regex.  You should use the `listFiltered` function for inclusion and exclusion use cases because it is faster.
+以下过滤型 dimension spec 只保留与正则表达式匹配的值。对于包含和排除的使用场景，应使用 `listFiltered` 函数，因为它的速度更快。
 
 ```json
 { "type" : "regexFiltered", "delegate" : <dimensionSpec>, "pattern": <java regex pattern> }
 ```
 
-The following filtered dimension spec retains only the values starting with the same prefix.
+以下过滤型 dimension spec 只保留以指定前缀开头的值。
 
 ```json
 { "type" : "prefixFiltered", "delegate" : <dimensionSpec>, "prefix": <prefix string> }
 ```
 
-For more details and examples, see [multi-value dimensions](multi-value-dimensions.md).
+更多详情和示例，请参阅[多值维度](multi-value-dimensions.md)。
 
-### Lookup DimensionSpecs
+### Lookup DimensionSpec {#lookup-dimensionspecs}
 
-You can use lookup dimension specs to define a lookup implementation as a dimension spec directly.
-Generally, there are two kinds of lookup implementations.
-The first kind is passed at the query time like `map` implementation.
+可以使用 lookup dimension spec 直接将 lookup 实现定义为 dimension spec。
+lookup 实现通常分为两种。
+第一种在查询时传入，例如 `map` 实现。
 
 ```json
 {
@@ -122,15 +121,15 @@ The first kind is passed at the query time like `map` implementation.
 }
 ```
 
-A property of `retainMissingValue` and `replaceMissingValueWith` can be specified at query time to hint how to handle missing values. Setting `replaceMissingValueWith` to `""` has the same effect as setting it to `null` or omitting the property.
-Setting `retainMissingValue` to true will use the dimension's original value if it is not found in the lookup.
-The default values are `replaceMissingValueWith = null` and `retainMissingValue = false` which causes missing values to be treated as missing.
+可以在查询时指定 `retainMissingValue` 和 `replaceMissingValueWith` 属性，用于提示如何处理缺失值。将 `replaceMissingValueWith` 设置为 `""` 与将其设置为 `null` 或省略该属性的效果相同。
+将 `retainMissingValue` 设置为 true 时，如果在 lookup 中找不到维度的原始值，则使用该原始值。
+默认值为 `replaceMissingValueWith = null` 和 `retainMissingValue = false`，即缺失值按缺失处理。
 
-It is illegal to set `retainMissingValue = true` and also specify a `replaceMissingValueWith`.
+不允许在设置 `retainMissingValue = true` 的同时指定 `replaceMissingValueWith`。
 
-A property `optimize` can be supplied to allow optimization of lookup based extraction filter (by default `optimize = true`).
+可以提供 `optimize` 属性，以允许对基于 lookup 的提取过滤器进行优化（默认 `optimize = true`）。
 
-The second kind where it is not possible to pass at query time due to their size, will be based on an external lookup table or resource that is already registered via configuration file or/and Coordinator.
+第二种由于规模过大而无法在查询时传入，它基于已通过配置文件和/或 Coordinator 注册的外部 lookup 表或资源。
 
 ```json
 {
@@ -141,37 +140,37 @@ The second kind where it is not possible to pass at query time due to their size
 }
 ```
 
-## Output Types
+## 输出类型 {#output-types}
 
-The dimension specs provide an option to specify the output type of a column's values. This is necessary as it is possible for a column with given name to have different value types in different segments; results will be converted to the type specified by `outputType` before merging.
+dimension spec 提供了一个选项，用于指定列值的输出类型。这是必要的，因为同名的列在不同的段中可能具有不同的值类型；结果会在合并之前转换为 `outputType` 所指定的类型。
 
-Note that not all use cases for DimensionSpec currently support `outputType`, the table below shows which use cases support this option:
+请注意，目前并非所有 DimensionSpec 的使用场景都支持 `outputType`，下表列出了支持该选项的使用场景：
 
-|Query Type|Supported?|
+|查询类型|是否支持|
 |--------|---------|
-|GroupBy (v1)|no|
-|GroupBy (v2)|yes|
-|TopN|yes|
-|Search|no|
-|Select|no|
-|Cardinality Aggregator|no|
+|GroupBy (v1)|否|
+|GroupBy (v2)|是|
+|TopN|是|
+|Search|否|
+|Select|否|
+|Cardinality Aggregator|否|
 
-## Extraction Functions
+## 提取函数 {#extraction-functions}
 
-Extraction functions define the transformation applied to each dimension value.
+提取函数定义了应用于每个维度值的转换。
 
-Transformations can be applied to both regular (string) dimensions, as well
-as the special `__time` dimension, which represents the current time bucket
-according to the query [aggregation granularity](../querying/granularities.md).
+转换既可以应用于常规（字符串）维度，也
+可以应用于特殊的 `__time` 维度，该维度表示根据查询的[聚合粒度](../querying/granularities.md)
+得到的当前时间分桶。
 
-**Note**: for functions taking string values (such as regular expressions),
-`__time` dimension values will be formatted in [ISO-8601 format](https://en.wikipedia.org/wiki/ISO_8601)
-before getting passed to the extraction function.
+**注意**：对于接受字符串值的函数（例如正则表达式），
+`__time` 维度值会先被格式化为 [ISO-8601 格式](https://en.wikipedia.org/wiki/ISO_8601)，
+然后再传递给提取函数。
 
-### Regular Expression Extraction Function
+### 正则表达式提取函数 {#regular-expression-extraction-function}
 
-Returns the first matching group for the given regular expression.
-If there is no match, it returns the dimension value as is.
+返回给定正则表达式的第一个匹配分组。
+如果没有匹配，则按原样返回维度值。
 
 ```json
 {
@@ -183,84 +182,84 @@ If there is no match, it returns the dimension value as is.
 }
 ```
 
-For example, using `"expr" : "(\\w\\w\\w).*"` will transform
-`'Monday'`, `'Tuesday'`, `'Wednesday'` into `'Mon'`, `'Tue'`, `'Wed'`.
+例如，使用 `"expr" : "(\\w\\w\\w).*"` 会将
+`'Monday'`、`'Tuesday'`、`'Wednesday'` 转换为 `'Mon'`、`'Tue'`、`'Wed'`。
 
-If "index" is set, it will control which group from the match to extract. Index zero extracts the string matching the
-entire pattern.
+如果设置了 "index"，它将控制提取匹配结果中的哪个分组。index 为 0 时提取与
+整个模式匹配的字符串。
 
-If the `replaceMissingValue` property is true, the extraction function will transform dimension values that do not match the regex pattern to a user-specified String. Default value is `false`.
+如果 `replaceMissingValue` 属性为 true，提取函数会将与正则表达式不匹配的维度值转换为用户指定的字符串。默认值为 `false`。
 
-The `replaceMissingValueWith` property sets the String that unmatched dimension values will be replaced with, if `replaceMissingValue` is true. If `replaceMissingValueWith` is not specified, unmatched dimension values will be replaced with nulls.
+当 `replaceMissingValue` 为 true 时，`replaceMissingValueWith` 属性用于设置替换不匹配维度值的字符串。如果未指定 `replaceMissingValueWith`，不匹配的维度值将被替换为 null。
 
-For example, if `expr` is `"(a\w+)"` in the example JSON above, a regex that matches words starting with the letter `a`, the extraction function will convert a dimension value like `banana` to `foobar`.
+例如，如果上面示例 JSON 中的 `expr` 为 `"(a\w+)"`（一个匹配以字母 `a` 开头的单词的正则表达式），提取函数会将 `banana` 这样的维度值转换为 `foobar`。
 
 
-### Partial Extraction Function
+### 部分提取函数 {#partial-extraction-function}
 
-Returns the dimension value unchanged if the regular expression matches, otherwise returns null.
+如果正则表达式匹配，则原样返回维度值，否则返回 null。
 
 ```json
 { "type" : "partial", "expr" : <regular_expression> }
 ```
 
-### Search query extraction function
+### 搜索查询提取函数 {#search-query-extraction-function}
 
-Returns the dimension value unchanged if the given [`SearchQuerySpec`](../querying/searchquery.md#searchqueryspec)
-matches, otherwise returns null.
+如果给定的 [`SearchQuerySpec`](../querying/searchquery.md#searchqueryspec) 匹配，
+则原样返回维度值，否则返回 null。
 
 ```json
 { "type" : "searchQuery", "query" : <search_query_spec> }
 ```
 
-### Substring Extraction Function
+### 子字符串提取函数 {#substring-extraction-function}
 
-Returns a substring of the dimension value starting from the supplied index and of the desired length. Both index
-and length are measured in the number of Unicode code units present in the string as if it were encoded in UTF-16.
-Note that some Unicode characters may be represented by two code units. This is the same behavior as the Java String
-class's "substring" method.
+返回维度值从给定索引开始、指定长度的子字符串。索引
+和长度均以字符串按 UTF-16 编码时所含的 Unicode 代码单元数来计量。
+请注意，某些 Unicode 字符可能由两个代码单元表示。这与 Java String
+类的 "substring" 方法行为相同。
 
-If the desired length exceeds the length of the dimension value, the remainder of the string starting at index will
-be returned. If index is greater than the length of the dimension value, null will be returned.
+如果指定的长度超过维度值的长度，将返回从索引开始的剩余字符串。
+如果索引大于维度值的长度，则返回 null。
 
 ```json
 { "type" : "substring", "index" : 1, "length" : 4 }
 ```
 
-The length may be omitted for substring to return the remainder of the dimension value starting from index,
-or null if index greater than the length of the dimension value.
+可以省略长度，此时 substring 返回维度值从索引开始的剩余部分；
+如果索引大于维度值的长度，则返回 null。
 
 ```json
 { "type" : "substring", "index" : 3 }
 ```
 
-### Strlen Extraction Function
+### Strlen 提取函数 {#strlen-extraction-function}
 
-Returns the length of dimension values, as measured in the number of Unicode code units present in the string as if it
-were encoded in UTF-16. Note that some Unicode characters may be represented by two code units. This is the same
-behavior as the Java String class's "length" method.
+返回维度值的长度，以字符串按 UTF-16 编码时所含的 Unicode 代码单元数来计量。
+请注意，某些 Unicode 字符可能由两个代码单元表示。这与 Java String 类的 "length" 方法
+行为相同。
 
-null strings are considered as having zero length.
+null 字符串的长度视为 0。
 
 ```json
 { "type" : "strlen" }
 ```
 
-### Time Format Extraction Function
+### 时间格式提取函数 {#time-format-extraction-function}
 
-Returns the dimension value formatted according to the given format string, time zone, and locale.
+返回按照给定的格式字符串、时区和区域设置格式化后的维度值。
 
-For `__time` dimension values, this formats the time value bucketed by the
-[aggregation granularity](../querying/granularities.md)
+对于 `__time` 维度值，会对按
+[聚合粒度](../querying/granularities.md)分桶后的时间值进行格式化。
 
-For a regular dimension, it assumes the string is formatted in
-[ISO-8601 date and time format](https://en.wikipedia.org/wiki/ISO_8601).
+对于常规维度，假定字符串采用
+[ISO-8601 日期时间格式](https://en.wikipedia.org/wiki/ISO_8601)。
 
-* `format` : date time format for the resulting dimension value, in [Joda Time DateTimeFormat](http://www.joda.org/joda-time/apidocs/org/joda/time/format/DateTimeFormat.html), or null to use the default ISO8601 format.
-* `locale` : locale (language and country) to use, given as a [IETF BCP 47 language tag](https://www.oracle.com/java/technologies/javase/jdk17-suported-locales.html#util-text), e.g. `en-US`, `en-GB`, `fr-FR`, `fr-CA`, etc.
-* `timeZone` : time zone to use in [IANA tz database format](http://en.wikipedia.org/wiki/List_of_tz_database_time_zones), e.g. `Europe/Berlin` (this can possibly be different than the aggregation time-zone)
-* `granularity` : [granularity](granularities.md) to apply before formatting, or omit to not apply any granularity.
-* `asMillis` : boolean value, set to true to treat input strings as millis rather than ISO8601 strings. Additionally, if `format` is null or not specified, output will be in millis rather than ISO8601.
+* `format`：结果维度值的日期时间格式，采用 [Joda Time DateTimeFormat](http://www.joda.org/joda-time/apidocs/org/joda/time/format/DateTimeFormat.html) 格式；设置为 null 则使用默认的 ISO8601 格式。
+* `locale`：要使用的区域设置（语言和国家/地区），以 [IETF BCP 47 语言标签](https://www.oracle.com/java/technologies/javase/jdk17-suported-locales.html#util-text)形式给出，例如 `en-US`、`en-GB`、`fr-FR`、`fr-CA` 等。
+* `timeZone`：要使用的时区，采用 [IANA tz 数据库格式](http://en.wikipedia.org/wiki/List_of_tz_database_time_zones)，例如 `Europe/Berlin`（可以与聚合时区不同）
+* `granularity`：格式化之前要应用的[粒度](granularities.md)；省略则不应用任何粒度。
+* `asMillis`：布尔值，设置为 true 时将输入字符串视为毫秒数而不是 ISO8601 字符串。此外，如果 `format` 为 null 或未指定，输出也将是毫秒数而不是 ISO8601 格式。
 
 ```json
 { "type" : "timeFormat",
@@ -271,7 +270,7 @@ For a regular dimension, it assumes the string is formatted in
   "asMillis" : <true or false> (optional) }
 ```
 
-For example, the following dimension spec returns the day of the week for Montréal in French:
+例如，以下 dimension spec 以法语返回蒙特利尔当地的星期几：
 
 ```json
 {
@@ -287,21 +286,21 @@ For example, the following dimension spec returns the day of the week for Montr�
 }
 ```
 
-### Time Parsing Extraction Function
+### 时间解析提取函数 {#time-parsing-extraction-function}
 
-Parses dimension values as timestamps using the given input format,
-and returns them formatted using the given output format.
+使用给定的输入格式将维度值解析为时间戳，
+并以给定的输出格式返回格式化后的结果。
 
-Note, if you are working with the `__time` dimension, you should consider using the
-[time extraction function instead](#time-format-extraction-function) instead,
-which works on time value directly as opposed to string values.
+注意，如果处理的是 `__time` 维度，应考虑改用
+[时间格式提取函数](#time-format-extraction-function)，
+它直接作用于时间值，而不是字符串值。
 
-If "joda" is true, time formats are described in the [Joda DateTimeFormat documentation](http://www.joda.org/joda-time/apidocs/org/joda/time/format/DateTimeFormat.html).
-If "joda" is false (or unspecified) then formats are described in the [SimpleDateFormat documentation](http://icu-project.org/apiref/icu4j/com/ibm/icu/text/SimpleDateFormat.html).
-In general, we recommend setting "joda" to true since Joda format strings are more common in Druid APIs and since Joda handles certain edge cases (like weeks and weekyears near
-the start and end of calendar years) in a more ISO8601 compliant way.
+如果 "joda" 为 true，时间格式参见 [Joda DateTimeFormat 文档](http://www.joda.org/joda-time/apidocs/org/joda/time/format/DateTimeFormat.html)。
+如果 "joda" 为 false（或未指定），时间格式参见 [SimpleDateFormat 文档](http://icu-project.org/apiref/icu4j/com/ibm/icu/text/SimpleDateFormat.html)。
+一般来说，建议将 "joda" 设置为 true，因为 Joda 格式字符串在 Druid API 中更为常见，而且 Joda 在处理某些边界情况（例如日历年开始和结束前后的周和周年）时
+更符合 ISO8601 标准。
 
-If a value cannot be parsed using the provided timeFormat, it will be returned as-is.
+如果某个值无法使用提供的 timeFormat 解析，则按原样返回。
 
 ```json
 { "type" : "time",
@@ -311,16 +310,16 @@ If a value cannot be parsed using the provided timeFormat, it will be returned a
 ```
 
 
-### JavaScript Extraction Function
+### JavaScript 提取函数 {#javascript-extraction-function}
 
-Returns the dimension value, as transformed by the given JavaScript function.
+返回经给定 JavaScript 函数转换后的维度值。
 
-For regular dimensions, the input value is passed as a string.
+对于常规维度，输入值以字符串形式传入。
 
-For the `__time` dimension, the input value is passed as a number
-representing the number of milliseconds since January 1, 1970 UTC.
+对于 `__time` 维度，输入值以数字形式传入，
+表示自 1970 年 1 月 1 日 UTC 起经过的毫秒数。
 
-Example for a regular dimension
+常规维度的示例
 
 ```json
 {
@@ -337,9 +336,9 @@ Example for a regular dimension
 }
 ```
 
-A property of `injective` specifies if the JavaScript function preserves uniqueness. The default value is `false` meaning uniqueness is not preserved
+`injective` 属性用于指定该 JavaScript 函数是否保持唯一性。默认值为 `false`，表示不保持唯一性
 
-Example for the `__time` dimension:
+`__time` 维度的示例：
 
 ```json
 {
@@ -349,17 +348,17 @@ Example for the `__time` dimension:
 ```
 
 :::info
- JavaScript-based functionality is disabled by default. Please refer to the Druid [JavaScript programming guide](../development/javascript.md) for guidelines about using Druid's JavaScript functionality, including instructions on how to enable it.
+ 基于 JavaScript 的功能默认处于禁用状态。有关使用 Druid JavaScript 功能的指南（包括如何启用该功能），请参阅 Druid [JavaScript 编程指南](../development/javascript.md)。
 :::
 
-### Registered lookup extraction function
+### 已注册 lookup 提取函数 {#registered-lookup-extraction-function}
 
-Lookups are a concept in Druid where dimension values are (optionally) replaced with new values.
-For more documentation on using lookups, please see [Lookups](../querying/lookups.md).
-The "registeredLookup" extraction function lets you refer to a lookup that has been registered in the cluster-wide
-configuration.
+lookup 是 Druid 中的一个概念，用于（可选地）将维度值替换为新值。
+有关使用 lookup 的更多文档，请参阅 [lookup](../querying/lookups.md)。
+"registeredLookup" 提取函数可以引用已在集群级配置中注册的
+lookup。
 
-An example:
+示例：
 
 ```json
 {
@@ -369,21 +368,21 @@ An example:
 }
 ```
 
-A property of `retainMissingValue` and `replaceMissingValueWith` can be specified at query time to hint how to handle
-missing values. Setting `replaceMissingValueWith` to `""` has the same effect as setting it to `null` or omitting the
-property. Setting `retainMissingValue` to true will use the dimension's original value if it is not found in the lookup.
-The default values are `replaceMissingValueWith = null` and `retainMissingValue = false` which causes missing values to
-be treated as missing.
+可以在查询时指定 `retainMissingValue` 和 `replaceMissingValueWith` 属性，用于提示如何处理
+缺失值。将 `replaceMissingValueWith` 设置为 `""` 与将其设置为 `null` 或省略该
+属性的效果相同。将 `retainMissingValue` 设置为 true 时，如果在 lookup 中找不到维度的原始值，则使用该原始值。
+默认值为 `replaceMissingValueWith = null` 和 `retainMissingValue = false`，即缺失值
+按缺失处理。
 
-It is illegal to set `retainMissingValue = true` and also specify a `replaceMissingValueWith`.
+不允许在设置 `retainMissingValue = true` 的同时指定 `replaceMissingValueWith`。
 
-A property of `injective` can override the lookup's own sense of whether or not it is
-[injective](lookups.md#injective-lookups). If left unspecified, Druid will use the registered cluster-wide lookup
-configuration.
+`injective` 属性可以覆盖 lookup 自身关于是否为
+[单射](lookups.md#injective-lookups)的设定。如果未指定，Druid 将使用集群级注册的 lookup
+配置。
 
-A property `optimize` can be supplied to allow optimization of lookup based extraction filter (by default `optimize = true`).
-The optimization layer will run on the Broker and it will rewrite the extraction filter as clause of selector filters.
-For instance the following filter
+可以提供 `optimize` 属性，以允许对基于 lookup 的提取过滤器进行优化（默认 `optimize = true`）。
+优化层运行在 Broker 上，会将提取过滤器重写为由 selector 过滤器组成的子句。
+例如，以下过滤器
 
 ```json
 {
@@ -400,8 +399,8 @@ For instance the following filter
 }
 ```
 
-will be rewritten as the following simpler query, assuming a lookup that maps "product_1" and "product_3" to the value
-"bar_1":
+假设某个 lookup 将 "product_1" 和 "product_3" 都映射为值
+"bar_1"，则上述过滤器会被重写为以下更简单的查询：
 
 ```json
 {
@@ -427,19 +426,19 @@ will be rewritten as the following simpler query, assuming a lookup that maps "p
 }
 ```
 
-A null dimension value can be mapped to a specific value by specifying the empty string as the key in your lookup file.
-This allows distinguishing between a null dimension and a lookup resulting in a null.
-For example, specifying `{"":"bar","bat":"baz"}` with dimension values `[null, "foo", "bat"]` and replacing missing values with `"oof"` will yield results of `["bar", "oof", "baz"]`.
-Omitting the empty string key will cause the missing value to take over. For example, specifying `{"bat":"baz"}` with dimension values `[null, "foo", "bat"]` and replacing missing values with `"oof"` will yield results of `["oof", "oof", "baz"]`.
+在 lookup 文件中将空字符串指定为键，可以将 null 维度值映射到特定的值。
+这样就能区分 null 维度与 lookup 结果为 null 的情况。
+例如，指定 `{"":"bar","bat":"baz"}`，维度值为 `[null, "foo", "bat"]`，并将缺失值替换为 `"oof"`，得到的结果为 `["bar", "oof", "baz"]`。
+如果省略空字符串键，则会改用缺失值替换。例如，指定 `{"bat":"baz"}`，维度值为 `[null, "foo", "bat"]`，并将缺失值替换为 `"oof"`，得到的结果为 `["oof", "oof", "baz"]`。
 
-### Inline lookup extraction function
+### 内联 lookup 提取函数 {#inline-lookup-extraction-function}
 
-Lookups are a concept in Druid where dimension values are (optionally) replaced with new values.
-For more documentation on using lookups, please see [Lookups](../querying/lookups.md).
-The "lookup" extraction function lets you specify an inline lookup map without registering one in the cluster-wide
-configuration.
+lookup 是 Druid 中的一个概念，用于（可选地）将维度值替换为新值。
+有关使用 lookup 的更多文档，请参阅 [lookup](../querying/lookups.md)。
+"lookup" 提取函数可以指定一个内联的 lookup 映射，而无需在集群级配置中
+注册。
 
-Examples:
+示例：
 
 ```json
 {
@@ -466,18 +465,18 @@ Examples:
 }
 ```
 
-The inline lookup should be of type `map`.
+内联 lookup 的类型应为 `map`。
 
-The properties `retainMissingValue`, `replaceMissingValueWith`, `injective`, and `optimize` behave similarly to the
-[registered lookup extraction function](#registered-lookup-extraction-function).
+`retainMissingValue`、`replaceMissingValueWith`、`injective` 和 `optimize` 属性的行为与
+[已注册 lookup 提取函数](#registered-lookup-extraction-function)类似。
 
-### Cascade Extraction Function
+### 级联提取函数 {#cascade-extraction-function}
 
-Provides chained execution of extraction functions.
+提供提取函数的链式执行。
 
-A property of `extractionFns` contains an array of any extraction functions, which is executed in the array index order.
+`extractionFns` 属性包含一个由任意提取函数组成的数组，这些函数按数组下标顺序执行。
 
-Example for chaining [regular expression extraction function](#regular-expression-extraction-function), [JavaScript extraction function](#javascript-extraction-function), and [substring extraction function](#substring-extraction-function) is as followings.
+以下示例将[正则表达式提取函数](#regular-expression-extraction-function)、[JavaScript 提取函数](#javascript-extraction-function)和[子字符串提取函数](#substring-extraction-function)串联起来。
 
 ```json
 {
@@ -501,23 +500,23 @@ Example for chaining [regular expression extraction function](#regular-expressio
 }
 ```
 
-It will transform dimension values with specified extraction functions in the order named.
-For example, `'/druid/prod/historical'` is transformed to `'the dru'` as regular expression extraction function first transforms it to `'druid'` and then, JavaScript extraction function transforms it to `'the druid'`, and lastly, substring extraction function transforms it to `'the dru'`.
+它会按所列顺序，使用指定的提取函数依次转换维度值。
+例如，`'/druid/prod/historical'` 会被转换为 `'the dru'`：首先由正则表达式提取函数将其转换为 `'druid'`，然后由 JavaScript 提取函数将其转换为 `'the druid'`，最后由子字符串提取函数将其转换为 `'the dru'`。
 
-### String Format Extraction Function
+### 字符串格式提取函数 {#string-format-extraction-function}
 
-Returns the dimension value formatted according to the given format string.
+返回按照给定格式字符串格式化后的维度值。
 
 ```json
 { "type" : "stringFormat", "format" : <sprintf_expression>, "nullHandling" : <optional attribute for handling null value> }
 ```
 
-For example if you want to concat "[" and "]" before and after the actual dimension value, you need to specify "[%s]" as format string. "nullHandling" can be one of `nullString`, `emptyString` or `returnNull`. With "[%s]" format, each configuration will result `[null]`, `[]`, `null`. Default is `nullString`.
+例如，如果要在实际维度值的前后分别拼接 "[" 和 "]"，需要将格式字符串指定为 "[%s]"。"nullHandling" 可以是 `nullString`、`emptyString` 或 `returnNull` 之一。使用 "[%s]" 格式时，这三种配置的结果分别为 `[null]`、`[]`、`null`。默认值为 `nullString`。
 
-### Upper and Lower extraction functions.
+### 大写和小写提取函数 {#upper-and-lower-extraction-functions}
 
-Returns the dimension values as all upper case or lower case.
-Optionally user can specify the language to use in order to perform upper or lower transformation
+将维度值全部转换为大写或小写后返回。
+用户可以选择指定执行大小写转换时所使用的语言
 
 ```json
 {
@@ -526,7 +525,7 @@ Optionally user can specify the language to use in order to perform upper or low
 }
 ```
 
-or without setting "locale" (in this case, the current value of the default locale for this instance of the Java Virtual Machine.)
+也可以不设置 "locale"（此时使用当前 Java 虚拟机实例默认区域设置的当前值）。
 
 ```json
 {
@@ -534,14 +533,14 @@ or without setting "locale" (in this case, the current value of the default loca
 }
 ```
 
-### Bucket Extraction Function
+### 分桶提取函数 {#bucket-extraction-function}
 
-Bucket extraction function is used to bucket numerical values in each range of the given size by converting them to the same base value. Non numeric values are converted to null.
+分桶提取函数用于对数值进行分桶：将给定大小的每个区间内的数值转换为同一个基准值。非数值会被转换为 null。
 
-* `size` : the size of the buckets (optional, default 1)
-* `offset` : the offset for the buckets (optional, default 0)
+* `size`：桶的大小（可选，默认为 1）
+* `offset`：桶的偏移量（可选，默认为 0）
 
-The following extraction function creates buckets of 5 starting from 2. In this case, values in the range of [2, 7) will be converted to 2, values in [7, 12) will be converted to 7, etc.
+以下提取函数从 2 开始创建大小为 5 的桶。在这种情况下，区间 [2, 7) 内的值会被转换为 2，区间 [7, 12) 内的值会被转换为 7，以此类推。
 
 ```json
 {

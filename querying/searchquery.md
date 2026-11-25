@@ -1,7 +1,6 @@
 ---
-title: "Search queries"
+title: "Search 查询"
 sidebar_label: "Search"
-untranslated: true
 ---
 
 <!--
@@ -23,15 +22,15 @@ untranslated: true
   ~ under the License.
   -->
 
-# Search queries
+# Search 查询
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes a query
- type that is only available in the native language.
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文介绍的查询
+ 类型仅在原生查询语言中可用。
 :::
 
-A search query returns dimension values that match the search specification.
+search 查询返回与搜索规范匹配的维度值。
 
 ```json
 {
@@ -55,23 +54,23 @@ A search query returns dimension values that match the search specification.
 }
 ```
 
-There are several main parts to a search query:
+search 查询包含以下几个主要部分：
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|queryType|This String should always be "search"; this is the first thing Apache&circledR; Druid looks at to figure out how to interpret the query.|yes|
-|dataSource|A String or Object defining the data source to query, very similar to a table in a relational database. See [DataSource](../querying/datasource.md) for more information.|yes|
-|granularity|Defines the granularity of the query. See [Granularities](../querying/granularities.md).|no (default to `all`)|
-|filter|See [Filters](../querying/filters.md).|no|
-|limit| Defines the maximum number per Historical process (parsed as int) of search results to return. |no (default to 1000)|
-|intervals|A JSON Object representing ISO-8601 Intervals. This defines the time ranges to run the query over.|yes|
-|searchDimensions|The dimensions to run the search over. Excluding this means the search is run over all dimensions.|no|
-|virtualColumns|A JSON list of [virtual columns](./virtual-columns.md) available to use in `searchDimensions`.| no (default none)|
-|query|See [SearchQuerySpec](#searchqueryspec).|yes|
-|sort|An object specifying how the results of the search should be sorted.<br/>Possible types are "lexicographic" (the default sort), "alphanumeric", "strlen", and "numeric".<br/>See [Sorting Orders](./sorting-orders.md) for more details.|no|
-|context|See [Context](../querying/query-context-reference.md)|no|
+|queryType|该字符串应始终为 "search"；Apache&circledR; Druid 首先根据它来确定如何解析查询。|是|
+|dataSource|定义要查询的数据源的字符串或对象，与关系型数据库中的表非常相似。更多信息请参阅 [DataSource](../querying/datasource.md)。|是|
+|granularity|定义查询的粒度。参阅[粒度](../querying/granularities.md)。|否（默认为 `all`）|
+|filter|参阅[过滤器](../querying/filters.md)。|否|
+|limit| 定义每个 Historical 进程返回的搜索结果的最大数量（解析为 int）。 |否（默认为 1000）|
+|intervals|表示 ISO-8601 时间间隔的 JSON 对象，定义了运行查询的时间范围。|是|
+|searchDimensions|要执行搜索的维度。如果省略，则在所有维度上执行搜索。|否|
+|virtualColumns|可在 `searchDimensions` 中使用的[虚拟列](./virtual-columns.md)的 JSON 列表。| 否（默认无）|
+|query|参阅 [SearchQuerySpec](#searchqueryspec)。|是|
+|sort|指定搜索结果排序方式的对象。<br/>可选类型有 "lexicographic"（默认排序）、"alphanumeric"、"strlen" 和 "numeric"。<br/>更多详情请参阅[排序顺序](./sorting-orders.md)。|否|
+|context|参阅[上下文](../querying/query-context-reference.md)|否|
 
-The format of the result is:
+结果的格式如下：
 
 ```json
 [
@@ -108,47 +107,47 @@ The format of the result is:
 ]
 ```
 
-### Implementation details
+### 实现细节 {#implementation-details}
 
-#### Strategies
+#### 策略 {#strategies}
 
-Search queries can be executed using two different strategies. The default strategy is determined by the
-"druid.query.search.searchStrategy" runtime property on the Broker. This can be overridden using "searchStrategy" in the
-query context. If neither the context field nor the property is set, the "useIndexes" strategy will be used.
+search 查询可以使用两种不同的策略执行。默认策略由 Broker 上的
+"druid.query.search.searchStrategy" 运行时属性决定，并可以通过查询上下文中的 "searchStrategy" 覆盖。
+如果上下文字段和该属性都未设置，则使用 "useIndexes" 策略。
 
-- "useIndexes" strategy, the default, first categorizes search dimensions into two groups according to their support for
-bitmap indexes. And then, it applies index-only and cursor-based execution plans to the group of dimensions supporting
-bitmaps and others, respectively. The index-only plan uses only indexes for search query processing. For each dimension,
-it reads the bitmap index for each dimension value, evaluates the search predicate, and finally checks the time interval
-and filter predicates. For the cursor-based execution plan, please refer to the "cursorOnly" strategy. The index-only
-plan shows low performance for the search dimensions of large cardinality which means most values of search dimensions
-are unique.
+- "useIndexes" 是默认策略。它首先根据搜索维度是否支持位图索引，将其分为两组，
+然后分别对支持位图的维度组和其他维度组应用仅索引（index-only）执行计划和基于游标（cursor-based）的执行计划。
+仅索引计划只使用索引来处理 search 查询。对于每个维度，
+它会读取每个维度值的位图索引，计算搜索谓词，最后检查时间间隔
+和过滤器谓词。关于基于游标的执行计划，请参阅 "cursorOnly" 策略。对于高基数的
+搜索维度（即搜索维度的大多数值都是唯一的），仅索引计划的性能
+较低。
 
-- "cursorOnly" strategy generates a cursor-based execution plan. This plan creates a cursor which reads a row from a
-queryableIndexSegment, and then evaluates search predicates. If some filters support bitmap indexes, the cursor can read
-only the rows which satisfy those filters, thereby saving I/O cost. However, it might be slow with filters of low selectivity.
+- "cursorOnly" 策略生成基于游标的执行计划。该计划创建一个游标，从
+queryableIndexSegment 中读取行，然后计算搜索谓词。如果某些过滤器支持位图索引，游标可以
+只读取满足这些过滤器的行，从而节省 I/O 开销。不过，在过滤器选择性较低时，它可能会比较慢。
 
-## Server configuration
+## 服务器配置 {#server-configuration}
 
-The following runtime properties apply:
+适用以下运行时属性：
 
-|Property|Description|Default|
+|属性|描述|默认值|
 |--------|-----------|-------|
-|`druid.query.search.searchStrategy`|Default search query strategy.|useIndexes|
+|`druid.query.search.searchStrategy`|默认的 search 查询策略。|useIndexes|
 
-## Query context
+## 查询上下文 {#query-context}
 
-The following query context parameters apply:
+适用以下查询上下文参数：
 
-|Property|Description|
+|属性|描述|
 |--------|-----------|
-|`searchStrategy`|Overrides the value of `druid.query.search.searchStrategy` for this query.|
+|`searchStrategy`|为本次查询覆盖 `druid.query.search.searchStrategy` 的值。|
 
-## SearchQuerySpec
+## SearchQuerySpec {#searchqueryspec}
 
-### `insensitive_contains`
+### `insensitive_contains` {#insensitive-contains}
 
-If any part of a dimension value contains the value specified in this search query spec, regardless of case, a "match" occurs. The grammar is:
+如果维度值的任何部分包含该搜索查询规范中指定的值（不区分大小写），即视为“匹配”。语法如下：
 
 ```json
 {
@@ -157,9 +156,9 @@ If any part of a dimension value contains the value specified in this search que
 }
 ```
 
-### `fragment`
+### `fragment` {#fragment}
 
-If any part of a dimension value contains all the values specified in this search query spec, regardless of case by default, a "match" occurs. The grammar is:
+如果维度值的任何部分包含该搜索查询规范中指定的所有值（默认不区分大小写），即视为“匹配”。语法如下：
 
 ```json
 {
@@ -169,9 +168,9 @@ If any part of a dimension value contains all the values specified in this searc
 }
 ```
 
-### `contains`
+### `contains` {#contains}
 
-If any part of a dimension value contains the value specified in this search query spec, a "match" occurs. The grammar is:
+如果维度值的任何部分包含该搜索查询规范中指定的值，即视为“匹配”。语法如下：
 
 ```json
 {
@@ -181,9 +180,9 @@ If any part of a dimension value contains the value specified in this search que
 }
 ```
 
-### `regex`
+### `regex` {#regex}
 
-If any part of a dimension value contains the pattern specified in this search query spec, a "match" occurs. The grammar is:
+如果维度值的任何部分包含该搜索查询规范中指定的模式，即视为“匹配”。语法如下：
 
 ```json
 {

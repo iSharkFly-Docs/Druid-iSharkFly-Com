@@ -1,6 +1,5 @@
 ---
-title: "Query execution"
-untranslated: true
+title: "查询执行"
 ---
 
 <!--
@@ -22,103 +21,81 @@ untranslated: true
   ~ under the License.
   -->
 
-# Query execution
+# 查询执行
 
 :::info
- This document describes how Druid executes [native queries](querying.md), but since [Druid SQL](sql.md) queries
- are translated to native queries, this document applies to the SQL runtime as well. Refer to the SQL
- [Query translation](sql-translation.md) page for information about how SQL queries are translated to native
- queries.
+ 本文介绍 Druid 如何执行[原生查询](querying.md)。由于 [Druid SQL](sql.md) 查询会被转换为原生查询，
+ 本文同样适用于 SQL 运行时。有关 SQL 查询如何转换为原生查询的信息，请参阅 SQL
+ [查询转换](sql-translation.md)页面。
 :::
 
-Druid's approach to query execution varies depending on the kind of [datasource](datasource.md) you are querying.
+Druid 执行查询的方式取决于所查询的[数据源](datasource.md)类型。
 
-## Datasource type
+## 数据源类型 {#datasource-type}
 
-### `table`
+### `table` {#table}
 
-Queries that operate directly on [table datasources](datasource.md#table) are executed using a scatter-gather approach
-led by the Broker process. The process looks like this:
+直接作用于[表数据源](datasource.md#table)的查询，采用由 Broker 进程主导的分散-聚集（scatter-gather）方式执行。过程如下：
 
-1. The Broker identifies which [segments](../design/segments.md) are relevant to the query based on the `"intervals"`
-parameter. Segments are always partitioned by time, so any segment whose interval overlaps the query interval is
-potentially relevant.
+1. Broker 根据 `"intervals"` 参数确定与查询相关的[段](../design/segments.md)。段总是按时间分区，
+因此任何时间间隔与查询时间间隔重叠的段都可能是相关的。
 
-2. The Broker may additionally further prune the segment list based on the `"filter"`, if the input data was partitioned
-by range using the [`single_dim` partitionsSpec](../ingestion/native-batch.md#partitionsspec), and if the filter matches
-the dimension used for partitioning.
+2. 如果输入数据使用 [`single_dim` partitionsSpec](../ingestion/native-batch.md#partitionsspec) 按范围分区，
+并且过滤器匹配用于分区的维度，Broker 还可以根据 `"filter"` 进一步裁剪段列表。
 
-3. The Broker, having pruned the list of segments for the query, forwards the query to data servers (like Historicals
-and tasks running on Middle Managers) that are currently serving those segments.
+3. Broker 裁剪完查询的段列表后，会将查询转发给当前正在为这些段提供服务的数据服务器
+（例如 Historical 以及在 Middle Manager 上运行的任务）。
 
-4. For all query types except [Scan](scan-query.md), data servers process each segment in parallel and generate partial
-results for each segment. The specific processing that is done depends on the query type. These partial results may be
-cached if [query caching](caching.md) is enabled. For Scan queries, segments are processed in order by a single thread.
+4. 对于除 [Scan](scan-query.md) 之外的所有查询类型，数据服务器会并行处理每个段，并为每个段生成部分结果。
+具体的处理方式取决于查询类型。如果启用了[查询缓存](caching.md)，这些部分结果可能会被缓存。对于 Scan 查询，段由单个线程按顺序处理。
 
-5. The Broker receives partial results from each data server, merges them into the final result set, and returns them
-to the caller. For Timeseries and Scan queries, and for GroupBy queries where there is no sorting, the Broker is able to
-do this in a streaming fashion. Otherwise, the Broker fully computes the result set before returning anything.
+5. Broker 接收来自各数据服务器的部分结果，将其合并为最终结果集并返回给调用方。对于 Timeseries 和 Scan 查询，
+以及不需要排序的 GroupBy 查询，Broker 能够以流式方式完成这一步。否则，Broker 会先完整计算出结果集，然后才返回结果。
 
-### `lookup`
+### `lookup` {#lookup}
 
-Queries that operate directly on [lookup datasources](datasource.md#lookup) (without a join) are executed on the Broker
-that received the query, using its local copy of the lookup. All registered lookup tables are preloaded in-memory on the
-Broker. The query runs single-threaded.
+直接作用于 [lookup 数据源](datasource.md#lookup)（不含 join）的查询，会在接收该查询的 Broker 上使用其本地 lookup 副本执行。
+所有已注册的 lookup 表都会预先加载到 Broker 的内存中。查询以单线程方式运行。
 
-Execution of queries that use lookups as right-hand inputs to a join are executed in a way that depends on their
-"base" (bottom-leftmost) datasource, as described in the [join](#join) section below.
+将 lookup 用作 join 右侧输入的查询，其执行方式取决于它们的“基础”（最左下方的）数据源，详见下文的 [join](#join) 部分。
 
-### `union`
+### `union` {#union}
 
-Queries that operate directly on [union datasources](datasource.md#union) are split up on the Broker into a separate
-query for each table that is part of the union. Each of these queries runs separately, and the Broker merges their
-results together.
+直接作用于 [union 数据源](datasource.md#union)的查询，会在 Broker 上拆分为多个独立查询，union 中的每张表对应一个查询。
+这些查询分别运行，然后由 Broker 将它们的结果合并在一起。
 
-### `inline`
+### `inline` {#inline}
 
-Queries that operate directly on [inline datasources](datasource.md#inline) are executed on the Broker that received the
-query. The query runs single-threaded.
+直接作用于[内联数据源](datasource.md#inline)的查询，会在接收该查询的 Broker 上执行。查询以单线程方式运行。
 
-Execution of queries that use inline datasources as right-hand inputs to a join are executed in a way that depends on
-their "base" (bottom-leftmost) datasource, as described in the [join](#join) section below.
+将内联数据源用作 join 右侧输入的查询，其执行方式取决于它们的“基础”（最左下方的）数据源，详见下文的 [join](#join) 部分。
 
-### `query`
+### `query` {#query}
 
-[Query datasources](datasource.md#query) are subqueries. Each subquery is executed as if it was its own query and
-the results are brought back to the Broker. Then, the Broker continues on with the rest of the query as if the subquery
-was replaced with an inline datasource.
+[查询数据源](datasource.md#query)即子查询。每个子查询都像一个独立查询一样执行，其结果会被返回给 Broker。
+然后，Broker 会将子查询视为已替换为内联数据源，继续执行查询的其余部分。
 
-In most cases, Druid buffers subquery results in memory on the Broker before the rest of the query proceeds.
-Therefore, subqueries execute sequentially. The total number of rows buffered across all subqueries of a given query 
-cannot exceed the [`druid.server.http.maxSubqueryRows`](../configuration/index.md) which defaults to 100000 rows, or the
-[`druid.server.http.maxSubqueryBytes`](../configuration/index.md) if set. Otherwise, Druid throws a resource limit exceeded 
-exception.
+在大多数情况下，Druid 会先在 Broker 的内存中缓冲子查询结果，然后再继续执行查询的其余部分。
+因此，子查询是顺序执行的。一个查询的所有子查询缓冲的总行数不能超过 [`druid.server.http.maxSubqueryRows`](../configuration/index.md)（默认为 100000 行），
+如果设置了 [`druid.server.http.maxSubqueryBytes`](../configuration/index.md)，则不能超过该值。否则，Druid 会抛出超出资源限制的异常。
 
-There is one exception: if the outer query is of type [`groupBy`](groupbyquery.md), and has a `dataSource` of type
-`query` that is itself another `groupBy`, then subquery results can be processed in a streaming fashion. In this case
-the `druid.server.http.maxSubqueryRows` and `druid.server.http.maxSubqueryBytes` limits do not apply.
+只有一种例外情况：如果外层查询的类型为 [`groupBy`](groupbyquery.md)，并且其 `dataSource` 的类型为 `query`，而该 `query` 本身也是一个 `groupBy`，
+那么子查询结果可以以流式方式处理。在这种情况下，`druid.server.http.maxSubqueryRows` 和 `druid.server.http.maxSubqueryBytes` 限制不适用。
 
-### `join`
+### `join` {#join}
 
-[Join datasources](datasource.md#join) are handled using a broadcast hash-join approach.
+[Join 数据源](datasource.md#join)采用广播哈希连接（broadcast hash-join）的方式处理。
 
-1. The Broker executes any subqueries that are inputs the join, as described in the [query](#query) section, and
-replaces them with inline datasources.
+1. Broker 执行作为 join 输入的所有子查询（如 [query](#query) 部分所述），并将它们替换为内联数据源。
 
-2. The Broker flattens a join tree, if present, into a "base" datasource (the bottom-leftmost one) and other leaf
-datasources (the rest).
+2. 如果存在 join 树，Broker 会将其扁平化为一个“基础”数据源（最左下方的那个）和其他叶子数据源（其余的数据源）。
 
-3. Query execution proceeds using the same structure that the base datasource would use on its own. If the base
-datasource is a [table](#table), segments are pruned based on `"intervals"` as usual, and the query is executed on the
-cluster by forwarding it to all relevant data servers in parallel. If the base datasource is a [lookup](#lookup) or
-[inline](#inline) datasource (including an inline datasource that was the result of inlining a subquery), the query is
-executed on the Broker itself. The base query cannot be a union, because unions are not currently supported as inputs to
-a join.
+3. 查询执行沿用基础数据源单独查询时所使用的结构。如果基础数据源是[表](#table)，则照常根据 `"intervals"` 裁剪段，
+并将查询并行转发给所有相关的数据服务器，在集群上执行。如果基础数据源是 [lookup](#lookup) 或[内联](#inline)数据源
+（包括将子查询内联后得到的内联数据源），则查询在 Broker 本身上执行。基础查询不能是 union，因为目前不支持将 union 作为 join 的输入。
 
-4. Before beginning to process the base datasource, the server(s) that will execute the query first inspect all the
-non-base leaf datasources to determine if a new hash table needs to be built for the upcoming hash join. Currently,
-lookups do not require new hash tables to be built (because they are preloaded), but inline datasources do.
+4. 在开始处理基础数据源之前，负责执行查询的服务器会先检查所有非基础的叶子数据源，以确定是否需要为接下来的哈希连接构建新的哈希表。
+目前，lookup 不需要构建新的哈希表（因为它们已预先加载），但内联数据源需要。
 
-5. Query execution proceeds again using the same structure that the base datasource would use on its own, with one
-addition: while processing the base datasource, Druid servers will use the hash tables built from the other join inputs
-to produce the join result row-by-row, and query engines will operate on the joined rows rather than the base rows.
+5. 查询执行再次沿用基础数据源单独查询时所使用的结构，但有一点不同：在处理基础数据源时，
+Druid 服务器会使用由其他 join 输入构建的哈希表逐行生成 join 结果，而查询引擎将对连接后的行而不是基础行进行操作。

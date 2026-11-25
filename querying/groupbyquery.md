@@ -1,7 +1,6 @@
 ---
-title: "GroupBy queries"
+title: "GroupBy 查询"
 sidebar_label: "GroupBy"
-untranslated: true
 ---
 
 <!--
@@ -23,25 +22,23 @@ untranslated: true
   ~ under the License.
   -->
 
-# GroupBy queries
+# GroupBy 查询
 
 :::info
- Apache&circledR; Druid supports two query languages: [Druid SQL](sql.md) and [native queries](querying.md).
- This document describes a query
- type in the native language. For information about when Druid SQL will use this query type, refer to the
- [SQL documentation](sql-translation.md#query-types).
+ Apache&circledR; Druid 支持两种查询语言：[Druid SQL](sql.md) 和[原生查询](querying.md)。
+ 本文介绍原生查询语言中的一种查询类型。关于 Druid SQL 何时会使用这种查询类型，
+ 请参阅 [SQL 文档](sql-translation.md#query-types)。
 :::
 
-These types of Apache&circledR; Druid queries take a groupBy query object and return an array of JSON objects where each object represents a
-grouping asked for by the query.
+这类 Apache&circledR; Druid 查询接收一个 groupBy 查询对象，并返回一个 JSON 对象数组，其中每个对象代表查询所要求的一个分组。
 
 :::info
- Note: If you are doing aggregations with time as your only grouping, or an ordered groupBy over a single dimension,
- consider [Timeseries](timeseriesquery.md) and [TopN](topnquery.md) queries as well as
- groupBy. Their performance may be better in some cases. See [Alternatives](#alternatives) below for more details.
+ 注意：如果你只按时间分组进行聚合，或者对单个维度执行有序的 groupBy，除了 groupBy 之外，
+ 也可以考虑使用 [Timeseries](timeseriesquery.md) 和 [TopN](topnquery.md) 查询。在某些情况下，它们的性能可能更好。
+ 更多详情请参阅下文的[替代方案](#alternatives)。
 :::
 
-An example groupBy query object is shown below:
+下面是一个 groupBy 查询对象的示例：
 
 ``` json
 {
@@ -85,25 +82,25 @@ An example groupBy query object is shown below:
 }
 ```
 
-Following are main parts to a groupBy query:
+groupBy 查询的主要组成部分如下：
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|queryType|This String should always be "groupBy"; this is the first thing Druid looks at to figure out how to interpret the query|yes|
-|dataSource|A String or Object defining the data source to query, very similar to a table in a relational database. See [DataSource](../querying/datasource.md) for more information.|yes|
-|dimensions|A JSON list of dimensions to do the groupBy over; or see [DimensionSpec](../querying/dimensionspecs.md) for ways to extract dimensions. |yes|
-|virtualColumns|A JSON list of [virtual columns](./virtual-columns.md). You can reference the virtual columns in `dimensions`, `aggregations`, or `postAggregations`.| no (default none)|
-|limitSpec|See [LimitSpec](../querying/limitspec.md).|no|
-|having|See [Having](../querying/having.md).|no|
-|granularity|Defines the granularity of the query. See [Granularities](../querying/granularities.md)|yes|
-|filter|See [Filters](../querying/filters.md)|no|
-|aggregations|See [Aggregations](../querying/aggregations.md)|no|
-|postAggregations|See [Post Aggregations](../querying/post-aggregations.md)|no|
-|intervals|A JSON Object representing ISO-8601 Intervals. This defines the time ranges to run the query over.|yes|
-|subtotalsSpec| A JSON array of arrays to return additional result sets for groupings of subsets of top level `dimensions`. It is [described later](groupbyquery.md#more-on-subtotalsspec) in more detail.|no|
-|context|An additional JSON Object which can be used to specify certain flags.|no|
+|queryType|该字符串应始终为 "groupBy"；这是 Druid 用来确定如何解释该查询时首先查看的内容|是|
+|dataSource|定义要查询的数据源的字符串或对象，与关系型数据库中的表非常相似。更多信息请参阅 [DataSource](../querying/datasource.md)。|是|
+|dimensions|要执行 groupBy 的维度的 JSON 列表；也可以参阅 [DimensionSpec](../querying/dimensionspecs.md) 了解提取维度的方法。|是|
+|virtualColumns|[虚拟列](./virtual-columns.md)的 JSON 列表。可以在 `dimensions`、`aggregations` 或 `postAggregations` 中引用虚拟列。|否（默认无）|
+|limitSpec|请参阅 [LimitSpec](../querying/limitspec.md)。|否|
+|having|请参阅 [Having](../querying/having.md)。|否|
+|granularity|定义查询的粒度。请参阅[粒度](../querying/granularities.md)|是|
+|filter|请参阅[过滤器](../querying/filters.md)|否|
+|aggregations|请参阅[聚合](../querying/aggregations.md)|否|
+|postAggregations|请参阅[后聚合](../querying/post-aggregations.md)|否|
+|intervals|表示 ISO-8601 时间间隔的 JSON 对象，定义了运行查询的时间范围。|是|
+|subtotalsSpec|一个由数组组成的 JSON 数组，用于针对顶层 `dimensions` 的子集分组返回额外的结果集。[下文](groupbyquery.md#more-on-subtotalsspec)会对其进行更详细的介绍。|否|
+|context|一个额外的 JSON 对象，可用于指定某些标志。|否|
 
-To pull it all together, the above query would return *n\*m* data points, up to a maximum of 5000 points, where n is the cardinality of the `country` dimension, m is the cardinality of the `device` dimension, each day between 2012-01-01 and 2012-01-03, from the `sample_datasource` table. Each data point contains the (long) sum of `total_usage` if the value of the data point is greater than 100, the (double) sum of `data_transfer` and the (double) result of `total_usage` divided by `data_transfer` for the filter set for a particular grouping of `country` and `device`. The output looks like this:
+综上所述，上面的查询将从 `sample_datasource` 表中，针对 2012-01-01 到 2012-01-03 之间的每一天，返回 *n\*m* 个数据点（最多 5000 个），其中 n 是 `country` 维度的基数，m 是 `device` 维度的基数。对于 `country` 和 `device` 的特定分组，在过滤条件下，每个数据点包含 `total_usage` 的（long）总和（当该数据点的值大于 100 时）、`data_transfer` 的（double）总和，以及 `total_usage` 除以 `data_transfer` 的（double）结果。输出如下所示：
 
 ```json
 [
@@ -133,22 +130,20 @@ To pull it all together, the above query would return *n\*m* data points, up to 
 ]
 ```
 
-## Behavior on multi-value dimensions
+## 多值维度上的行为 {#behavior-on-multi-value-dimensions}
 
-groupBy queries can group on multi-value dimensions. When grouping on a multi-value dimension, _all_ values
-from matching rows will be used to generate one group per value. It's possible for a query to return more groups than
-there are rows. For example, a groupBy on the dimension `tags` with filter `"t1" AND "t3"` would match only row1, and
-generate a result with three groups: `t1`, `t2`, and `t3`. If you only need to include values that match
-your filter, you can use a [filtered dimensionSpec](dimensionspecs.md#filtered-dimensionspecs). This can also
-improve performance.
+groupBy 查询可以按多值维度分组。按多值维度分组时，匹配行中的*所有*值都会被使用，每个值生成一个分组。
+查询返回的分组数可能多于行数。例如，在 `tags` 维度上执行 groupBy，并使用过滤器 `"t1" AND "t3"`，将只匹配 row1，
+并生成包含三个分组的结果：`t1`、`t2` 和 `t3`。如果只需要包含与过滤器匹配的值，可以使用[过滤型 dimensionSpec](dimensionspecs.md#filtered-dimensionspecs)。
+这样还可以提高性能。
 
-See [Multi-value dimensions](multi-value-dimensions.md) for more details.
+更多详情请参阅[多值维度](multi-value-dimensions.md)。
 
-## More on subtotalsSpec
+## subtotalsSpec 详解 {#more-on-subtotalsspec}
 
-The subtotals feature allows computation of multiple sub-groupings in a single query. To use this feature, add a "subtotalsSpec" to your query as a list of subgroup dimension sets. It should contain the `outputName` from dimensions in your `dimensions` attribute, in the same order as they appear in the `dimensions` attribute (although, of course, you may skip some). 
+小计（subtotals）功能允许在单个查询中计算多个子分组。要使用此功能，请在查询中添加一个 "subtotalsSpec"，其值为子分组维度集合的列表。其中应包含 `dimensions` 属性中各维度的 `outputName`，顺序与它们在 `dimensions` 属性中出现的顺序相同（当然，你可以跳过其中一些维度）。
 
-For example, consider a groupBy query like this one:
+例如，考虑下面这样的 groupBy 查询：
 
 ```json
 {
@@ -182,8 +177,8 @@ For example, consider a groupBy query like this one:
 }
 ```
 
-The result of the subtotalsSpec would be equivalent to concatenating the result of three groupBy queries, with the "dimensions" field being `["D1", "D2", "D3"]`, `["D1", "D3"]` and `["D3"]`, given the `DimensionSpec` shown above.
-The response for the query above would look something like: 
+在上面所示 `DimensionSpec` 的前提下，subtotalsSpec 的结果相当于将三个 groupBy 查询的结果拼接在一起，这三个查询的 "dimensions" 字段分别为 `["D1", "D2", "D3"]`、`["D1", "D3"]` 和 `["D3"]`。
+上述查询的响应大致如下：
 
 ```json
 [
@@ -234,188 +229,167 @@ The response for the query above would look something like:
 ```
 
 :::info
- Notice that dimensions that are not included in an individual subtotalsSpec grouping are returned with a `null` value. This response format represents a behavior change as of Apache Druid 0.18.0.
- In release 0.17.0 and earlier, such dimensions were entirely excluded from the result. If you were relying on this old behavior to determine whether a particular dimension was not part of
- a subtotal grouping, you can now use [Grouping aggregator](aggregations.md#grouping-aggregator) instead.
+ 请注意，未包含在某个 subtotalsSpec 分组中的维度会以 `null` 值返回。这种响应格式是自 Apache Druid 0.18.0 起的行为变化。
+ 在 0.17.0 及更早版本中，这类维度会被完全排除在结果之外。如果你之前依赖这种旧行为来判断某个维度是否不属于某个小计分组，
+ 现在可以改用 [Grouping 聚合器](aggregations.md#grouping-aggregator)。
 :::
 
 
-## Implementation details
+## 实现细节 {#implementation-details}
 
-### Memory tuning and resource limits
+### 内存调优与资源限制 {#memory-tuning-and-resource-limits}
 
-When using groupBy, the following parameters control resource usage and limits:
+使用 groupBy 时，以下参数控制资源使用和限制：
 
-- `druid.processing.buffer.sizeBytes`: size of the off-heap hash table used for aggregation, per query, in bytes. At
-most `druid.processing.numMergeBuffers` of these will be created at once, which also serves as an upper limit on the
-number of concurrently running groupBy queries.
-- `druid.query.groupBy.maxSelectorDictionarySize`: size of the on-heap segment-level dictionary used when grouping on
-string or array-valued expressions that do not have pre-existing dictionaries. There is at most one dictionary per
-processing thread; therefore there are up to `druid.processing.numThreads` of these. Note that the size is based on a
-rough estimate of the dictionary footprint.
-- `druid.query.groupBy.maxMergingDictionarySize`: size of the on-heap query-level dictionary used when grouping on
-any string expression. There is at most one dictionary per concurrently-running query; therefore there are up to
-`druid.server.http.numThreads` of these. Note that the size is based on a rough estimate of the dictionary footprint.
-- `druid.query.groupBy.maxSpillFileCount`: maximum number of spill files allowed per GroupBy query. When the limit is 
-reached, the query fails with a ResourceLimitExceededException. This property can be used to prevent historical nodes 
-from OOMs due to an excessive number of spill files being opened simultaneously during the merge phase. This config is 
-complementary to maxOnDiskStorage. maxOnDiskStorage limits total bytes across all spill files, but cannot prevent a large 
-number of tiny files — a query can create hundreds of thousands of spill files while staying well under the byte limit. 
-`maxSpillFileCount` fills this gap by limiting file count directly, which bounds the number of simultaneously open file handles 
-during the merge phase. This situation arises on queries that group on high-cardinality dimensions and contain many aggregators 
-and/or aggregators with large memory footprints. When aggregators like thetaSketch pre-allocate a large fixed buffer per row in 
-memory, causing the buffer to flush frequently with only a small number of rows; since each row corresponds to a unique 
-grouping key in a high-cardinality dimension, each sketch has seen very few values at flush time and serializes to only 
-a few bytes on disk using the sketch's compact format. Defaults to Integer.MAX_VALUE (unlimited).
-- `druid.query.groupBy.maxOnDiskStorage`: amount of space on disk used for aggregation, per query, in bytes. By default,
-this is 0, which means aggregation will not use disk.
+- `druid.processing.buffer.sizeBytes`：每个查询用于聚合的堆外哈希表的大小，以字节为单位。
+同一时间最多会创建 `druid.processing.numMergeBuffers` 个这样的哈希表，这同时也是并发运行的 groupBy 查询数量的上限。
+- `druid.query.groupBy.maxSelectorDictionarySize`：在对没有预先存在字典的字符串或数组值表达式进行分组时，所使用的堆内段级字典的大小。
+每个处理线程最多有一个字典，因此最多会有 `druid.processing.numThreads` 个这样的字典。请注意，该大小基于对字典内存占用的粗略估算。
+- `druid.query.groupBy.maxMergingDictionarySize`：在对任意字符串表达式进行分组时，所使用的堆内查询级字典的大小。
+每个并发运行的查询最多有一个字典，因此最多会有 `druid.server.http.numThreads` 个这样的字典。请注意，该大小基于对字典内存占用的粗略估算。
+- `druid.query.groupBy.maxSpillFileCount`：每个 GroupBy 查询允许的溢写文件的最大数量。达到该限制时，查询会因 ResourceLimitExceededException 而失败。
+该属性可用于防止 Historical 节点在合并阶段因同时打开过多溢写文件而发生 OOM。此配置是对 maxOnDiskStorage 的补充。
+maxOnDiskStorage 限制的是所有溢写文件的总字节数，但无法阻止产生大量小文件——一个查询可能会创建数十万个溢写文件，而总大小仍远低于字节限制。
+`maxSpillFileCount` 通过直接限制文件数量来弥补这一不足，从而限制合并阶段同时打开的文件句柄数量。
+这种情况出现在对高基数维度进行分组、且包含大量聚合器和/或内存占用较大的聚合器的查询中。
+当 thetaSketch 之类的聚合器在内存中为每一行预分配一个较大的固定缓冲区时，会导致缓冲区只积累少量行就频繁刷写；
+由于在高基数维度中每一行都对应一个唯一的分组键，刷写时每个 sketch 只见过极少的值，使用 sketch 的紧凑格式序列化到磁盘后只有几个字节。
+默认为 Integer.MAX_VALUE（无限制）。
+- `druid.query.groupBy.maxOnDiskStorage`：每个查询用于聚合的磁盘空间大小，以字节为单位。默认为 0，表示聚合不会使用磁盘。
 
-If `maxOnDiskStorage` is 0 (the default) then a query that exceeds either the on-heap dictionary limit, or the off-heap
-aggregation table limit, will fail with a "Resource limit exceeded" error describing the limit that was exceeded.
+如果 `maxOnDiskStorage` 为 0（默认值），那么超出堆内字典限制或堆外聚合表限制的查询将失败，
+并返回 "Resource limit exceeded" 错误，说明超出了哪项限制。
 
-If `maxOnDiskStorage` is greater than 0, queries that exceed the in-memory limits will start using disk for aggregation.
-In this case, when either the on-heap dictionary or off-heap hash table fills up, partially aggregated records will be
-sorted and flushed to disk. Then, both in-memory structures will be cleared out for further aggregation. Queries that
-then go on to exceed `maxOnDiskStorage` will fail with a "Resource limit exceeded" error indicating that they ran out of
-disk space.
+如果 `maxOnDiskStorage` 大于 0，超出内存限制的查询将开始使用磁盘进行聚合。
+在这种情况下，当堆内字典或堆外哈希表任意一个被填满时，部分聚合的记录会被排序并刷写到磁盘。
+然后，两种内存结构都会被清空，以便继续聚合。之后如果查询又超出了 `maxOnDiskStorage`，
+则会失败并返回 "Resource limit exceeded" 错误，表明磁盘空间已耗尽。
 
-With groupBy, cluster operators should make sure that the off-heap hash tables and on-heap merging dictionaries
-will not exceed available memory for the maximum possible concurrent query load (given by
-`druid.processing.numMergeBuffers`). See the [basic cluster tuning guide](../operations/basic-cluster-tuning.md) 
-for more details about direct memory usage, organized by Druid process type.
+使用 groupBy 时，集群运维人员应确保在最大可能的并发查询负载（由 `druid.processing.numMergeBuffers` 决定）下，
+堆外哈希表和堆内合并字典不会超出可用内存。有关按 Druid 进程类型划分的直接内存使用的更多详情，
+请参阅[基础集群调优指南](../operations/basic-cluster-tuning.md)。
 
-Brokers do not need merge buffers for basic groupBy queries. Queries with subqueries (using a `query` dataSource) require one merge buffer if there is a single subquery, or two merge buffers if there is more than one layer of nested subqueries. Queries with [subtotals](groupbyquery.md#more-on-subtotalsspec) need one merge buffer. These can stack on top of each other: a groupBy query with multiple layers of nested subqueries, and that also uses subtotals, will need three merge buffers.
+对于基本的 groupBy 查询，Broker 不需要合并缓冲区。带有子查询（使用 `query` 类型的 dataSource）的查询，如果只有一个子查询，需要一个合并缓冲区；如果有多层嵌套子查询，则需要两个合并缓冲区。带有[小计](groupbyquery.md#more-on-subtotalsspec)的查询需要一个合并缓冲区。这些需求可以叠加：一个带有多层嵌套子查询、同时又使用小计的 groupBy 查询，需要三个合并缓冲区。
 
-Historicals and ingestion tasks need one merge buffer for each groupBy query, unless [parallel combination](groupbyquery.md#parallel-combine) is enabled, in which case they need two merge buffers per query.
+Historical 和摄取任务的每个 groupBy 查询需要一个合并缓冲区；如果启用了[并行合并](groupbyquery.md#parallel-combine)，则每个查询需要两个合并缓冲区。
 
-### Performance tuning for groupBy
+### groupBy 性能调优 {#performance-tuning-for-groupby}
 
-#### Limit pushdown optimization
+#### limit 下推优化 {#limit-pushdown-optimization}
 
-Druid pushes down the `limit` spec in groupBy queries to the segments on Historicals wherever possible to early prune unnecessary intermediate results and minimize the amount of data transferred to Brokers. By default, this technique is applied only when all fields in the `orderBy` spec is a subset of the grouping keys. This is because the `limitPushDown` doesn't guarantee the exact results if the `orderBy` spec includes any fields that are not in the grouping keys. However, you can enable this technique even in such cases if you can sacrifice some accuracy for fast query processing like in topN queries. See `forceLimitPushDown` in [advanced configurations](#advanced-configurations).
+Druid 会尽可能将 groupBy 查询中的 `limit` 规范下推到 Historical 上的段，以便尽早裁剪不必要的中间结果，并尽量减少传输到 Broker 的数据量。默认情况下，只有当 `orderBy` 规范中的所有字段都是分组键的子集时，才会应用这一技术。这是因为如果 `orderBy` 规范包含任何不在分组键中的字段，`limitPushDown` 无法保证结果精确。不过，如果你可以像 topN 查询那样牺牲一些准确性来换取更快的查询处理速度，那么在这种情况下也可以启用这一技术。请参阅[高级配置](#advanced-configurations)中的 `forceLimitPushDown`。
 
 
-#### Optimizing hash table
+#### 哈希表优化 {#optimizing-hash-table}
 
-The groupBy engine uses an open addressing hash table for aggregation. The hash table is initialized with a given initial bucket number and gradually grows on buffer full. On hash collisions, the linear probing technique is used.
+groupBy 引擎使用开放寻址哈希表进行聚合。哈希表以给定的初始桶数进行初始化，并在缓冲区满时逐步扩容。发生哈希冲突时，使用线性探测技术。
 
-The default number of initial buckets is 1024 and the default max load factor of the hash table is 0.7. If you can see too many collisions in the hash table, you can adjust these numbers. See `bufferGrouperInitialBuckets` and `bufferGrouperMaxLoadFactor` in [advanced configurations](#advanced-configurations).
-
-
-#### Parallel combine
-
-Once a Historical finishes aggregation using the hash table, it sorts the aggregated results and merges them before sending to the
-Broker for N-way merge aggregation in the broker. By default, Historicals use all their available processing threads
-(configured by `druid.processing.numThreads`) for aggregation, but use a single thread for sorting and merging
-aggregates which is an http thread to send data to Brokers.
-
-This is to prevent some heavy groupBy queries from blocking other queries. In Druid, the processing threads are shared
-between all submitted queries and they are _not interruptible_. It means, if a heavy query takes all available
-processing threads, all other queries might be blocked until the heavy query is finished. GroupBy queries usually take
-longer time than timeseries or topN queries, they should release processing threads as soon as possible.
-
-However, you might care about the performance of some really heavy groupBy queries. Usually, the performance bottleneck
-of heavy groupBy queries is merging sorted aggregates. In such cases, you can use processing threads for it as well.
-This is called _parallel combine_. To enable parallel combine, see `numParallelCombineThreads` in
-[advanced configurations](#advanced-configurations). Note that parallel combine can be enabled only when
-data is actually spilled (see [Memory tuning and resource limits](#memory-tuning-and-resource-limits)).
-
-Once parallel combine is enabled, the groupBy engine can create a combining tree for merging sorted aggregates. Each
-intermediate node of the tree is a thread merging aggregates from the child nodes. The leaf node threads read and merge
-aggregates from hash tables including spilled ones. Usually, leaf processes are slower than intermediate nodes because they
-need to read data from disk. As a result, less threads are used for intermediate nodes by default. You can change the
-degree of intermediate nodes. See `intermediateCombineDegree` in [advanced configurations](#advanced-configurations).
-
-Please note that each Historical needs two merge buffers to process a groupBy query with parallel combine: one for
-computing intermediate aggregates from each segment and another for combining intermediate aggregates in parallel.
+初始桶数的默认值为 1024，哈希表的最大负载因子默认值为 0.7。如果发现哈希表中冲突过多，可以调整这些数值。请参阅[高级配置](#advanced-configurations)中的 `bufferGrouperInitialBuckets` 和 `bufferGrouperMaxLoadFactor`。
 
 
-### Alternatives
+#### 并行合并 {#parallel-combine}
 
-There are some situations where other query types may be a better choice than groupBy.
+Historical 使用哈希表完成聚合后，会先对聚合结果进行排序和合并，然后再发送给 Broker，由 Broker 进行 N 路合并聚合。
+默认情况下，Historical 使用所有可用的处理线程（由 `druid.processing.numThreads` 配置）进行聚合，
+但只使用单个线程对聚合结果进行排序和合并，该线程就是向 Broker 发送数据的 http 线程。
 
-- For queries with no "dimensions" (i.e. grouping by time only) the [Timeseries query](timeseriesquery.md) will
-generally be faster than groupBy. The major differences are that it is implemented in a fully streaming manner (taking
-advantage of the fact that segments are already sorted on time) and does not need to use a hash table for merging.
+这样做是为了防止一些繁重的 groupBy 查询阻塞其他查询。在 Druid 中，处理线程由所有已提交的查询共享，并且*不可中断*。
+这意味着，如果一个繁重的查询占用了所有可用的处理线程，所有其他查询都可能被阻塞，直到该繁重查询完成。
+GroupBy 查询通常比 timeseries 或 topN 查询耗时更长，因此应尽快释放处理线程。
 
-- For queries with a single "dimensions" element (i.e. grouping by one string dimension), the [TopN query](topnquery.md)
-will sometimes be faster than groupBy. This is especially true if you are ordering by a metric and find approximate
-results acceptable.
+不过，你可能会关注某些非常繁重的 groupBy 查询的性能。通常，繁重 groupBy 查询的性能瓶颈在于合并已排序的聚合结果。
+在这种情况下，你也可以使用处理线程来完成合并。这被称为*并行合并*。要启用并行合并，请参阅[高级配置](#advanced-configurations)中的 `numParallelCombineThreads`。
+请注意，只有在数据实际发生溢出时才能启用并行合并（请参阅[内存调优与资源限制](#memory-tuning-and-resource-limits)）。
 
-### Nested groupBys
+启用并行合并后，groupBy 引擎可以创建一棵合并树来合并已排序的聚合结果。树的每个中间节点都是一个线程，负责合并来自子节点的聚合结果。
+叶子节点线程从哈希表（包括已溢出的哈希表）中读取并合并聚合结果。通常，叶子进程比中间节点慢，因为它们需要从磁盘读取数据。
+因此，默认情况下中间节点使用的线程较少。你可以更改中间节点的度数。请参阅[高级配置](#advanced-configurations)中的 `intermediateCombineDegree`。
 
-Nested groupBys (dataSource of type "query") are performed with the Broker first running the inner groupBy query in the
-usual way. Next, the outer query is run on the inner query's results stream with off-heap fact map and on-heap string
-dictionary that can spill to disk. The outer query is run on the Broker in a single-threaded fashion.
+请注意，每个 Historical 需要两个合并缓冲区才能使用并行合并处理 groupBy 查询：
+一个用于计算每个段的中间聚合结果，另一个用于并行合并中间聚合结果。
 
-### Configurations
 
-This section describes the configurations for groupBy queries. You can set the runtime properties in the `runtime.properties` file on Broker, Historical, and Middle Manager processes. You can set the query context parameters through the [query context](query-context-reference.md).
+### 替代方案 {#alternatives}
 
-Supported runtime properties:
+在某些情况下，其他查询类型可能比 groupBy 更合适。
 
-|Property|Description|Default|
+- 对于没有 "dimensions" 的查询（即仅按时间分组），[Timeseries 查询](timeseriesquery.md)通常比 groupBy 更快。
+主要区别在于它以完全流式的方式实现（利用了段已经按时间排序这一特点），并且合并时不需要使用哈希表。
+
+- 对于只有一个 "dimensions" 元素的查询（即按一个字符串维度分组），[TopN 查询](topnquery.md)有时会比 groupBy 更快。
+如果你按某个指标排序，并且可以接受近似结果，情况尤其如此。
+
+### 嵌套 groupBy {#nested-groupbys}
+
+嵌套 groupBy（类型为 "query" 的 dataSource）的执行方式是：Broker 首先以常规方式运行内层 groupBy 查询。
+接着，在内层查询的结果流上运行外层查询，此时使用堆外事实映射表和可溢写到磁盘的堆内字符串字典。外层查询在 Broker 上以单线程方式运行。
+
+### 配置 {#configurations}
+
+本节介绍 groupBy 查询的相关配置。你可以在 Broker、Historical 和 Middle Manager 进程的 `runtime.properties` 文件中设置运行时属性。可以通过[查询上下文](query-context-reference.md)设置查询上下文参数。
+
+支持的运行时属性：
+
+|属性|描述|默认值|
 |--------|-----------|-------|
-|`druid.query.groupBy.maxSelectorDictionarySize`|Maximum amount of heap space (approximately) to use for per-segment string dictionaries.  If set to `0` (automatic), each query's dictionary can use 10% of the Java heap divided by `druid.processing.numMergeBuffers`, or 1GB, whichever is smaller.<br /><br />See [Memory tuning and resource limits](#memory-tuning-and-resource-limits) for details on changing this property.|0 (automatic)|
-|`druid.query.groupBy.maxMergingDictionarySize`|Maximum amount of heap space (approximately) to use for per-query string dictionaries. When the dictionary exceeds this size, a spill to disk will be triggered. If set to `0` (automatic), each query's dictionary uses 30% of the Java heap divided by `druid.processing.numMergeBuffers`, or 1GB, whichever is smaller.<br /><br />See [Memory tuning and resource limits](#memory-tuning-and-resource-limits) for details on changing this property.|0 (automatic)|
-|`druid.query.groupBy.maxOnDiskStorage`|Maximum amount of disk space to use, per-query, for spilling result sets to disk when either the merging buffer or the dictionary fills up. Queries that exceed this limit will fail. Set to zero to disable disk spilling.|0 (disabled)|
-|`druid.query.groupBy.maxSpillFileCount`|Maximum number of spill files allowed per GroupBy query. Queries that exceed this limit will fail.<br /><br />See [Memory tuning and resource limits](#memory-tuning-and-resource-limits) for details on changing this property.|Integer.MAX_VALUE (unlimited)|
-|`druid.query.groupBy.minSpillFileSize`|Minimum number of bytes that must accumulate across pending in-memory spill runs before they are flushed as a single file to disk. Smaller spills are batched in heap memory to avoid creating many tiny files. Higher values reduce file count but increase heap usage.|1048576 (1 MiB)|
+|`druid.query.groupBy.maxSelectorDictionarySize`|用于每个段的字符串字典的最大堆空间（近似值）。如果设置为 `0`（自动），每个查询的字典可以使用 Java 堆的 10% 除以 `druid.processing.numMergeBuffers` 所得的空间，或 1GB，取两者中较小者。<br /><br />有关修改此属性的详细信息，请参阅[内存调优与资源限制](#memory-tuning-and-resource-limits)。|0（自动）|
+|`druid.query.groupBy.maxMergingDictionarySize`|用于每个查询的字符串字典的最大堆空间（近似值）。当字典超出此大小时，会触发溢写到磁盘。如果设置为 `0`（自动），每个查询的字典使用 Java 堆的 30% 除以 `druid.processing.numMergeBuffers` 所得的空间，或 1GB，取两者中较小者。<br /><br />有关修改此属性的详细信息，请参阅[内存调优与资源限制](#memory-tuning-and-resource-limits)。|0（自动）|
+|`druid.query.groupBy.maxOnDiskStorage`|当合并缓冲区或字典被填满时，每个查询用于将结果集溢写到磁盘的最大磁盘空间。超出此限制的查询将失败。设置为 0 可禁用磁盘溢出。|0（禁用）|
+|`druid.query.groupBy.maxSpillFileCount`|每个 GroupBy 查询允许的溢写文件的最大数量。超出此限制的查询将失败。<br /><br />有关修改此属性的详细信息，请参阅[内存调优与资源限制](#memory-tuning-and-resource-limits)。|Integer.MAX_VALUE（无限制）|
+|`druid.query.groupBy.minSpillFileSize`|待处理的内存溢出批次累积到多少字节后，才会作为单个文件刷写到磁盘。较小的溢出会在堆内存中攒批，以避免产生大量小文件。值越大，文件数越少，但堆使用量越大。|1048576（1 MiB）|
 
-Supported query contexts:
+支持的查询上下文：
 
-|Key|Description|
+|键|描述|
 |---|-----------|
-|`maxOnDiskStorage`|Can be used to lower the value of `druid.query.groupBy.maxOnDiskStorage` for this query.|
-|`maxSpillFileCount`|Can be used to override the value of `druid.query.groupBy.maxSpillFileCount` for this query.|
-|`minSpillFileSize`|Can be used to override the value of `druid.query.groupBy.minSpillFileSize` for this query.|
+|`maxOnDiskStorage`|可用于为本查询调低 `druid.query.groupBy.maxOnDiskStorage` 的值。|
+|`maxSpillFileCount`|可用于为本查询覆盖 `druid.query.groupBy.maxSpillFileCount` 的值。|
+|`minSpillFileSize`|可用于为本查询覆盖 `druid.query.groupBy.minSpillFileSize` 的值。|
 
-### Advanced configurations
+### 高级配置 {#advanced-configurations}
 
-Supported runtime properties:
+支持的运行时属性：
 
-|Property|Description|Default|
+|属性|描述|默认值|
 |--------|-----------|-------|
-|`druid.query.groupBy.singleThreaded`|Merge results using a single thread.|false|
-|`druid.query.groupBy.intermediateResultAsMapCompat`|Whether Brokers are able to understand map-based result rows. Setting this to `true` adds some overhead to all groupBy queries. It is required for compatibility with data servers running versions older than 0.16.0, which introduced [array-based result rows](#array-based-result-rows).|false|
-|`druid.query.groupBy.bufferGrouperInitialBuckets`|Initial number of buckets in the off-heap hash table used for grouping results. Set to 0 to use a reasonable default (1024).|0|
-|`druid.query.groupBy.bufferGrouperMaxLoadFactor`|Maximum load factor of the off-heap hash table used for grouping results. When the load factor exceeds this size, the table will be grown or spilled to disk. Set to 0 to use a reasonable default (0.7).|0|
-|`druid.query.groupBy.forceHashAggregation`|Force to use hash-based aggregation.|false|
-|`druid.query.groupBy.intermediateCombineDegree`|Number of intermediate nodes combined together in the combining tree. Higher degrees will need less threads which might be helpful to improve the query performance by reducing the overhead of too many threads if the server has sufficiently powerful cpu cores.|8|
-|`druid.query.groupBy.numParallelCombineThreads`|Hint for the number of parallel combining threads. This should be larger than 1 to turn on the parallel combining feature. The actual number of threads used for parallel combining is min(`druid.query.groupBy.numParallelCombineThreads`, `druid.processing.numThreads`).|1 (disabled)|
-|`druid.query.groupBy.applyLimitPushDownToSegment`|If Broker pushes limit down to queryable data server (historicals, peons) then limit results during segment scan. If typically there are a large number of segments taking part in a query on a data server, this setting may counterintuitively reduce performance if enabled.|false (disabled)|
+|`druid.query.groupBy.singleThreaded`|使用单个线程合并结果。|false|
+|`druid.query.groupBy.intermediateResultAsMapCompat`|Broker 是否能够理解基于 map 的结果行。将其设置为 `true` 会给所有 groupBy 查询带来一些额外开销。要与运行 0.16.0 之前版本的数据服务器兼容，必须启用此项；0.16.0 版本引入了[基于数组的结果行](#array-based-result-rows)。|false|
+|`druid.query.groupBy.bufferGrouperInitialBuckets`|用于对结果进行分组的堆外哈希表的初始桶数。设置为 0 则使用合理的默认值（1024）。|0|
+|`druid.query.groupBy.bufferGrouperMaxLoadFactor`|用于对结果进行分组的堆外哈希表的最大负载因子。当负载因子超过该值时，哈希表会扩容或溢写到磁盘。设置为 0 则使用合理的默认值（0.7）。|0|
+|`druid.query.groupBy.forceHashAggregation`|强制使用基于哈希的聚合。|false|
+|`druid.query.groupBy.intermediateCombineDegree`|合并树中合并在一起的中间节点数。度数越高，需要的线程越少；如果服务器的 CPU 核心足够强大，这可以减少线程过多带来的开销，从而有助于提升查询性能。|8|
+|`druid.query.groupBy.numParallelCombineThreads`|并行合并线程数的提示值。该值应大于 1 才能开启并行合并功能。实际用于并行合并的线程数为 min(`druid.query.groupBy.numParallelCombineThreads`, `druid.processing.numThreads`)。|1（禁用）|
+|`druid.query.groupBy.applyLimitPushDownToSegment`|如果 Broker 将 limit 下推到可查询的数据服务器（Historical、Peon），则在扫描段时就对结果应用 limit。如果数据服务器上通常有大量段参与查询，启用此设置反而可能降低性能。|false（禁用）|
 
-Supported query contexts:
+支持的查询上下文：
 
-|Key|Description|Default|
+|键|描述|默认值|
 |---|-----------|-------|
-|`groupByIsSingleThreaded`|Overrides the value of `druid.query.groupBy.singleThreaded` for this query.|None|
-|`bufferGrouperInitialBuckets`|Overrides the value of `druid.query.groupBy.bufferGrouperInitialBuckets` for this query.|None|
-|`bufferGrouperMaxLoadFactor`|Overrides the value of `druid.query.groupBy.bufferGrouperMaxLoadFactor` for this query.|None|
-|`forceHashAggregation`|Overrides the value of `druid.query.groupBy.forceHashAggregation`|None|
-|`intermediateCombineDegree`|Overrides the value of `druid.query.groupBy.intermediateCombineDegree`|None|
-|`numParallelCombineThreads`|Overrides the value of `druid.query.groupBy.numParallelCombineThreads`|None|
-|`maxSelectorDictionarySize`|Overrides the value of `druid.query.groupBy.maxMergingDictionarySize`|None|
-|`maxMergingDictionarySize`|Overrides the value of `druid.query.groupBy.maxMergingDictionarySize`|None|
-|`mergeThreadLocal`|Whether merge buffers should always be split into thread-local buffers. Setting this to `true` reduces thread contention, but uses memory less efficiently. This tradeoff is beneficial when memory is plentiful. |false|
-|`sortByDimsFirst`|Sort the results first by dimension values and then by timestamp.|false|
-|`forceLimitPushDown`|When all fields in the orderby are part of the grouping key, the Broker will push limit application down to the Historical processes. When the sorting order uses fields that are not in the grouping key, applying this optimization can result in approximate results with unknown accuracy, so this optimization is disabled by default in that case. Enabling this context flag turns on limit push down for limit/orderbys that contain non-grouping key columns.|false|
-|`applyLimitPushDownToSegment`|If Broker pushes limit down to queryable nodes (historicals, peons) then limit results during segment scan. This context value can be used to override `druid.query.groupBy.applyLimitPushDownToSegment`.|true|
-|`groupByEnableMultiValueUnnesting`|Safety flag to enable/disable the implicit unnesting on multi value column's as part of the grouping key. 'true' indicates multi-value grouping keys are unnested. 'false' returns an error if a multi value column is found as part of the grouping key.|true|
-|`deferExpressionDimensions`|When an entry in `dimensions` references an `expression` virtual column, this property influences whether expression evaluation is deferred from cursor processing to the merge step. Options are:<ul><li>`fixedWidth`: Defer expressions with fixed-width inputs (numeric and dictionary-encoded string).</li><li>`fixedWidthNonNumeric`: Defer expressions with fixed-width inputs (numeric and dictionary-encoded string), unless the expression output and all inputs are numeric.</li><li>`singleString`: Defer string-typed expressions with a single dictionary-encoded string input.</li><li>`always`: Defer all expressions. May require building dictionaries for expression inputs.</li></ul><br />These properties only take effect when the `groupBy` query can be vectorized. Non-vectorized queries only defer string-typed expressions of single string inputs.|`fixedWidthNonNumeric`|
+|`groupByIsSingleThreaded`|为本查询覆盖 `druid.query.groupBy.singleThreaded` 的值。|无|
+|`bufferGrouperInitialBuckets`|为本查询覆盖 `druid.query.groupBy.bufferGrouperInitialBuckets` 的值。|无|
+|`bufferGrouperMaxLoadFactor`|为本查询覆盖 `druid.query.groupBy.bufferGrouperMaxLoadFactor` 的值。|无|
+|`forceHashAggregation`|覆盖 `druid.query.groupBy.forceHashAggregation` 的值|无|
+|`intermediateCombineDegree`|覆盖 `druid.query.groupBy.intermediateCombineDegree` 的值|无|
+|`numParallelCombineThreads`|覆盖 `druid.query.groupBy.numParallelCombineThreads` 的值|无|
+|`maxSelectorDictionarySize`|覆盖 `druid.query.groupBy.maxMergingDictionarySize` 的值|无|
+|`maxMergingDictionarySize`|覆盖 `druid.query.groupBy.maxMergingDictionarySize` 的值|无|
+|`mergeThreadLocal`|是否始终将合并缓冲区拆分为线程本地缓冲区。将其设置为 `true` 可以减少线程争用，但内存使用效率会降低。在内存充足时，这种取舍是有利的。|false|
+|`sortByDimsFirst`|先按维度值对结果排序，再按时间戳排序。|false|
+|`forceLimitPushDown`|当 orderby 中的所有字段都属于分组键时，Broker 会将 limit 的应用下推到 Historical 进程。当排序使用了不在分组键中的字段时，应用这项优化可能会得到准确性未知的近似结果，因此在这种情况下该优化默认处于禁用状态。启用此上下文标志后，对于包含非分组键列的 limit/orderby，也会开启 limit 下推。|false|
+|`applyLimitPushDownToSegment`|如果 Broker 将 limit 下推到可查询节点（Historical、Peon），则在扫描段时就对结果应用 limit。此上下文值可用于覆盖 `druid.query.groupBy.applyLimitPushDownToSegment`。|true|
+|`groupByEnableMultiValueUnnesting`|安全标志，用于启用/禁用将多值列作为分组键一部分时的隐式展开（unnest）。'true' 表示展开多值分组键。'false' 表示如果发现多值列作为分组键的一部分，则返回错误。|true|
+|`deferExpressionDimensions`|当 `dimensions` 中的某一项引用了 `expression` 虚拟列时，该属性决定是否将表达式求值从游标处理阶段推迟到合并阶段。可选值如下：<ul><li>`fixedWidth`：推迟具有固定宽度输入（数值和字典编码字符串）的表达式。</li><li>`fixedWidthNonNumeric`：推迟具有固定宽度输入（数值和字典编码字符串）的表达式，除非表达式的输出和所有输入都是数值。</li><li>`singleString`：推迟只有单个字典编码字符串输入的字符串类型表达式。</li><li>`always`：推迟所有表达式。可能需要为表达式输入构建字典。</li></ul><br />这些属性仅在 `groupBy` 查询可以向量化时生效。非向量化查询只会推迟单个字符串输入的字符串类型表达式。|`fixedWidthNonNumeric`|
 
-#### Array based result rows
+#### 基于数组的结果行 {#array-based-result-rows}
 
-Internally Druid always uses an array based representation of groupBy result rows, but by default this is translated
-into a map based result format at the Broker. To reduce the overhead of this translation, results may also be returned
-from the Broker directly in the array based format if `resultAsArray` is set to `true` on the query context.
+Druid 内部始终使用基于数组的方式来表示 groupBy 结果行，但默认情况下，Broker 会将其转换为基于 map 的结果格式。
+为了减少这种转换的开销，如果在查询上下文中将 `resultAsArray` 设置为 `true`，Broker 也可以直接以基于数组的格式返回结果。
 
-Each row is positional, and has the following fields, in order:
+每一行都是按位置排列的，依次包含以下字段：
 
-* Timestamp (optional; only if granularity != ALL)
-* Dimensions (in order)
-* Aggregators (in order)
-* Post-aggregators (optional; in order, if present)
+* 时间戳（可选；仅当 granularity != ALL 时存在）
+* 维度（按顺序）
+* 聚合器（按顺序）
+* 后聚合器（可选；如果存在，按顺序）
 
-This schema is not available on the response, so it must be computed from the issued query in order to properly read
-the results.
+响应中不包含此 schema，因此必须根据所发出的查询自行推算，才能正确读取结果。

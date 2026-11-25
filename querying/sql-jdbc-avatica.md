@@ -1,7 +1,6 @@
 ---
-title: "Avatica JDBC driver API"
-sidebar_label: "Avatica JDBC driver"
-untranslated: true
+title: "Avatica JDBC 驱动 API"
+sidebar_label: "Avatica JDBC 驱动"
 ---
 
 <!--
@@ -23,49 +22,49 @@ untranslated: true
   ~ under the License.
   -->
 
-# Avatica JDBC driver API
+# Avatica JDBC 驱动 API
 
 :::info
- Apache&circledR; Druid supports two query languages: Druid SQL and [native queries](querying.md).
- This document describes the SQL language.
+ Apache&circledR; Druid 支持两种查询语言：Druid SQL 和[原生查询](querying.md)。
+ 本文介绍的是 SQL 语言。
 :::
 
 :::info
- We recommend the [Druid JDBC driver](sql-jdbc.md) instead of the Avatica driver described on this page.
- The Druid JDBC driver queries the standard [SQL HTTP API](../api-reference/sql-api.md) at `/druid/v2/sql/`, so it
- does not require connection stickiness, and is not subject to the Avatica connection and statement limits.
+ 我们建议使用 [Druid JDBC 驱动](sql-jdbc.md)，而不是本页介绍的 Avatica 驱动程序。
+ Druid JDBC 驱动查询位于 `/druid/v2/sql/` 的标准 [SQL HTTP API](../api-reference/sql-api.md)，因此
+ 不需要连接粘性，也不受 Avatica 连接数和语句数的限制。
 :::
 
-You can make [Druid SQL](sql.md) queries using the [Avatica JDBC driver](https://calcite.apache.org/avatica/downloads/).
-We recommend using Avatica JDBC driver version 1.23.0 or later. Note that starting with Avatica 1.21.0, you may need to set the [`transparent_reconnection`](https://calcite.apache.org/avatica/docs/client_reference.html#transparent_reconnection) property to `true` if you notice intermittent query failures.
+你可以使用 [Avatica JDBC 驱动](https://calcite.apache.org/avatica/downloads/)执行 [Druid SQL](sql.md) 查询。
+建议使用 1.23.0 或更高版本的 Avatica JDBC 驱动。注意，从 Avatica 1.21.0 开始，如果发现查询间歇性失败，可能需要将 [`transparent_reconnection`](https://calcite.apache.org/avatica/docs/client_reference.html#transparent_reconnection) 属性设置为 `true`。
 
-Once you've downloaded the Avatica client jar, add it to your classpath.
+下载 Avatica 客户端 jar 后，将其添加到 classpath 中。
 
-Example connection string:
+连接字符串示例：
 
 ```
 jdbc:avatica:remote:url=http://localhost:8888/druid/v2/sql/avatica/;transparent_reconnection=true
 ```
 
-Or, to use the protobuf protocol instead of JSON:
+或者，使用 protobuf 协议代替 JSON：
 
 ```
 jdbc:avatica:remote:url=http://localhost:8888/druid/v2/sql/avatica-protobuf/;transparent_reconnection=true;serialization=protobuf
 ```
 
-The `url` is the `/druid/v2/sql/avatica/` endpoint on the Router, which routes JDBC connections to a consistent Broker.
-For more information, see [Connection stickiness](#connection-stickiness).
+`url` 是 Router 上的 `/druid/v2/sql/avatica/` 端点，Router 会将 JDBC 连接路由到固定的 Broker。
+更多信息，请参阅[连接粘性](#connection-stickiness)。
 
-Set `transparent_reconnection` to `true` so your connection is not interrupted if the pool of Brokers changes membership,
-or if a Broker is restarted.
+将 `transparent_reconnection` 设置为 `true`，这样当 Broker 池的成员发生变化，
+或某个 Broker 重启时，连接不会中断。
 
-Set `serialization` to `protobuf` if using the protobuf endpoint.
+如果使用 protobuf 端点，请将 `serialization` 设置为 `protobuf`。
 
-Note that as of the time of this writing, Avatica 1.23.0, the latest version, does not support passing
-[connection context parameters](sql-query-context.md) from the JDBC connection string to Druid. These context parameters
-must be passed using a `Properties` object instead. Refer to the Java code below for an example.
+注意，截至本文撰写时，最新版本 Avatica 1.23.0 不支持从 JDBC 连接字符串向 Druid 传递
+[连接上下文参数](sql-query-context.md)。这些上下文参数
+必须改为通过 `Properties` 对象传递。示例请参考下面的 Java 代码。
 
-Example Java code:
+Java 代码示例：
 
 ```java
 // Connect to /druid/v2/sql/avatica/ on your Broker.
@@ -92,36 +91,36 @@ try (Connection connection = DriverManager.getConnection(url, connectionProperti
 }
 ```
 
-For a runnable example that includes a query that you might run, see [Examples](#examples).
+关于包含实际查询的可运行示例，请参阅[示例](#examples)。
 
-It is also possible to use a protocol buffers JDBC connection with Druid, this offer reduced bloat and potential performance
-improvements for larger result sets. To use it apply the following connection URL instead, everything else remains the same
+Druid 也支持使用 protocol buffers JDBC 连接，它可以减少数据冗余，并可能提升
+较大结果集的性能。要使用它，请改用以下连接 URL，其他部分保持不变：
 
 ```
 String url = "jdbc:avatica:remote:url=http://localhost:8888/druid/v2/sql/avatica-protobuf/;transparent_reconnection=true;serialization=protobuf";
 ```
 
 :::info
- The protobuf endpoint is also known to work with the official [Golang Avatica driver](https://github.com/apache/calcite-avatica-go)
+ 已知 protobuf 端点也可以与官方的 [Golang Avatica 驱动程序](https://github.com/apache/calcite-avatica-go)配合使用。
 :::
 
-Table metadata is available over JDBC using `connection.getMetaData()` or by querying the
-[INFORMATION_SCHEMA tables](sql-metadata-tables.md). For an example of this, see [Get the metadata for a datasource](#get-the-metadata-for-a-datasource).
+表元数据可以通过 JDBC 的 `connection.getMetaData()` 获取，也可以通过查询
+[INFORMATION_SCHEMA 表](sql-metadata-tables.md)获取。相关示例请参阅[获取数据源的元数据](#get-the-metadata-for-a-datasource)。
 
-## Connection stickiness
+## 连接粘性 {#connection-stickiness}
 
-Druid's Avatica server does not share connection state between Brokers. This means that if you're using JDBC and have
-multiple Druid Brokers, you should either connect to a specific Broker or use a load balancer with sticky sessions
-enabled. The Druid Router process provides connection stickiness when balancing JDBC requests, and can be used to achieve
-the necessary stickiness even with a normal non-sticky load balancer. Please see the
-[Router](../design/router.md) documentation for more details.
+Druid 的 Avatica 服务器不会在 Broker 之间共享连接状态。这意味着，如果你使用 JDBC 并且有
+多个 Druid Broker，则应该连接到某个特定的 Broker，或者使用启用了粘性会话的负载均衡器。
+Druid Router 进程在均衡 JDBC 请求时提供连接粘性，即使搭配普通的非粘性负载均衡器，
+也能借助它实现所需的粘性。更多详情请参阅
+[Router](../design/router.md) 文档。
 
-Neither the [Druid JDBC driver](sql-jdbc.md) nor the non-JDBC [JSON over HTTP](../api-reference/sql-api.md#submit-a-query)
-API keeps server-side connection state, so neither requires stickiness.
+[Druid JDBC 驱动](sql-jdbc.md)和非 JDBC 的 [JSON over HTTP](../api-reference/sql-api.md#submit-a-query)
+API 都不保存服务端连接状态，因此都不需要粘性。
 
-## Dynamic parameters
+## 动态参数 {#dynamic-parameters}
 
-You can use [parameterized queries](sql.md#dynamic-parameters) in JDBC code, as in this example:
+可以在 JDBC 代码中使用[参数化查询](sql.md#dynamic-parameters)，如下例所示：
 
 ```java
 PreparedStatement statement = connection.prepareStatement("SELECT COUNT(*) AS cnt FROM druid.foo WHERE dim1 = ? OR dim1 = ?");
@@ -130,7 +129,7 @@ statement.setString(2, "def");
 final ResultSet resultSet = statement.executeQuery();
 ```
 
-Sample code where dynamic parameters replace arrays using STRING_TO_ARRAY:
+使用 STRING_TO_ARRAY 让动态参数替换数组的示例代码：
 ```java
 PreparedStatement statement = connection.prepareStatement("select l1 from numfoo where SCALAR_IN_ARRAY(l1, STRING_TO_ARRAY(CAST(? as varchar),','))");
 List<Integer> li = ImmutableList.of(0, 7);
@@ -139,7 +138,7 @@ statement.setString(1, sqlArg);
 statement.executeQuery();
 ```
 
-Sample code using native array:
+使用原生数组的示例代码：
 ```java
 PreparedStatement statement = connection.prepareStatement("select l1 from numfoo where SCALAR_IN_ARRAY(l1, ?)");
 Iterable<Object> list = ImmutableList.of(0, 7);
@@ -150,32 +149,32 @@ statement.setArray(1, array);
 statement.executeQuery();
 ```
 
-## Examples
+## 示例 {#examples}
 
-The following section contains two complete samples that use the JDBC connector:
+本节包含两个使用 JDBC 连接器的完整示例：
 
-- [Get the metadata for a datasource](#get-the-metadata-for-a-datasource) shows you how to query the `INFORMATION_SCHEMA` to get metadata like column names. 
-- [Query data](#query-data) runs a select query against the datasource.
+- [获取数据源的元数据](#get-the-metadata-for-a-datasource)演示如何查询 `INFORMATION_SCHEMA` 以获取列名等元数据。
+- [查询数据](#query-data)对数据源运行 select 查询。
 
-You can try out these examples after verifying that you meet the [prerequisites](#prerequisites).
+确认满足[前提条件](#prerequisites)后，即可尝试这些示例。
 
-For more information about the connection options, see [Client Reference](https://calcite.apache.org/avatica/docs/client_reference.html).
+关于连接选项的更多信息，请参阅[客户端参考](https://calcite.apache.org/avatica/docs/client_reference.html)。
 
-### Prerequisites
+### 前提条件 {#prerequisites}
 
-Make sure you meet the following requirements before trying these examples:
+尝试这些示例之前，请确保满足以下要求：
 
-- A supported [Java version](../operations/java.md)
+- 受支持的 [Java 版本](../operations/java.md)
 
-- [Avatica JDBC driver](https://calcite.apache.org/avatica/downloads/). You can add the JAR  to your `CLASSPATH` directly or manage it externally, such as through Maven and a `pom.xml` file.
+- [Avatica JDBC 驱动](https://calcite.apache.org/avatica/downloads/)。可以将 JAR 直接添加到 `CLASSPATH` 中，也可以通过外部方式管理，例如使用 Maven 和 `pom.xml` 文件。
 
-- An available Druid instance. You can use the `micro-quickstart` configuration described in [Quickstart (local)](../tutorials/index.md). The examples assume that you are using the quickstart, so no authentication or authorization is expected unless explicitly mentioned. 
+- 一个可用的 Druid 实例。可以使用[快速入门（本地）](../tutorials/index.md)中介绍的 `micro-quickstart` 配置。这些示例假定你使用的是快速入门环境，因此除非特别说明，否则不需要认证或授权。
 
-- The example `wikipedia` datasource from the quickstart is loaded on your Druid instance. If you have a different datasource loaded, you can still try these examples. You'll have to update the table name and column names to match your datasource.
+- Druid 实例中已加载快速入门中的示例数据源 `wikipedia`。如果加载的是其他数据源，也仍然可以尝试这些示例，只需将表名和列名改为与你的数据源相匹配即可。
 
-### Get the metadata for a datasource
+### 获取数据源的元数据 {#get-the-metadata-for-a-datasource}
 
-Metadata, such as column names, is available either through the [`INFORMATION_SCHEMA`](sql-metadata-tables.md) table or through `connection.getMetaData()`. The following example uses the `INFORMATION_SCHEMA` table to retrieve and print the list of column names for the `wikipedia` datasource that you loaded during a previous tutorial.
+列名等元数据可以通过 [`INFORMATION_SCHEMA`](sql-metadata-tables.md) 表或 `connection.getMetaData()` 获取。下面的示例使用 `INFORMATION_SCHEMA` 表，检索并打印你在之前的教程中加载的 `wikipedia` 数据源的列名列表。
 
 ```java
 import java.sql.*;
@@ -213,9 +212,9 @@ public class JdbcListColumns {
 }
 ```
 
-### Query data
+### 查询数据 {#query-data}
 
-Now that you know what columns are available, you can start querying the data. The following example queries the datasource named `wikipedia` for the timestamps and comments from Japan. It also sets the [query context parameter](sql-query-context.md) `sqlTimeZone`. Optionally, you can also parameterize queries by using [dynamic parameters](#dynamic-parameters).
+知道了有哪些列之后，就可以开始查询数据了。下面的示例查询名为 `wikipedia` 的数据源，获取来自日本的时间戳和评论。它还设置了[查询上下文参数](sql-query-context.md) `sqlTimeZone`。你还可以选择使用[动态参数](#dynamic-parameters)对查询进行参数化。
 
 ```java
 import java.sql.*;
