@@ -10,7 +10,17 @@ npm install --prefix .vitepress --no-save --no-package-lock vitepress@1.6.3 vue@
 node .vitepress/node_modules/vitepress/bin/vitepress.js dev .
 ```
 
-左侧目录在 `.vitepress/sidebar.mts` 中维护。
+中文页面放在仓库根目录，左侧目录在 `.vitepress/sidebar.mts` 中维护。
+
+英文原文放在 `en/` 目录（访问路径 `/en/`），来自 Apache Druid 官方仓库的 0.21.1 版本，请不要手工修改，需要更新时重新导入：
+
+```bash
+git clone --depth 1 --branch druid-0.21.1 --filter=blob:none --sparse https://github.com/apache/druid.git ../druid-src
+git -C ../druid-src sparse-checkout set docs website
+node scripts/import-en.mjs ../druid-src
+```
+
+导入脚本会同时生成英文侧边栏 `.vitepress/generated/en-sidebar.json`。
 
 ---
 

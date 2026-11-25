@@ -1,6 +1,39 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type DefaultTheme } from 'vitepress';
 import { sidebar } from './sidebar.mts';
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// 英文原文由 scripts/import-en.mjs 从 Apache Druid 官方仓库导入到 en/
+const EN_PREFIX = '/en';
+const enSidebarFile = path.join(rootDir, '.vitepress', 'generated', 'en-sidebar.json');
+if (!fs.existsSync(enSidebarFile))
+  throw new Error('Run "node scripts/import-en.mjs <druid-repo>" first. The file .vitepress/generated/en-sidebar.json is missing.');
+const enSidebar: DefaultTheme.SidebarItem[] = JSON.parse(fs.readFileSync(enSidebarFile, 'utf8'));
+
+const EXCLUDED_DIRS = ['.git', '.vitepress', '.idea', 'node_modules', 'scripts', 'assets', 'img'];
+const EXCLUDED_FILES = ['SUMMARY.md', '_sidebar.md'];
+
+function listPages(dir: string, rel = '', skip: string[] = []): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    if (entry.isDirectory()) {
+      if (EXCLUDED_DIRS.includes(entry.name) || (!rel && skip.includes(entry.name)))
+        return [];
+      return listPages(path.join(dir, entry.name), `${rel}${entry.name}/`);
+    }
+    if (!entry.name.endsWith('.md') || EXCLUDED_FILES.includes(entry.name))
+      return [];
+    return [rel + (!rel && entry.name === 'README.md' ? 'index.md' : entry.name)];
+  });
+}
+
+// 语言切换时用来判断对方是否有同名页面
+const pagesByLanguage = {
+  zh: listPages(rootDir, '', ['en']),
+  en: listPages(path.join(rootDir, 'en')),
+};
 
 const vueDir = (subPath: string) =>
   fileURLToPath(new URL(`./node_modules/vue/${subPath}`, import.meta.url)).replace(/[\\/]$/, '');
@@ -22,6 +55,26 @@ const zhThemeText: DefaultTheme.Config = {
     linkText: '返回首页',
   },
 };
+
+const zhNav: DefaultTheme.NavItem[] = [
+  { text: '首页', link: '/' },
+  { text: '快速开始', link: '/tutorials/', activeMatch: '^/tutorials/' },
+  { text: '设计', link: '/design/', activeMatch: '^/(design|dependencies)/' },
+  { text: '载入', link: '/ingestion/', activeMatch: '^/ingestion/' },
+  { text: '查询', link: '/querying/sql', activeMatch: '^/querying/' },
+  { text: '开发', link: '/development/', activeMatch: '^/development/' },
+  { text: '联系我们', link: '/CONTACT' },
+];
+
+const enNav: DefaultTheme.NavItem[] = [
+  { text: 'Home', link: `${EN_PREFIX}/` },
+  { text: 'Getting started', link: `${EN_PREFIX}/design/`, activeMatch: `^${EN_PREFIX}/(design|tutorials)/` },
+  { text: 'Ingestion', link: `${EN_PREFIX}/ingestion/`, activeMatch: `^${EN_PREFIX}/ingestion/` },
+  { text: 'Querying', link: `${EN_PREFIX}/querying/sql`, activeMatch: `^${EN_PREFIX}/querying/` },
+  { text: 'Configuration', link: `${EN_PREFIX}/configuration/`, activeMatch: `^${EN_PREFIX}/configuration/` },
+  { text: 'Operations', link: `${EN_PREFIX}/operations/druid-console`, activeMatch: `^${EN_PREFIX}/operations/` },
+  { text: 'Development', link: `${EN_PREFIX}/development/overview`, activeMatch: `^${EN_PREFIX}/development/` },
+];
 
 const zhSearchText = {
   button: { buttonText: '搜索', buttonAriaLabel: '搜索' },
@@ -45,7 +98,7 @@ const zhSearchText = {
 export default defineConfig({
   // 文档直接放在仓库根目录
   srcDir: '.',
-  srcExclude: ['**/node_modules/**', 'SUMMARY.md', '_sidebar.md'],
+  srcExclude: ['**/node_modules/**', 'scripts/**', ...EXCLUDED_FILES],
   // 原 docsify 使用 README.md 作为首页
   rewrites: {
     'README.md': 'index.md',
@@ -53,6 +106,38 @@ export default defineConfig({
   lang: 'zh-CN',
   title: 'Apache Druid',
   description: 'Apache Druid 中文技术文档',
+  locales: {
+    root: {
+      label: '简体中文',
+      lang: 'zh-CN',
+      link: '/',
+      description: 'Apache Druid 中文技术文档',
+      themeConfig: {
+        ...zhThemeText,
+        nav: zhNav,
+        sidebar,
+        lastUpdated: { text: '最后更新于' },
+        footer: {
+          message: '基于 Apache License 2.0 许可证发布。',
+          copyright: 'Copyright © iSharkFly',
+        },
+      },
+    },
+    en: {
+      label: 'English',
+      lang: 'en-US',
+      link: `${EN_PREFIX}/`,
+      description: 'Apache Druid documentation',
+      themeConfig: {
+        nav: enNav,
+        sidebar: enSidebar,
+        footer: {
+          message: 'Released under the Apache License 2.0.',
+          copyright: 'Copyright © The Apache Software Foundation',
+        },
+      },
+    },
+  },
   cleanUrls: true,
   lastUpdated: true,
   ignoreDeadLinks: true,
@@ -86,30 +171,21 @@ export default defineConfig({
     },
   },
   themeConfig: {
-    ...zhThemeText,
-    nav: [
-      { text: '首页', link: '/' },
-      { text: '快速开始', link: '/tutorials/', activeMatch: '^/tutorials/' },
-      { text: '设计', link: '/design/', activeMatch: '^/(design|dependencies)/' },
-      { text: '载入', link: '/ingestion/', activeMatch: '^/ingestion/' },
-      { text: '查询', link: '/querying/sql', activeMatch: '^/querying/' },
-      { text: '开发', link: '/development/', activeMatch: '^/development/' },
-      { text: '联系我们', link: '/CONTACT' },
-    ],
-    sidebar,
+    outline: { level: [2, 3] },
     search: {
       provider: 'local',
-      options: { translations: zhSearchText },
+      options: {
+        locales: { root: { translations: zhSearchText } },
+      },
     },
     socialLinks: [
       { icon: 'github', link: 'https://github.com/cwiki-us-docs/druid-docs-cn' },
     ],
-    lastUpdated: { text: '最后更新于' },
-    footer: {
-      message: '基于 Apache License 2.0 许可证发布。',
-      copyright: 'Copyright © iSharkFly',
+    languageSwitcher: {
+      enPrefix: EN_PREFIX,
+      pages: pagesByLanguage,
     },
-  },
+  } as DefaultTheme.Config,
   vite: {
     build: { chunkSizeWarningLimit: 4096 },
     resolve: {
@@ -117,6 +193,15 @@ export default defineConfig({
       alias: [
         { find: /^vue$/, replacement: vueDir('') },
         { find: /^vue\/server-renderer$/, replacement: vueDir('server-renderer') },
+        // 与 Angular-iSharkFly-Com 一样，用自定义的语言切换替换默认的 translations 菜单
+        {
+          find: /^.*\/VPNavBarTranslations\.vue$/,
+          replacement: fileURLToPath(new URL('./theme/components/NavBarLanguageSwitcher.vue', import.meta.url)),
+        },
+        {
+          find: /^.*\/VPNavScreenTranslations\.vue$/,
+          replacement: fileURLToPath(new URL('./theme/components/NavScreenLanguageSwitcher.vue', import.meta.url)),
+        },
       ],
     },
   },

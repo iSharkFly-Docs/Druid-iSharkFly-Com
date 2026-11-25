@@ -1,0 +1,512 @@
+[
+  {
+    "text": "Getting started",
+    "collapsed": false,
+    "items": [
+      {
+        "text": "Introduction to Apache Druid",
+        "link": "/en/design/"
+      },
+      {
+        "text": "Quickstart",
+        "link": "/en/tutorials/"
+      },
+      {
+        "text": "Docker",
+        "link": "/en/tutorials/docker"
+      },
+      {
+        "text": "Single server deployment",
+        "link": "/en/operations/single-server"
+      },
+      {
+        "text": "Clustered deployment",
+        "link": "/en/tutorials/cluster"
+      }
+    ]
+  },
+  {
+    "text": "Tutorials",
+    "collapsed": false,
+    "items": [
+      {
+        "text": "Loading files natively",
+        "link": "/en/tutorials/tutorial-batch"
+      },
+      {
+        "text": "Load from Apache Kafka",
+        "link": "/en/tutorials/tutorial-kafka"
+      },
+      {
+        "text": "Load from Apache Hadoop",
+        "link": "/en/tutorials/tutorial-batch-hadoop"
+      },
+      {
+        "text": "Querying data",
+        "link": "/en/tutorials/tutorial-query"
+      },
+      {
+        "text": "Roll-up",
+        "link": "/en/tutorials/tutorial-rollup"
+      },
+      {
+        "text": "Configuring data retention",
+        "link": "/en/tutorials/tutorial-retention"
+      },
+      {
+        "text": "Updating existing data",
+        "link": "/en/tutorials/tutorial-update-data"
+      },
+      {
+        "text": "Compacting segments",
+        "link": "/en/tutorials/tutorial-compaction"
+      },
+      {
+        "text": "Deleting data",
+        "link": "/en/tutorials/tutorial-delete-data"
+      },
+      {
+        "text": "Writing an ingestion spec",
+        "link": "/en/tutorials/tutorial-ingestion-spec"
+      },
+      {
+        "text": "Transforming input data",
+        "link": "/en/tutorials/tutorial-transform-spec"
+      },
+      {
+        "text": "Kerberized HDFS deep storage",
+        "link": "/en/tutorials/tutorial-kerberos-hadoop"
+      }
+    ]
+  },
+  {
+    "text": "Design",
+    "collapsed": true,
+    "items": [
+      {
+        "text": "Design",
+        "link": "/en/design/architecture"
+      },
+      {
+        "text": "Segments",
+        "link": "/en/design/segments"
+      },
+      {
+        "text": "Processes and servers",
+        "link": "/en/design/processes"
+      },
+      {
+        "text": "Deep storage",
+        "link": "/en/dependencies/deep-storage"
+      },
+      {
+        "text": "Metadata storage",
+        "link": "/en/dependencies/metadata-storage"
+      },
+      {
+        "text": "ZooKeeper",
+        "link": "/en/dependencies/zookeeper"
+      }
+    ]
+  },
+  {
+    "text": "Ingestion",
+    "collapsed": true,
+    "items": [
+      {
+        "text": "Ingestion",
+        "link": "/en/ingestion/"
+      },
+      {
+        "text": "Data formats",
+        "link": "/en/ingestion/data-formats"
+      },
+      {
+        "text": "Schema design tips",
+        "link": "/en/ingestion/schema-design"
+      },
+      {
+        "text": "Data management",
+        "link": "/en/ingestion/data-management"
+      },
+      {
+        "text": "Stream ingestion",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Apache Kafka",
+            "link": "/en/development/extensions-core/kafka-ingestion"
+          },
+          {
+            "text": "Amazon Kinesis",
+            "link": "/en/development/extensions-core/kinesis-ingestion"
+          },
+          {
+            "text": "Tranquility",
+            "link": "/en/ingestion/tranquility"
+          },
+          {
+            "text": "Realtime Process",
+            "link": "/en/ingestion/standalone-realtime"
+          }
+        ]
+      },
+      {
+        "text": "Batch ingestion",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Native batch",
+            "link": "/en/ingestion/native-batch"
+          },
+          {
+            "text": "Hadoop-based",
+            "link": "/en/ingestion/hadoop"
+          }
+        ]
+      },
+      {
+        "text": "Task reference",
+        "link": "/en/ingestion/tasks"
+      },
+      {
+        "text": "Troubleshooting FAQ",
+        "link": "/en/ingestion/faq"
+      }
+    ]
+  },
+  {
+    "text": "Querying",
+    "collapsed": true,
+    "items": [
+      {
+        "text": "Druid SQL",
+        "link": "/en/querying/sql"
+      },
+      {
+        "text": "Native queries",
+        "link": "/en/querying/querying"
+      },
+      {
+        "text": "Query execution",
+        "link": "/en/querying/query-execution"
+      },
+      {
+        "text": "Concepts",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Datasources",
+            "link": "/en/querying/datasource"
+          },
+          {
+            "text": "Joins",
+            "link": "/en/querying/joins"
+          },
+          {
+            "text": "Lookups",
+            "link": "/en/querying/lookups"
+          },
+          {
+            "text": "Multi-value dimensions",
+            "link": "/en/querying/multi-value-dimensions"
+          },
+          {
+            "text": "Multitenancy",
+            "link": "/en/querying/multitenancy"
+          },
+          {
+            "text": "Query caching",
+            "link": "/en/querying/caching"
+          },
+          {
+            "text": "Context parameters",
+            "link": "/en/querying/query-context"
+          }
+        ]
+      },
+      {
+        "text": "Native query types",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Timeseries",
+            "link": "/en/querying/timeseriesquery"
+          },
+          {
+            "text": "TopN",
+            "link": "/en/querying/topnquery"
+          },
+          {
+            "text": "GroupBy",
+            "link": "/en/querying/groupbyquery"
+          },
+          {
+            "text": "Scan",
+            "link": "/en/querying/scan-query"
+          },
+          {
+            "text": "Search",
+            "link": "/en/querying/searchquery"
+          },
+          {
+            "text": "TimeBoundary",
+            "link": "/en/querying/timeboundaryquery"
+          },
+          {
+            "text": "SegmentMetadata",
+            "link": "/en/querying/segmentmetadataquery"
+          },
+          {
+            "text": "DatasourceMetadata",
+            "link": "/en/querying/datasourcemetadataquery"
+          }
+        ]
+      },
+      {
+        "text": "Native query components",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Filters",
+            "link": "/en/querying/filters"
+          },
+          {
+            "text": "Granularities",
+            "link": "/en/querying/granularities"
+          },
+          {
+            "text": "Dimensions",
+            "link": "/en/querying/dimensionspecs"
+          },
+          {
+            "text": "Aggregations",
+            "link": "/en/querying/aggregations"
+          },
+          {
+            "text": "Post-aggregations",
+            "link": "/en/querying/post-aggregations"
+          },
+          {
+            "text": "Expressions",
+            "link": "/en/misc/math-expr"
+          },
+          {
+            "text": "Having filters (groupBy)",
+            "link": "/en/querying/having"
+          },
+          {
+            "text": "Sorting and limiting (groupBy)",
+            "link": "/en/querying/limitspec"
+          },
+          {
+            "text": "Sorting (topN)",
+            "link": "/en/querying/topnmetricspec"
+          },
+          {
+            "text": "String comparators",
+            "link": "/en/querying/sorting-orders"
+          },
+          {
+            "text": "Virtual columns",
+            "link": "/en/querying/virtual-columns"
+          },
+          {
+            "text": "Spatial filters",
+            "link": "/en/development/geo"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "text": "Configuration",
+    "collapsed": true,
+    "items": [
+      {
+        "text": "Configuration reference",
+        "link": "/en/configuration/"
+      },
+      {
+        "text": "Extensions",
+        "link": "/en/development/extensions"
+      },
+      {
+        "text": "Logging",
+        "link": "/en/configuration/logging"
+      }
+    ]
+  },
+  {
+    "text": "Operations",
+    "collapsed": true,
+    "items": [
+      {
+        "text": "Web console",
+        "link": "/en/operations/druid-console"
+      },
+      {
+        "text": "Getting started with Apache Druid",
+        "link": "/en/operations/getting-started"
+      },
+      {
+        "text": "Security",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Security overview",
+            "link": "/en/operations/security-overview"
+          },
+          {
+            "text": "User authentication and authorization",
+            "link": "/en/operations/security-user-auth"
+          },
+          {
+            "text": "LDAP auth",
+            "link": "/en/operations/auth-ldap"
+          },
+          {
+            "text": "Password providers",
+            "link": "/en/operations/password-provider"
+          },
+          {
+            "text": "Authentication and Authorization",
+            "link": "/en/design/auth"
+          },
+          {
+            "text": "TLS support",
+            "link": "/en/operations/tls-support"
+          }
+        ]
+      },
+      {
+        "text": "Performance tuning",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Basic cluster tuning",
+            "link": "/en/operations/basic-cluster-tuning"
+          },
+          {
+            "text": "Segment Size Optimization",
+            "link": "/en/operations/segment-optimization"
+          },
+          {
+            "text": "HTTP compression",
+            "link": "/en/operations/http-compression"
+          }
+        ]
+      },
+      {
+        "text": "API reference",
+        "link": "/en/operations/api-reference"
+      },
+      {
+        "text": "High availability",
+        "link": "/en/operations/high-availability"
+      },
+      {
+        "text": "Rolling updates",
+        "link": "/en/operations/rolling-updates"
+      },
+      {
+        "text": "Retaining or automatically dropping data",
+        "link": "/en/operations/rule-configuration"
+      },
+      {
+        "text": "Metrics",
+        "link": "/en/operations/metrics"
+      },
+      {
+        "text": "Alerts",
+        "link": "/en/operations/alerts"
+      },
+      {
+        "text": "Working with different versions of Apache Hadoop",
+        "link": "/en/operations/other-hadoop"
+      },
+      {
+        "text": "Misc",
+        "collapsed": true,
+        "items": [
+          {
+            "text": "Legacy Management UIs",
+            "link": "/en/operations/management-uis"
+          },
+          {
+            "text": "dump-segment tool",
+            "link": "/en/operations/dump-segment"
+          },
+          {
+            "text": "reset-cluster tool",
+            "link": "/en/operations/reset-cluster"
+          },
+          {
+            "text": "insert-segment-to-db tool",
+            "link": "/en/operations/insert-segment-to-db"
+          },
+          {
+            "text": "pull-deps tool",
+            "link": "/en/operations/pull-deps"
+          },
+          {
+            "text": "Deep storage migration",
+            "link": "/en/operations/deep-storage-migration"
+          },
+          {
+            "text": "Export Metadata Tool",
+            "link": "/en/operations/export-metadata"
+          },
+          {
+            "text": "Metadata Migration",
+            "link": "/en/operations/metadata-migration"
+          },
+          {
+            "text": "Content for build.sbt",
+            "link": "/en/operations/use_sbt_to_build_fat_jar"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "text": "Development",
+    "collapsed": true,
+    "items": [
+      {
+        "text": "Developing on Druid",
+        "link": "/en/development/overview"
+      },
+      {
+        "text": "Creating extensions",
+        "link": "/en/development/modules"
+      },
+      {
+        "text": "JavaScript functionality",
+        "link": "/en/development/javascript"
+      },
+      {
+        "text": "Build from source",
+        "link": "/en/development/build"
+      },
+      {
+        "text": "Versioning",
+        "link": "/en/development/versioning"
+      },
+      {
+        "text": "Experimental features",
+        "link": "/en/development/experimental"
+      }
+    ]
+  },
+  {
+    "text": "Misc",
+    "collapsed": true,
+    "items": [
+      {
+        "text": "Papers",
+        "link": "/en/misc/papers-and-talks"
+      }
+    ]
+  }
+]

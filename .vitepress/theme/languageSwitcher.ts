@@ -1,0 +1,61 @@
+import { computed } from 'vue';
+import { useData } from 'vitepress';
+
+// 参照 Angular-iSharkFly-Com：中文在根目录，英文原文在 /en/ 下。
+// 两边页面不完全对应，所以切换时只在对方存在同名页面时才跳到对应页面，否则跳到对方首页。
+type SwitcherConfig = {
+  enPrefix: string;
+  pages: { zh: string[]; en: string[] };
+};
+
+export type SwitcherLink = { text: string; link: string; lang?: string; active: boolean };
+
+const READING_LANGUAGES = [
+  { key: 'zh', text: '简体中文', lang: 'zh-CN' },
+  { key: 'en', text: 'English', lang: 'en-US' },
+] as const;
+
+function pageUrl(base: string, page: string) {
+  return base + page.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '');
+}
+
+export function useLanguageSwitcher() {
+  const { page, theme, hash } = useData();
+  const config = computed(() => theme.value.languageSwitcher as SwitcherConfig);
+
+  const current = computed(() => {
+    let rest = page.value.relativePath;
+    const enDir = config.value.enPrefix.replace(/^\//, '') + '/';
+    const reading = rest.startsWith(enDir) ? 'en' : 'zh';
+    if (reading === 'en')
+      rest = rest.slice(enDir.length);
+    return { reading, page: rest };
+  });
+
+  function linkFor(reading: 'zh' | 'en', keepHash: boolean) {
+    const base = reading === 'en' ? config.value.enPrefix + '/' : '/';
+    if (reading === current.value.reading)
+      return pageUrl(base, current.value.page) + (keepHash ? hash.value : '');
+    if (!config.value.pages[reading].includes(current.value.page))
+      return base;
+    return pageUrl(base, current.value.page);
+  }
+
+  const isZh = computed(() => current.value.reading === 'zh');
+
+  const readingLanguages = computed<SwitcherLink[]>(() => READING_LANGUAGES.map(reading => ({
+    text: reading.text,
+    lang: reading.lang,
+    link: linkFor(reading.key, true),
+    active: reading.key === current.value.reading,
+  })));
+
+  const labels = computed(() => isZh.value
+    ? { menu: '切换语言', reading: '阅读语言' }
+    : { menu: 'Change language', reading: 'Language' });
+
+  const currentLabel = computed(() =>
+    READING_LANGUAGES.find(reading => reading.key === current.value.reading)!.text);
+
+  return { readingLanguages, labels, currentLabel, isZh };
+}
