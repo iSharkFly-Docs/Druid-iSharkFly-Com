@@ -1,6 +1,5 @@
 ---
 title: "Microsoft Azure"
-untranslated: true
 ---
 
 <!--
@@ -24,77 +23,77 @@ untranslated: true
 
 # Microsoft Azure
 
-## Azure extension
+## Azure 扩展 {#azure-extension}
 
-This extension allows you to do the following:
+该扩展允许你执行以下操作：
 
-* [Ingest data](#ingest-data-from-azure) from objects stored in Azure Blob Storage.
-* [Write segments](#store-segments-in-azure) to Azure Blob Storage for deep storage.
-* [Persist task logs](#persist-task-logs-in-azure) to Azure Blob Storage for long-term storage.
-
-:::info
-
-To use this Apache&circledR; Druid extension, [include](../../configuration/extensions.md#loading-extensions) `druid-azure-extensions` in the extensions load list.
-
-:::
-
-### Ingest data from Azure
-
-Ingest data using either [MSQ](../../multi-stage-query/index.md) or a native batch [parallel task](../../ingestion/native-batch.md) with an [Azure input source](../../ingestion/input-sources.md#azure-input-source) (`azureStorage`) to read objects directly from Azure Blob Storage.
-
-### Store segments in Azure
+* [摄取数据](#ingest-data-from-azure)：从 Azure Blob Storage 中存储的对象摄取数据。
+* [写入段](#store-segments-in-azure)到 Azure Blob Storage 作为深度存储。
+* [持久化任务日志](#persist-task-logs-in-azure)到 Azure Blob Storage 以便长期保存。
 
 :::info
 
-To use Azure for deep storage, set `druid.storage.type=azure`.
+要使用该 Apache&circledR; Druid 扩展，请在扩展加载列表中[加载](../../configuration/extensions.md#loading-extensions) `druid-azure-extensions`。
 
 :::
 
-#### Configure location
+### 从 Azure 摄取数据 {#ingest-data-from-azure}
 
-Configure where to store segments using the following properties:
+使用 [MSQ](../../multi-stage-query/index.md) 或原生批量[并行任务](../../ingestion/native-batch.md)，并配合 [Azure 输入源](../../ingestion/input-sources.md#azure-input-source)（`azureStorage`）进行摄取，可直接从 Azure Blob Storage 读取对象。
 
-| Property | Description | Default |
-|---|---|---|
-| `druid.azure.account` | The Azure Storage account name. | Must be set. |
-| `druid.azure.container` | The Azure Storage container name. | Must be set. |
-| `druid.azure.prefix` | A prefix string that will be prepended to the blob names for the segments published. | "" |
-| `druid.azure.maxTries` | Number of tries before canceling an Azure operation. | 3 |
-| `druid.azure.protocol` | The protocol to use to connect to the Azure Storage account. Either `http` or `https`. | `https` |
-| `druid.azure.storageAccountEndpointSuffix` | The Storage account endpoint to use. Override the default value to connect to [Azure Government](https://learn.microsoft.com/en-us/azure/azure-government/documentation-government-get-started-connect-to-storage#getting-started-with-storage-api) or storage accounts with [Azure DNS zone endpoints](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-overview#azure-dns-zone-endpoints-preview).<br/><br/>Do _not_ include the storage account name prefix in this config value.<br/><br/>Examples: `ABCD1234.blob.storage.azure.net`, `blob.core.usgovcloudapi.net`. | `blob.core.windows.net` |
-| `druid.storage.compressionFormat` | The compression format applied to segments in Azure Blob Storage deep storage. Supported values are `zip` and `none` (uncompressed directory of blobs). Writing segments unzipped requires permission to delete blobs under the segment path, so that a push replaces the segment already there. | `zip` |
-| `druid.storage.zip` | Deprecated. Use `druid.storage.compressionFormat` instead. Whether segments are written as directories of blobs (`false`) or as a single `index.zip` blob (`true`). Writing segments unzipped requires permission to delete blobs under the segment path, so that a push replaces the segment already there. | `true` |
-
-#### Configure authentication
-
-Authenticate access to Azure Blob Storage using one of the following methods:
-
-* [SAS token](https://learn.microsoft.com/en-us/azure/storage/common/storage-sas-overview)
-* [Shared Key](https://learn.microsoft.com/en-us/rest/api/storageservices/authorize-with-shared-key)
-* Default Azure credentials chain ([`DefaultAzureCredential`](https://learn.microsoft.com/en-us/java/api/overview/azure/identity-readme#defaultazurecredential)).
-
-Configure authentication using the following properties:
-
-| Property | Description | Default |
-|---|---|---|
-| `druid.azure.sharedAccessStorageToken` | The SAS (Shared Storage Access) token. |  |
-| `druid.azure.key` | The Shared Key. |  |
-| `druid.azure.useAzureCredentialsChain` | If `true`, use `DefaultAzureCredential` for authentication. | `false` |
-| `druid.azure.managedIdentityClientId` | To use managed identity authentication in the `DefaultAzureCredential`, set `useAzureCredentialsChain` to `true` and provide the client ID here. |  |
-
-### Persist task logs in Azure
+### 在 Azure 中存储段 {#store-segments-in-azure}
 
 :::info
 
-To persist task logs in Azure Blob Storage, set `druid.indexer.logs.type=azure`.
+要将 Azure 用作深度存储，请设置 `druid.storage.type=azure`。
 
 :::
 
-Druid stores task logs using the storage account and authentication method configured for storing segments. Use the following configuration to set up where to store the task logs:
+#### 配置位置 {#configure-location}
 
-| Property | Description | Default |
+使用以下属性配置段的存储位置：
+
+| 属性 | 描述 | 默认值 |
 |---|---|---|
-| `druid.indexer.logs.container` | The Azure Blob Store container to write logs to. | Must be set. |
-| `druid.indexer.logs.prefix` | The path to prepend to logs. | Must be set. |
+| `druid.azure.account` | Azure 存储账户名称。 | 必须设置。 |
+| `druid.azure.container` | Azure 存储容器名称。 | 必须设置。 |
+| `druid.azure.prefix` | 将添加到已发布段的 blob 名称前的前缀字符串。 | "" |
+| `druid.azure.maxTries` | 取消 Azure 操作前的重试次数。 | 3 |
+| `druid.azure.protocol` | 连接 Azure 存储账户所使用的协议。`http` 或 `https`。 | `https` |
+| `druid.azure.storageAccountEndpointSuffix` | 要使用的存储账户端点。若要连接 [Azure Government](https://learn.microsoft.com/en-us/azure/azure-government/documentation-government-get-started-connect-to-storage#getting-started-with-storage-api) 或使用 [Azure DNS 区域端点](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-overview#azure-dns-zone-endpoints-preview)的存储账户，请覆盖默认值。<br/><br/>_不要_在此配置值中包含存储账户名称前缀。<br/><br/>示例：`ABCD1234.blob.storage.azure.net`、`blob.core.usgovcloudapi.net`。 | `blob.core.windows.net` |
+| `druid.storage.compressionFormat` | 应用于 Azure Blob Storage 深度存储中段的压缩格式。支持的值为 `zip` 和 `none`（未压缩的 blob 目录）。以未压缩方式写入段需要具有删除段路径下 blob 的权限，以便推送时替换已存在的段。 | `zip` |
+| `druid.storage.zip` | 已弃用，请改用 `druid.storage.compressionFormat`。段是以 blob 目录形式写入（`false`）还是以单个 `index.zip` blob 写入（`true`）。以未压缩方式写入段需要具有删除段路径下 blob 的权限，以便推送时替换已存在的段。 | `true` |
 
-For general options regarding task retention, see [Log retention policy](../../configuration/index.md#log-retention-policy).
+#### 配置认证 {#configure-authentication}
+
+使用以下任一方式对 Azure Blob Storage 进行访问认证：
+
+* [SAS 令牌](https://learn.microsoft.com/en-us/azure/storage/common/storage-sas-overview)
+* [共享密钥（Shared Key）](https://learn.microsoft.com/en-us/rest/api/storageservices/authorize-with-shared-key)
+* 默认 Azure 凭据链（[`DefaultAzureCredential`](https://learn.microsoft.com/en-us/java/api/overview/azure/identity-readme#defaultazurecredential)）。
+
+使用以下属性配置认证：
+
+| 属性 | 描述 | 默认值 |
+|---|---|---|
+| `druid.azure.sharedAccessStorageToken` | SAS（共享存储访问）令牌。 |  |
+| `druid.azure.key` | 共享密钥。 |  |
+| `druid.azure.useAzureCredentialsChain` | 如果为 `true`，则使用 `DefaultAzureCredential` 进行认证。 | `false` |
+| `druid.azure.managedIdentityClientId` | 若要在 `DefaultAzureCredential` 中使用托管标识认证，请将 `useAzureCredentialsChain` 设置为 `true`，并在此处提供客户端 ID。 |  |
+
+### 在 Azure 中持久化任务日志 {#persist-task-logs-in-azure}
+
+:::info
+
+要将任务日志持久化到 Azure Blob Storage，请设置 `druid.indexer.logs.type=azure`。
+
+:::
+
+Druid 使用为存储段所配置的存储账户和认证方式来存储任务日志。使用以下配置设置任务日志的存储位置：
+
+| 属性 | 描述 | 默认值 |
+|---|---|---|
+| `druid.indexer.logs.container` | 用于写入日志的 Azure Blob Store 容器。 | 必须设置。 |
+| `druid.indexer.logs.prefix` | 添加到日志路径前的前缀。 | 必须设置。 |
+
+有关任务保留的通用选项，请参阅[日志保留策略](../../configuration/index.md#log-retention-policy)。

@@ -1,7 +1,6 @@
 ---
-title: "Migration guide: SQL compliant mode"
-sidebar_label: "SQL compliant mode"
-untranslated: true
+title: "迁移指南：SQL 兼容模式"
+sidebar_label: "SQL 兼容模式"
 ---
 
 <!--
@@ -23,56 +22,56 @@ untranslated: true
   ~ under the License.
 -->
 
-# Migration guide: SQL compliant mode
+# 迁移指南：SQL 兼容模式
 
-In Apache&circledR; Druid 32.0.0, legacy configurations which were incompatible with the ANSI SQL standard were removed. 
+在 Apache&circledR; Druid 32.0.0 中，与 ANSI SQL 标准不兼容的旧版配置已被移除。 
 
-These configurations were:
+这些配置包括：
 * `druid.generic.useDefaultValueForNull`
 * `druid.expressions.useStrictBooleans`
 * `druid.generic.useThreeValueLogicForNativeFilters`
 
-This guide provides strategies for Druid operators who rely on legacy Druid null handling behavior in their applications to transition to Druid 32.0.0 or later.
+本指南为依赖旧版 Druid null 处理行为的 Druid 运维人员提供迁移策略，帮助他们过渡到 Druid 32.0.0 或更高版本。
 
-## SQL compliant null handling
+## SQL 兼容的 null 处理 {#sql-compliant-null-handling}
 
-As of Druid 28.0.0, Druid writes segments in an ANSI SQL compatible null handling mode by default, and in Druid 32.0.0 this is no longer configurable.
-This is a change of legacy behavior and means that Druid stores null values distinctly from empty strings for string dimensions and distinctly from 0 for numeric dimensions.
+从 Druid 28.0.0 开始，Druid 默认以 ANSI SQL 兼容的 null 处理模式写入段，而在 Druid 32.0.0 中，该模式已不再可配置。
+这是对旧版行为的改变，意味着 Druid 对字符串维度会将 null 值与空字符串区分存储，对数值维度则会将 null 值与 0 区分存储。
 
-This can impact your application behavior because the ANSI SQL standard defines any comparison to null to be unknown.
-According to this three-valued logic, `x <> 'some value'` only returns non-null values.
+这可能会影响你的应用行为，因为 ANSI SQL 标准规定，任何与 null 的比较结果都是未知（unknown）。
+根据这种三值逻辑，`x <> 'some value'` 只会返回非 null 的值。
 
-Follow the [Null handling tutorial](../tutorials/tutorial-sql-null.md) to learn how null handling works in Druid.
+请参阅 [Null 处理教程](../tutorials/tutorial-sql-null.md)，了解 Druid 中 null 处理的工作原理。
 
-## Legacy null handling and two-valued filter logic
+## 旧版 null 处理与二值过滤逻辑 {#legacy-null-handling-and-two-valued-filter-logic}
 
-Prior to Druid 28.0.0, Druid defaulted to a legacy mode which stored default values instead of nulls.
-In this mode, Druid created segments with the following characteristics at ingestion time:
+在 Druid 28.0.0 之前，Druid 默认使用一种旧版模式，该模式存储默认值而不是 null。
+在此模式下，Druid 在摄取时创建的段具有以下特征：
 
-- String columns couldn't distinguish an empty string, `''`, from null.
-    Therefore, Druid treated both values as interchangeable.
-- Numeric columns couldn't represent null valued rows.
-    Therefore, Druid stored `0` instead of `null`.
+- 字符串列无法区分空字符串 `''` 与 null。
+    因此，Druid 将这两个值视为可互换的。
+- 数值列无法表示值为 null 的行。
+    因此，Druid 存储 `0` 而不是 `null`。
 
-## Migrate to SQL compliant mode
+## 迁移到 SQL 兼容模式 {#migrate-to-sql-compliant-mode}
 
-If your business logic relies on the behavior of legacy mode, you have the following options to operate Druid in an ANSI SQL compatible null handling mode:
+如果你的业务逻辑依赖旧版模式的行为，你可以通过以下选项，以 ANSI SQL 兼容的 null 处理模式运行 Druid：
 
-- Modify incoming data to either [avoid nulls](#replace-null-values-at-ingestion-time) or [avoid empty strings](#coerce-empty-strings-to-null-at-ingestion-time) to achieve the same query behavior as legacy mode. This means modifying your ingestion SQL queries and ingestion specs to handle nulls or empty strings.
-    For example, replacing a null for a string column with an empty string or a 0 for a numeric column.
-    However, it means that your existing queries should operate as if Druid were in legacy mode.
-    If you do not care about preserving null values, this is a good option for you.
+- 修改传入的数据，使用[避免 null](#replace-null-values-at-ingestion-time)或[避免空字符串](#coerce-empty-strings-to-null-at-ingestion-time)的方式，从而获得与旧版模式相同的查询行为。这意味着需要修改你的摄取 SQL 查询和摄取规范，以处理 null 或空字符串。
+    例如，将字符串列中的 null 替换为空字符串，或将数值列中的 null 替换为 0。
+    但这样一来，你现有的查询就能够像 Druid 处于旧版模式下一样运行。
+    如果你不关心保留 null 值，这是一个不错的选择。
 
-- Preserve null values and [update all of your SQL queries to be ANSI SQL compliant](#rewrite-your-queries-to-be-sql-compliant).
-    This means you can preserve the incoming data with nulls intact.
-    However, you must rewrite any affected client-side queries to be ANSI SQL compliant.
-    If you have a requirement to preserve null values, choose this option.
+- 保留 null 值，并[更新所有 SQL 查询，使其符合 ANSI SQL 兼容标准](#rewrite-your-queries-to-be-sql-compliant)。
+    这意味着你可以原样保留带有 null 的传入数据。
+    但是，你必须将所有受影响的客户端查询重写为符合 ANSI SQL 标准。
+    如果你需要保留 null 值，请选择此选项。
 
-### Replace null values at ingestion time
+### 在摄取时替换 null 值 {#replace-null-values-at-ingestion-time}
 
-If you don't need to preserve null values within Druid, you can use a transform at ingestion time to replace nulls with other values.
+如果你不需要在 Druid 中保留 null 值，可以在摄取时使用转换（transform）将 null 替换为其他值。
 
-Consider the following input data:
+假设输入数据如下：
 
 ```json
 {"time":"2024-01-01T00:00:00.000Z","string_example":"my_string","number_example":99}
@@ -80,9 +79,9 @@ Consider the following input data:
 {"time":"2024-01-03T00:00:00.000Z","string_example":null,"number_example":null}
 ```
  
-The following example illustrates how to use COALESCE and NVL at ingestion time to avoid null values in Druid:
+以下示例演示了如何在摄取时使用 COALESCE 和 NVL 避免 Druid 中出现 null 值：
 
-<Tabs :tabs='[{"label":"SQL-based batch","value":"0"},{"label":"JSON-based batch","value":"1"}]'>
+<Tabs :tabs='[{"label":"基于 SQL 的批量摄取","value":"0"},{"label":"基于 JSON 的批量摄取","value":"1"}]'>
 
 <TabItem value="0">
 
@@ -172,7 +171,7 @@ PARTITIONED BY MONTH
 </TabItem>
 </Tabs>
 
-Druid ingests the data with no null values as follows:
+Druid 摄取后的数据不包含 null 值，如下所示：
 
 | `__time` | `string_example` | `number_example`|
 | -- | -- | -- |
@@ -180,12 +179,12 @@ Druid ingests the data with no null values as follows:
 | `2024-01-02T00:00:00.000Z`| `empty`| 0 |
 | `2024-01-03T00:00:00.000Z`| `empty`| 0 |
 
-### Coerce empty strings to null at ingestion time
+### 在摄取时将空字符串转换为 null {#coerce-empty-strings-to-null-at-ingestion-time}
 
-In legacy mode, Druid recognized empty strings as nulls for equality comparison.
-If your queries rely on empty strings to represent nulls, you can coerce empty strings to null at ingestion time using NULLIF.
+在旧版模式下，Druid 在等值比较时会将空字符串识别为 null。
+如果你的查询依赖空字符串来表示 null，可以在摄取时使用 NULLIF 将空字符串转换为 null。
 
-For example, consider the following sample input data:
+例如，考虑以下示例输入数据：
 
 ```json
 {"time":"2024-01-01T00:00:00.000Z","string_example":"my_string"}
@@ -193,8 +192,8 @@ For example, consider the following sample input data:
 {"time":"2024-01-03T00:00:00.000Z","string_example":null}
 ```
 
-In legacy mode, Druid wrote an empty string for the third record.
-Therefore the following query returned 2:
+在旧版模式下，Druid 会为第三条记录写入空字符串。
+因此，以下查询返回 2：
 
 ```sql
 SELECT count(*)
@@ -202,10 +201,10 @@ FROM "null_string"
 WHERE "string_example" IS NULL
 ```
 
-In SQL compliant mode, Druid differentiates between empty strings and nulls, so the same query would return 1.
-The following example shows how to coerce empty strings into null to accommodate IS NULL comparisons:
+在 SQL 兼容模式下，Druid 会区分空字符串和 null，因此同一查询将返回 1。
+以下示例展示了如何将空字符串转换为 null，以适配 IS NULL 比较：
 
-<Tabs :tabs='[{"label":"SQL-based batch","value":"0"},{"label":"JSON-based batch","value":"1"}]'>
+<Tabs :tabs='[{"label":"基于 SQL 的批量摄取","value":"0"},{"label":"基于 JSON 的批量摄取","value":"1"}]'>
 
 <TabItem value="0">
 
@@ -284,7 +283,7 @@ PARTITIONED BY MONTH
 </TabItem>
 </Tabs>
 
-Druid ingests the data with no empty strings as follows:
+Druid 摄取后的数据不包含空字符串，如下所示：
 
 | `__time` | `string_example` |
 | -- | -- | -- |
@@ -292,18 +291,18 @@ Druid ingests the data with no empty strings as follows:
 | `2024-01-02T00:00:00.000Z`| `null`|
 | `2024-01-03T00:00:00.000Z`| `null`|
 
-Therefore `SELECT count(*) FROM "null_string" WHERE "string_example" IS NULL` returns 2.
+因此，`SELECT count(*) FROM "null_string" WHERE "string_example" IS NULL` 返回 2。
 
-### Rewrite your queries to be SQL compliant
+### 将查询改写为 SQL 兼容 {#rewrite-your-queries-to-be-sql-compliant}
 
-If you want to maintain null values in your data within Druid, you can use the following ANSI SQL compliant querying strategies to achieve the same results as legacy null handling:
+如果你希望在 Druid 中保留数据中的 null 值，可以使用以下符合 ANSI SQL 标准的查询策略，以获得与旧版 null 处理相同的结果：
 
-- Modify inequality queries to include null values.
-  For example, `x <> 'some value'` becomes `(x <> 'some value' OR x IS NULL)`.
-- Use COALESCE or NVL to replace nulls with a value.
-  For example, `x + 1` becomes `NVL(numeric_value, 0)+1`
+- 修改不等式查询，使其包含 null 值。
+  例如，`x <> 'some value'` 改写为 `(x <> 'some value' OR x IS NULL)`。
+- 使用 COALESCE 或 NVL 将 null 替换为某个值。
+  例如，`x + 1` 改写为 `NVL(numeric_value, 0)+1`。
 
-Consider the following Druid datasource `null_example`:
+假设有以下 Druid 数据源 `null_example`：
 
 | `__time` | `string_example` | `number_example`|
 | -- | -- | -- |
@@ -311,7 +310,7 @@ Consider the following Druid datasource `null_example`:
 | `2024-01-02T00:00:00.000Z`| `empty`| 0 |
 | `2024-01-03T00:00:00.000Z`| `null`| null |
 
-Druid excludes null strings from equality comparisons. For example:
+Druid 在等值比较中会排除 null 字符串。例如：
 
 ```sql
 SELECT COUNT(*) AS count_example
@@ -319,9 +318,9 @@ FROM "null_example"
 WHERE "string_example"<> 'my_string'
 ```
 
-Druid returns 1 because null is considered unknown: neither equal nor unequal to the value.
+Druid 返回 1，因为 null 被视为未知：它既不等于该值，也不与该值不相等。
 
-To count null values in the result, you can use an OR operator:
+若要在结果中统计 null 值，可以使用 OR 运算符：
 
 ```sql
 SELECT COUNT(*) AS count_example
@@ -329,8 +328,8 @@ FROM "null_example"
 WHERE ("string_example"<> 'my_string') OR "string_example" IS NULL
 ```
 
-Druid returns 2.
-To achieve the same result, you can use IS DISTINCT FROM for null-safe comparison:
+Druid 返回 2。
+若要获得相同的结果，也可以使用 IS DISTINCT FROM 进行 null 安全的比较：
 
 ```sql
 SELECT COUNT(*) as count_example
@@ -338,14 +337,14 @@ FROM "null_example"
 WHERE "string_example" IS DISTINCT FROM 'my_string'
 ```
 
-Similarly, arithmetic operators on null return null. For example:
+同样，算术运算符作用于 null 时也会返回 null。例如：
 
 ```sql
 SELECT "number_example" + 1 AS additon_example
 FROM "null_example"
 ```
 
-Druid returns the following because null + any value is null for the ANSI SQL standard:
+根据 ANSI SQL 标准，null 加上任何值都为 null，因此 Druid 返回以下结果：
 
 | `addition_example`|
 | -- |
@@ -353,14 +352,14 @@ Druid returns the following because null + any value is null for the ANSI SQL st
 | 1 |
 | null |
 
-Use NVL to avoid nulls with arithmetic. For example:
+若要在算术运算中避免 null，请使用 NVL。例如：
 
 ```sql
 SELECT NVL("number_example",0) + 1 AS additon_example
 FROM "null_example"
 ```
 
-Druid returns the following:
+Druid 返回以下结果：
 
 | `addition_example` |
 | -- |
@@ -368,9 +367,9 @@ Druid returns the following:
 | 1 |
 | 1 |
 
-## Learn more
+## 了解更多 {#learn-more}
 
-See the following topics for more information:
- - [Null handling tutorial](../tutorials/tutorial-sql-null.md) to learn how the default null handling works in Druid.
- - [Null values](../querying/sql-data-types.md#null-values) for a description of Druid's null values.
- - [Handling null values](../design/segments.md#handling-null-values) for details about how Druid stores null values.
+更多信息请参阅以下主题：
+ - [Null 处理教程](../tutorials/tutorial-sql-null.md)，了解 Druid 默认的 null 处理方式。
+ - [Null 值](../querying/sql-data-types.md#null-values)，了解 Druid 的 null 值说明。
+ - [处理 null 值](../design/segments.md#handling-null-values)，了解 Druid 如何存储 null 值的详细信息。

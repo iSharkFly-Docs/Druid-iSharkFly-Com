@@ -1,6 +1,5 @@
 ---
-title: "Apache Druid vs Redshift"
-untranslated: true
+title: "Apache Druid 与 Redshift 的对比"
 ---
 
 <!--
@@ -22,42 +21,42 @@ untranslated: true
   ~ under the License.
   -->
 
-# Apache Druid vs Redshift
+# Apache Druid 与 Redshift 的对比
 
-### How does Druid compare to Redshift?
+### Druid 与 Redshift 有何不同？ {#how-does-druid-compare-to-redshift}
 
-In terms of drawing a differentiation, Redshift started out as ParAccel (Actian), which Amazon is licensing and has since heavily modified.
+从区别来看，Redshift 最初源自 ParAccel（Actian），Amazon 获得了其授权，并对其进行了大量修改。
 
-Aside from potential performance differences, there are some functional differences:
+除了潜在的性能差异之外，两者在功能上也存在一些不同：
 
-### Real-time data ingestion
+### 实时数据摄取 {#real-time-data-ingestion}
 
-Because Druid is optimized to provide insight against massive quantities of streaming data; it is able to load and aggregate data in real-time.
+Druid 针对海量流式数据的洞察进行了优化，因此能够实时加载和聚合数据。
 
-Generally traditional data warehouses including column stores work only with batch ingestion and are not optimal for streaming data in regularly.
+通常，包括列式存储在内的传统数据仓库仅支持批量摄取，并不适合定期处理流式数据。
 
-### Druid is a read oriented analytical data store
+### Druid 是面向读取的分析型数据存储 {#druid-is-a-read-oriented-analytical-data-store}
 
-Druid’s write semantics are not as fluid and does not support full joins (we support large table to small table joins). Redshift provides full SQL support including joins and insert/update statements.
+Druid 的写入语义不够灵活，并且不支持完整的 join（支持大表与小表之间的 join）。Redshift 提供完整的 SQL 支持，包括 join 以及 insert/update 语句。
 
-### Data distribution model
+### 数据分布模型 {#data-distribution-model}
 
-Druid’s data distribution is segment-based and leverages a highly available "deep" storage such as S3 or HDFS. Scaling up (or down) does not require massive copy actions or downtime; in fact, losing any number of Historical processes does not result in data loss because new Historical processes can always be brought up by reading data from "deep" storage.
+Druid 的数据分布基于段，并利用了高可用的“深度”存储，例如 S3 或 HDFS。扩容（或缩容）不需要大规模的数据复制操作，也无需停机；事实上，即使丢失任意数量的 Historical 进程，也不会导致数据丢失，因为可以从“深度”存储中读取数据，随时启动新的 Historical 进程。
 
-To contrast, ParAccel’s data distribution model is hash-based. Expanding the cluster requires re-hashing the data across the nodes, making it difficult to perform without taking downtime. Amazon’s Redshift works around this issue with a multi-step process:
+相比之下，ParAccel 的数据分布模型基于哈希。扩展集群需要在节点之间重新哈希数据，因此很难在不停机的情况下完成。Amazon 的 Redshift 通过以下多步流程绕过了这一问题：
 
-* set cluster into read-only mode
-* copy data from cluster to new cluster that exists in parallel
-* redirect traffic to new cluster
+* 将集群设置为只读模式
+* 将数据复制到并行存在的新集群
+* 将流量重定向到新集群
 
-### Replication strategy
+### 复制策略 {#replication-strategy}
 
-Druid employs segment-level data distribution meaning that more processes can be added and rebalanced without having to perform a staged swap. The replication strategy also makes all replicas available for querying. Replication is done automatically and without any impact to performance.
+Druid 采用基于段的数据分布，这意味着可以添加更多进程并进行重新均衡，而无需执行分阶段切换。复制策略还使所有副本都可用于查询。复制是自动完成的，并且不影响性能。
 
-ParAccel’s hash-based distribution generally means that replication is conducted via hot spares. This puts a numerical limit on the number of nodes you can lose without losing data, and this replication strategy often does not allow the hot spare to help share query load.
+ParAccel 基于哈希的分布通常意味着复制依赖于热备节点。这会限制在不丢失数据的前提下可以失去的节点数量，而且这种复制策略往往无法让热备节点分担查询负载。
 
-### Indexing strategy
+### 索引策略 {#indexing-strategy}
 
-Along with column oriented structures, Druid uses indexing structures to speed up query execution when a filter is provided. Indexing structures do increase storage overhead (and make it more difficult to allow for mutation), but they also significantly speed up queries.
+除了列式结构之外，Druid 还使用索引结构，在提供过滤条件时加快查询执行。索引结构确实会增加存储开销（并使数据变更更加困难），但它们能显著提升查询速度。
 
-ParAccel does not appear to employ indexing strategies.
+就目前所知，ParAccel 似乎并未采用索引策略。

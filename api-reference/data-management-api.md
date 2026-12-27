@@ -1,7 +1,6 @@
 ---
-title: "Data management API"
-sidebar_label: "Data management"
-untranslated: true
+title: "数据管理 API"
+sidebar_label: "数据管理"
 ---
 
 <!--
@@ -23,76 +22,76 @@ untranslated: true
   ~ under the License.
   -->
 
-# Data management API
+# 数据管理 API
 
-This topic describes the data management API endpoints for Apache&circledR; Druid.
-This includes information on how to mark segments as used or unused and delete them from Druid.
+本文介绍 Apache&circledR; Druid 的数据管理 API 端点。
+内容包括如何将段标记为已使用或未使用，以及如何从 Druid 中删除段。
 
-In this topic, `http://ROUTER_IP:ROUTER_PORT` is a placeholder for your Router service address and port.
-Replace it with the information for your deployment.
-For example, use `http://localhost:8888` for quickstart deployments.
+本文中，`http://ROUTER_IP:ROUTER_PORT` 是 Router 服务地址和端口的占位符。
+请将其替换为你的部署信息。
+例如，快速入门部署可使用 `http://localhost:8888`。
 
 :::info
-- Do not use these APIs while an indexing task or kill task is in progress for the same datasource and interval.
+- 当同一数据源和间隔上有摄取任务或 kill 任务正在运行时，请勿使用这些 API。
 :::
 
-## Segment management
+## 段管理 {#segment-management}
 
-You can mark segments as used by sending POST requests to the datasource, but the Coordinator may subsequently mark segments as unused if they meet any configured [drop rules](../operations/rule-configuration.md#drop-rules).
-Even if these API requests update segments to used, you still need to configure a [load rule](../operations/rule-configuration.md#load-rules) to load them onto Historical processes.
+你可以向数据源发送 POST 请求将段标记为已使用，但如果段符合任何已配置的[删除规则](../operations/rule-configuration.md#drop-rules)，Coordinator 随后可能会将其标记为未使用。
+即使这些 API 请求将段更新为已使用，你仍然需要配置[加载规则](../operations/rule-configuration.md#load-rules)，才能将这些段加载到 Historical 进程上。
 
-When you use these APIs concurrently with an indexing task or a kill task, the behavior is undefined.
-Druid terminates some segments and marks others as used.
-Furthermore, it is possible that all segments could be unused, yet an indexing task might still be able to read data from these segments and complete successfully.
+当你同时使用这些 API 和摄取任务或 kill 任务时，其行为是未定义的。
+Druid 可能会终止部分段，同时将其他段标记为已使用。
+此外，可能出现所有段都被标记为未使用的情况，但摄取任务仍能从这些段读取数据并成功完成。
 
-All of the following APIs, except [Segment deletion](#segment-deletion) are served by the Overlord as it is the service responsible for performing actions on segment metadata on behalf of indexing tasks.
-This makes it the single source of truth for segment metadata, thus ensuring a consistent view across the Druid cluster and allowing the Overlord to cache metadata to improve performance.
+除[段删除](#segment-deletion)之外，以下所有 API 均由 Overlord 提供服务，因为它负责代表摄取任务对段元数据执行操作。
+这使其成为段元数据的唯一可信来源，从而确保整个 Druid 集群视图的一致性，并允许 Overlord 缓存元数据以提高性能。
 
-### Segment IDs
+### 段 ID {#segment-ids}
 
-You must provide segment IDs when using many of the endpoints described in this topic.
-For information on segment IDs, see [Segment identification](../design/segments.md#segment-identification).
-For information on finding segment IDs in the web console, see [Segments](../operations/web-console.md#segments).
+使用本文介绍的许多端点时，必须提供段 ID。
+有关段 ID 的信息，请参阅[段标识](../design/segments.md#segment-identification)。
+有关在 Web 控制台中查找段 ID 的信息，请参阅[段](../operations/web-console.md#segments)。
 
-### Mark a single segment unused
+### 将单个段标记为未使用 {#mark-a-single-segment-unused}
 
-Marks the state of a segment as unused, using the segment ID.
-This is a "soft delete" of the segment from Historicals.
-To undo this action, [mark the segment used](#mark-a-single-segment-as-used).
+使用段 ID 将段的状态标记为未使用。
+这是从 Historical 上对段进行的“软删除”。
+若要撤销此操作，请[将该段标记为已使用](#mark-a-single-segment-as-used)。
 
-Note that this endpoint returns an HTTP `200 OK` response code even if the segment ID or datasource doesn't exist.
-Check the response payload to confirm if any segment was actually updated.
+请注意，即使段 ID 或数据源不存在，此端点也会返回 HTTP `200 OK` 响应码。
+请检查响应负载，以确认是否确实更新了任何段。
 
-#### URL
+#### URL {#url}
 
 `DELETE` `/druid/indexer/v1/datasources/{datasource}/segments/{segmentId}`
 
-#### Header
+#### 请求头 {#header}
 
-The following headers are required for this request:
+此请求需要以下请求头：
 
 ```json
 Content-Type: application/json
 Accept: application/json, text/plain
 ```
 
-#### Responses
+#### 响应 {#responses}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"1"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"1"}]'>
 
 <TabItem value="1">
 
 
-*Successfully updated segment*
+*成功更新段*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 请求示例 {#sample-request}
 
-The following example updates the segment `wikipedia_hour_2015-09-12T16:00:00.000Z_2015-09-12T17:00:00.000Z_2023-08-10T04:12:03.860Z` from datasource `wikipedia_hour` as `unused`.
+以下示例将数据源 `wikipedia_hour` 中的段 `wikipedia_hour_2015-09-12T16:00:00.000Z_2015-09-12T17:00:00.000Z_2023-08-10T04:12:03.860Z` 更新为 `unused`（未使用）。
 
 <Tabs :tabs='[{"label":"cURL","value":"2"},{"label":"HTTP","value":"3"}]'>
 
@@ -119,10 +118,10 @@ Accept: application/json, text/plain
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 响应示例 {#sample-response}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -132,40 +131,40 @@ Accept: application/json, text/plain
 ```
 </details>
 
-### Mark a single segment as used
+### 将单个段标记为已使用 {#mark-a-single-segment-as-used}
 
-Marks the state of a segment as used, using the segment ID.
+使用段 ID 将段的状态标记为已使用。
 
-#### URL
+#### URL {#url-1}
 
 `POST` `/druid/indexer/v1/datasources/{datasource}/segments/{segmentId}`
 
-#### Header
+#### 请求头 {#header-1}
 
-The following headers are required for this request:
+此请求需要以下请求头：
 
 ```json
 Content-Type: application/json
 Accept: application/json, text/plain
 ```
 
-#### Responses
+#### 响应 {#responses-1}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"4"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"4"}]'>
 
 <TabItem value="4">
 
 
-*Successfully updated segments*
+*成功更新段*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 请求示例 {#sample-request-1}
 
-The following example updates the segment with ID `wikipedia_hour_2015-09-12T18:00:00.000Z_2015-09-12T19:00:00.000Z_2023-08-10T04:12:03.860Z` to used.
+以下示例将 ID 为 `wikipedia_hour_2015-09-12T18:00:00.000Z_2015-09-12T19:00:00.000Z_2023-08-10T04:12:03.860Z` 的段更新为已使用。
 
 <Tabs :tabs='[{"label":"cURL","value":"5"},{"label":"HTTP","value":"6"}]'>
 
@@ -192,10 +191,10 @@ Accept: application/json, text/plain
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 响应示例 {#sample-response-1}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -205,58 +204,57 @@ Accept: application/json, text/plain
 ```
 </details>
 
-### Mark a group of segments unused
+### 将一组段标记为未使用 {#mark-a-group-of-segments-unused}
 
-Marks the state of a group of segments as unused, using an array of segment IDs or an interval.
-Pass the array of segment IDs or interval as a JSON object in the request body.
+使用段 ID 数组或间隔，将一组段的状态标记为未使用。
+将段 ID 数组或间隔以 JSON 对象的形式放在请求体中传递。
 
-For the interval, specify the start and end times as ISO 8601 strings to identify segments inclusive of the start time and exclusive of the end time.
-Optionally, specify an array of segment versions with interval. Druid updates only the segments completely contained
-within the specified interval that match the optional list of versions; partially overlapping segments are not affected.
+对于间隔，请以 ISO 8601 字符串指定开始和结束时间，以识别包含开始时间、不包含结束时间的段。
+你还可以选择在间隔的同时指定段版本数组。Druid 仅更新完全包含在指定间隔内且与可选版本列表匹配的段；部分重叠的段不受影响。
 
-#### URL
+#### URL {#url-2}
 
 `POST` `/druid/indexer/v1/datasources/{datasource}/markUnused`
 
-#### Request body
+#### 请求体 {#request-body}
 
-The group of segments is sent as a JSON request payload that accepts the following properties:
+这组段以 JSON 请求负载的形式发送，接受以下属性：
 
-|Property|Description|Required|Example|
+|属性|描述|是否必需|示例|
 |--------|-----------|--------|-------|
-|`interval`|ISO 8601 segments interval.|Yes, if `segmentIds` is not specified.|`"2015-09-12T03:00:00.000Z/2015-09-12T05:00:00.000Z"`|
-|`segmentIds`|List of segment IDs.|Yes, if `interval` is not specified.|`["segmentId1", "segmentId2"]`|
-|`versions`|List of segment versions. Must be provided with `interval`.|No.|`["2024-03-14T16:00:04.086Z", ""2024-03-12T16:00:04.086Z"]`|
+|`interval`|ISO 8601 段间隔。|如果未指定 `segmentIds`，则为是。|`"2015-09-12T03:00:00.000Z/2015-09-12T05:00:00.000Z"`|
+|`segmentIds`|段 ID 列表。|如果未指定 `interval`，则为是。|`["segmentId1", "segmentId2"]`|
+|`versions`|段版本列表。必须与 `interval` 一起提供。|否。|`["2024-03-14T16:00:04.086Z", ""2024-03-12T16:00:04.086Z"]`|
 
-#### Responses
+#### 响应 {#responses-2}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"7"},{"label":"204 NO CONTENT","value":"8"},{"label":"400 BAD REQUEST","value":"9"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"7"},{"label":"204 无内容","value":"8"},{"label":"400 错误请求","value":"9"}]'>
 
 <TabItem value="7">
 
 
-*Successfully updated segments*
+*成功更新段*
 
 </TabItem>
 <TabItem value="8">
 
 
-*Invalid datasource name*
+*数据源名称无效*
 
 </TabItem>
 <TabItem value="9">
 
 
-*Invalid request payload*
+*请求负载无效*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 请求示例 {#sample-request-2}
 
-The following example marks two segments from the `wikipedia_hour` datasource unused based on their segment IDs.
+以下示例根据段 ID 将 `wikipedia_hour` 数据源中的两个段标记为未使用。
 
 <Tabs :tabs='[{"label":"cURL","value":"10"},{"label":"HTTP","value":"11"}]'>
 
@@ -295,10 +293,10 @@ Content-Length: 230
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 响应示例 {#sample-response-2}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -307,58 +305,57 @@ Content-Length: 230
 ```
 </details>
 
-### Mark a group of segments used
+### 将一组段标记为已使用 {#mark-a-group-of-segments-used}
 
-Marks the state of a group of segments as used, using an array of segment IDs or an interval.
-Pass the array of segment IDs or interval as a JSON object in the request body.
+使用段 ID 数组或间隔，将一组段的状态标记为已使用。
+将段 ID 数组或间隔以 JSON 对象的形式放在请求体中传递。
 
-For the interval, specify the start and end times as ISO 8601 strings to identify segments inclusive of the start time and exclusive of the end time.
-Optionally, specify an array of segment versions with interval. Druid updates only the segments completely contained
-within the specified interval that match the optional list of versions; partially overlapping segments are not affected.
+对于间隔，请以 ISO 8601 字符串指定开始和结束时间，以识别包含开始时间、不包含结束时间的段。
+你还可以选择在间隔的同时指定段版本数组。Druid 仅更新完全包含在指定间隔内且与可选版本列表匹配的段；部分重叠的段不受影响。
 
-#### URL
+#### URL {#url-3}
 
 `POST` `/druid/indexer/v1/datasources/{datasource}/markUsed`
 
-#### Request body
+#### 请求体 {#request-body-1}
 
-The group of segments is sent as a JSON request payload that accepts the following properties:
+这组段以 JSON 请求负载的形式发送，接受以下属性：
 
-|Property|Description|Required|Example|
+|属性|描述|是否必需|示例|
 |--------|-----------|--------|-------|
-|`interval`|ISO 8601 segments interval.|Yes, if `segmentIds` is not specified.|`"2015-09-12T03:00:00.000Z/2015-09-12T05:00:00.000Z"`|
-|`segmentIds`|List of segment IDs.|Yes, if `interval` is not specified.|`["segmentId1", "segmentId2"]`|
-|`versions`|List of segment versions. Must be provided with `interval`.|No.|`["2024-03-14T16:00:04.086Z", ""2024-03-12T16:00:04.086Z"]`|
+|`interval`|ISO 8601 段间隔。|如果未指定 `segmentIds`，则为是。|`"2015-09-12T03:00:00.000Z/2015-09-12T05:00:00.000Z"`|
+|`segmentIds`|段 ID 列表。|如果未指定 `interval`，则为是。|`["segmentId1", "segmentId2"]`|
+|`versions`|段版本列表。必须与 `interval` 一起提供。|否。|`["2024-03-14T16:00:04.086Z", ""2024-03-12T16:00:04.086Z"]`|
 
-#### Responses
+#### 响应 {#responses-3}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"12"},{"label":"204 NO CONTENT","value":"13"},{"label":"400 BAD REQUEST","value":"14"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"12"},{"label":"204 无内容","value":"13"},{"label":"400 错误请求","value":"14"}]'>
 
 <TabItem value="12">
 
 
-*Successfully updated segments*
+*成功更新段*
 
 </TabItem>
 <TabItem value="13">
 
 
-*Invalid datasource name*
+*数据源名称无效*
 
 </TabItem>
 <TabItem value="14">
 
 
-*Invalid request payload*
+*请求负载无效*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 请求示例 {#sample-request-3}
 
-The following example marks two segments from the `wikipedia_hour` datasource used based on their segment IDs.
+以下示例根据段 ID 将 `wikipedia_hour` 数据源中的两个段标记为已使用。
 
 <Tabs :tabs='[{"label":"cURL","value":"15"},{"label":"HTTP","value":"16"}]'>
 
@@ -397,10 +394,10 @@ Content-Length: 230
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 响应示例 {#sample-response-3}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -409,33 +406,33 @@ Content-Length: 230
 ```
 </details>
 
-### Mark all segments unused
+### 将所有段标记为未使用 {#mark-all-segments-unused}
 
-Marks the state of all segments of a datasource as unused.
-This action performs a "soft delete" of the segments from Historicals.
+将数据源的所有段的状态标记为未使用。
+此操作会从 Historical 上对段执行“软删除”。
 
-Note that this endpoint returns an HTTP `200 OK` response code even if the datasource doesn't exist.
-Check the response payload to confirm if any segment was actually updated.
+请注意，即使数据源不存在，此端点也会返回 HTTP `200 OK` 响应码。
+请检查响应负载，以确认是否确实更新了任何段。
 
-#### URL
+#### URL {#url-4}
 
 `DELETE` `/druid/indexer/v1/datasources/{datasource}`
 
-#### Responses
+#### 响应 {#responses-4}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"17"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"17"}]'>
 
 <TabItem value="17">
 
 
-*Successfully updated segments*
+*成功更新段*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 请求示例 {#sample-request-4}
 
 <Tabs :tabs='[{"label":"cURL","value":"18"},{"label":"HTTP","value":"19"}]'>
 
@@ -458,10 +455,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 响应示例 {#sample-response-4}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -470,45 +467,45 @@ Host: http://ROUTER_IP:ROUTER_PORT
 ```
 </details>
 
-### Mark all non-overshadowed segments used
+### 将所有未被覆盖的段标记为已使用 {#mark-all-non-overshadowed-segments-used}
 
-Marks the state of all unused segments of a datasource as used given that they are not already overshadowed by other segments.
-The endpoint returns the number of changed segments.
+在段未被其他段覆盖的前提下，将数据源中所有未使用段的状态标记为已使用。
+该端点会返回已更改段的数量。
 
-Note that this endpoint returns an HTTP `200 OK` response code even if the datasource doesn't exist.
-Check the response payload to get the number of segments actually updated.
+请注意，即使数据源不存在，此端点也会返回 HTTP `200 OK` 响应码。
+请检查响应负载，以获取实际更新的段数量。
 
-#### URL
+#### URL {#url-5}
 
 `POST` `/druid/indexer/v1/datasources/{datasource}`
 
-#### Header
+#### 请求头 {#header-2}
 
-The following headers are required for this request:
+此请求需要以下请求头：
 
 ```json
 Content-Type: application/json
 Accept: application/json, text/plain
 ```
 
-#### Responses
+#### 响应 {#responses-5}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"20"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"20"}]'>
 
 <TabItem value="20">
 
 
-*Successfully updated segments*
+*成功更新段*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 请求示例 {#sample-request-5}
 
-The following example updates all unused segments of `wikipedia_hour` to used.
-`wikipedia_hour` contains one unused segment eligible to be marked as used.
+以下示例将 `wikipedia_hour` 的所有未使用段更新为已使用。
+`wikipedia_hour` 包含一个可被标记为已使用的未使用段。
 
 <Tabs :tabs='[{"label":"cURL","value":"21"},{"label":"HTTP","value":"22"}]'>
 
@@ -535,10 +532,10 @@ Accept: application/json, text/plain
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 响应示例 {#sample-response-5}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -547,35 +544,35 @@ Accept: application/json, text/plain
 ```
 </details>
 
-## Segment deletion
+## 段删除 {#segment-deletion}
 
-### Permanently delete segments
+### 永久删除段 {#permanently-delete-segments}
 
-The DELETE endpoint sends a [kill task](../ingestion/tasks.md) for a given interval and datasource. The interval value is an ISO 8601 string delimited by `_`. This request permanently deletes all metadata for unused segments and removes them from deep storage.
+DELETE 端点会为指定的间隔和数据源发送一个 [kill 任务](../ingestion/tasks.md)。间隔值是以 `_` 分隔的 ISO 8601 字符串。此请求会永久删除所有未使用段的元数据，并将其从深度存储中移除。
 
-Note that this endpoint returns an HTTP `200 OK` response code even if the datasource doesn't exist.
+请注意，即使数据源不存在，此端点也会返回 HTTP `200 OK` 响应码。
 
-#### URL
+#### URL {#url-6}
 
 `DELETE` `/druid/coordinator/v1/datasources/{datasource}/intervals/{interval}`
 
-#### Responses
+#### 响应 {#responses-6}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"23"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"23"}]'>
 
 <TabItem value="23">
 
 
-*Successfully sent kill task*
+*成功发送 kill 任务*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 请求示例 {#sample-request-6}
 
-The following example sends a kill task to permanently delete segments in the datasource `wikipedia_hour` from the interval `2015-09-12` to `2015-09-13`.
+以下示例发送一个 kill 任务，用于永久删除数据源 `wikipedia_hour` 中时间间隔为 `2015-09-12` 至 `2015-09-13` 的段。
 
 <Tabs :tabs='[{"label":"cURL","value":"24"},{"label":"HTTP","value":"25"}]'>
 
@@ -598,6 +595,6 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 响应示例 {#sample-response-6}
 
-A successful request returns an HTTP `200 OK` and an empty response body.
+成功的请求会返回 HTTP `200 OK` 和空的响应体。

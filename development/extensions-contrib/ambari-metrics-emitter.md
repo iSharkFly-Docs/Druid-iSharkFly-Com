@@ -1,6 +1,5 @@
 ---
 title: "Ambari Metrics Emitter"
-untranslated: true
 ---
 
 <!--
@@ -24,55 +23,55 @@ untranslated: true
 
 # Ambari Metrics Emitter
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `ambari-metrics-emitter` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `ambari-metrics-emitter`。
 
-## Introduction
+## 简介 {#introduction}
 
-This extension emits Druid metrics to an ambari-metrics carbon server. Events are sent after been pickled (i.e., batched). The size of the batch is configurable.
+此扩展将 Druid 指标发送到 ambari-metrics carbon 服务器。事件会先经过 pickle 处理（即批量打包）再发送。批次大小可以配置。
 
-## Configuration
+## 配置 {#configuration}
 
-All the configuration parameters for ambari-metrics emitter are under `druid.emitter.ambari-metrics`.
+ambari-metrics emitter 的所有配置参数都位于 `druid.emitter.ambari-metrics` 下。
 
-|property|description|required?|default|
+|属性|描述|是否必需|默认值|
 |--------|-----------|---------|-------|
-|`druid.emitter.ambari-metrics.hostname`|The hostname of the ambari-metrics server.|yes|none|
-|`druid.emitter.ambari-metrics.port`|The port of the ambari-metrics server.|yes|none|
-|`druid.emitter.ambari-metrics.protocol`|The protocol used to send metrics to ambari metrics collector. One of http/https|no|http|
-|`druid.emitter.ambari-metrics.trustStorePath`|Path to trustStore to be used for https|no|none|
-|`druid.emitter.ambari-metrics.trustStoreType`|trustStore type to be used for https|no|none|
-|`druid.emitter.ambari-metrics.trustStoreType`|trustStore password to be used for https|no|none|
-|`druid.emitter.ambari-metrics.batchSize`|Number of events to send as one batch.|no|100|
-|`druid.emitter.ambari-metrics.eventConverter`| Filter and converter of druid events to ambari-metrics timeline event(please see next section). |yes|none|
-|`druid.emitter.ambari-metrics.flushPeriod` | Queue flushing period in milliseconds. |no|1 minute|
-|`druid.emitter.ambari-metrics.maxQueueSize`| Maximum size of the queue used to buffer events. |no|`MAX_INT`|
-|`druid.emitter.ambari-metrics.alertEmitters`| List of emitters where alerts will be forwarded to. |no| empty list (no forwarding)|
-|`druid.emitter.ambari-metrics.emitWaitTime` | wait time in milliseconds to try to send the event otherwise emitter will throwing event. |no|0|
-|`druid.emitter.ambari-metrics.waitForEventTime` | waiting time in milliseconds if necessary for an event to become available. |no|1000 (1 sec)|
+|`druid.emitter.ambari-metrics.hostname`|ambari-metrics 服务器的主机名。|是|无|
+|`druid.emitter.ambari-metrics.port`|ambari-metrics 服务器的端口。|是|无|
+|`druid.emitter.ambari-metrics.protocol`|用于向 ambari metrics collector 发送指标的协议，可选 http/https。|否|http|
+|`druid.emitter.ambari-metrics.trustStorePath`|用于 https 的 trustStore 路径。|否|无|
+|`druid.emitter.ambari-metrics.trustStoreType`|用于 https 的 trustStore 类型。|否|无|
+|`druid.emitter.ambari-metrics.trustStoreType`|用于 https 的 trustStore 密码。|否|无|
+|`druid.emitter.ambari-metrics.batchSize`|作为一个批次发送的事件数量。|否|100|
+|`druid.emitter.ambari-metrics.eventConverter`| 将 Druid 事件过滤并转换为 ambari-metrics 时间线事件的转换器（请参阅下一节）。|是|无|
+|`druid.emitter.ambari-metrics.flushPeriod` | 队列刷新周期（毫秒）。|否|1 分钟|
+|`druid.emitter.ambari-metrics.maxQueueSize`| 用于缓冲事件的队列的最大大小。|否|`MAX_INT`|
+|`druid.emitter.ambari-metrics.alertEmitters`| 告警将被转发到的 emitter 列表。|否|空列表（不转发）|
+|`druid.emitter.ambari-metrics.emitWaitTime` | 尝试发送事件的等待时间（毫秒），超时后 emitter 将抛出事件。|否|0|
+|`druid.emitter.ambari-metrics.waitForEventTime` | 如有必要，等待事件可用的时间（毫秒）。|否|1000（1 秒）|
 
-### Druid to Ambari Metrics Timeline Event Converter
+### Druid 到 Ambari Metrics 时间线事件转换器 {#druid-to-ambari-metrics-timeline-event-converter}
 
-Ambari Metrics Timeline Event Converter defines a mapping between druid metrics name plus dimensions to a timeline event metricName.
-ambari-metrics metric path is organized using the following schema:
+Ambari Metrics 时间线事件转换器定义了 Druid 指标名称加维度与时间线事件 metricName 之间的映射。
+ambari-metrics 指标路径使用以下格式组织：
 `<namespacePrefix>.[<druid service name>].[<druid hostname>].<druid metrics dimensions>.<druid metrics name>`
-Properly naming the metrics is critical to avoid conflicts, confusing data and potentially wrong interpretation later on.
+为指标正确命名对于避免冲突、数据混乱以及后续可能出现的错误解释至关重要。
 
-Example `druid.historical.hist-host1:8080.MyDataSourceName.GroupBy.query/time`:
+示例 `druid.historical.hist-host1:8080.MyDataSourceName.GroupBy.query/time`：
 
- * `druid` -> namespace prefix
- * `historical` -> service name
- * `hist-host1:8080` -> druid hostname
- * `MyDataSourceName` -> dimension value
- * `GroupBy` -> dimension value
- * `query/time` -> metric name
+ * `druid` -> 命名空间前缀
+ * `historical` -> 服务名称
+ * `hist-host1:8080` -> Druid 主机名
+ * `MyDataSourceName` -> 维度值
+ * `GroupBy` -> 维度值
+ * `query/time` -> 指标名称
 
-We have two different implementation of event converter:
+事件转换器有两种不同的实现：
 
-#### Send-All converter
+#### 全量发送转换器 {#send-all-converter}
 
-The first implementation called `all`, will send all the druid service metrics events.
-The path will be in the form `<namespacePrefix>.[<druid service name>].[<druid hostname>].<dimensions values ordered by dimension's name>.<metric>`
-User has control of `<namespacePrefix>.[<druid service name>].[<druid hostname>].`
+第一种实现名为 `all`，会发送所有 Druid 服务的指标事件。
+路径格式为 `<namespacePrefix>.[<druid service name>].[<druid hostname>].<dimensions values ordered by dimension's name>.<metric>`
+用户可以控制 `<namespacePrefix>.[<druid service name>].[<druid hostname>].` 部分。
 
 ```json
 
@@ -80,15 +79,15 @@ druid.emitter.ambari-metrics.eventConverter={"type":"all", "namespacePrefix": "d
 
 ```
 
-#### White-list based converter
+#### 基于白名单的转换器 {#white-list-based-converter}
 
-The second implementation called `whiteList`, will send only the white listed metrics and dimensions.
-Same as for the `all` converter user has control of `<namespacePrefix>.[<druid service name>].[<druid hostname>].`
-White-list based converter comes with the following  default white list map located under resources in `./src/main/resources/defaultWhiteListMap.json`
+第二种实现名为 `whiteList`，只会发送白名单中的指标和维度。
+与 `all` 转换器相同，用户可以控制 `<namespacePrefix>.[<druid service name>].[<druid hostname>].` 部分。
+基于白名单的转换器自带默认白名单映射，位于 `./src/main/resources/defaultWhiteListMap.json` 中的资源目录下。
 
-Although user can override the default white list map by supplying a property called `mapPath`.
-This property is a String containing  the path for the file containing **white list map JSON object**.
-For example the following converter will read the map from the file `/pathPrefix/fileName.json`.
+不过，用户可以通过提供名为 `mapPath` 的属性来覆盖默认白名单映射。
+该属性是一个字符串，包含存放**白名单映射 JSON 对象**的文件路径。
+例如，以下转换器将从文件 `/pathPrefix/fileName.json` 读取映射。
 
 ```json
 
@@ -96,4 +95,4 @@ druid.emitter.ambari-metrics.eventConverter={"type":"whiteList", "namespacePrefi
 
 ```
 
-**Druid emits a huge number of metrics we highly recommend to use the `whiteList` converter**
+**Druid 会发出大量指标，我们强烈建议使用 `whiteList` 转换器**

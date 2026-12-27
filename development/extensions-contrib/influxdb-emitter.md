@@ -1,6 +1,5 @@
 ---
 title: "InfluxDB Emitter"
-untranslated: true
 ---
 
 <!--
@@ -24,56 +23,54 @@ untranslated: true
 
 # InfluxDB Emitter
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `druid-influxdb-emitter` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `druid-influxdb-emitter`。
 
-## Introduction
+## 简介 {#introduction}
 
-This extension emits druid metrics to [InfluxDB](https://www.influxdata.com/time-series-platform/influxdb/) over HTTP. Currently this emitter only emits service metric events to InfluxDB (See [Druid metrics](../../operations/metrics.md) for a list of metrics).
-When a metric event is fired it is added to a queue of events. After a configurable amount of time, the events on the queue are transformed to InfluxDB's line protocol
-and POSTed to the InfluxDB HTTP API. The entire queue is flushed at this point. The queue is also flushed as the emitter is shutdown.
+此扩展通过 HTTP 将 Druid 指标发送到 [InfluxDB](https://www.influxdata.com/time-series-platform/influxdb/)。目前，此 emitter 只会将服务指标事件发送到 InfluxDB（有关指标列表，请参阅 [Druid 指标](../../operations/metrics.md)）。
+指标事件触发后会被添加到事件队列中。经过可配置的时间后，队列中的事件会被转换为 InfluxDB 的 line protocol 并通过 POST 发送到 InfluxDB HTTP API。此时整个队列会被刷新。emitter 关闭时也会刷新队列。
 
-Note that authentication and authorization must be [enabled](https://docs.influxdata.com/influxdb/v1.7/administration/authentication_and_authorization/) on the InfluxDB server.
+请注意，InfluxDB 服务器上必须[启用](https://docs.influxdata.com/influxdb/v1.7/administration/authentication_and_authorization/)认证和授权。
 
-## Configuration
+## 配置 {#configuration}
 
-All the configuration parameters for the influxdb emitter are under `druid.emitter.influxdb`.
+influxdb emitter 的所有配置参数都位于 `druid.emitter.influxdb` 下。
 
-|Property|Description|Required?|Default|
+|属性|描述|是否必需|默认值|
 |--------|-----------|---------|-------|
-|`druid.emitter.influxdb.hostname`|The hostname of the InfluxDB server.|Yes|N/A|
-|`druid.emitter.influxdb.port`|The port of the InfluxDB server.|No|8086|
-|`druid.emitter.influxdb.protocol`|The protocol used to send metrics to InfluxDB. One of http/https|No|http|
-|`druid.emitter.influxdb.trustStorePath`|The path to the trustStore to be used for https|No|none|
-|`druid.emitter.influxdb.trustStoreType`|The trustStore type to be used for https|No|`jks`|
-|`druid.emitter.influxdb.trustStorePassword`|The trustStore password to be used for https|No|none|
-|`druid.emitter.influxdb.databaseName`|The name of the database in InfluxDB.|Yes|N/A|
-|`druid.emitter.influxdb.maxQueueSize`|The size of the queue that holds events.|No|Integer.MAX_VALUE(=2^31-1)|
-|`druid.emitter.influxdb.flushPeriod`|How often (in milliseconds) the events queue is parsed into Line Protocol and POSTed to InfluxDB.|No|60000|
-|`druid.emitter.influxdb.flushDelay`|How long (in milliseconds) the scheduled method will wait until it first runs.|No|60000|
-|`druid.emitter.influxdb.influxdbUserName`|The username for authenticating with the InfluxDB database.|Yes|N/A|
-|`druid.emitter.influxdb.influxdbPassword`|The password of the database authorized user|Yes|N/A|
-|`druid.emitter.influxdb.dimensionWhitelist`|A whitelist of metric dimensions to include as tags|No|`["dataSource","type","numMetrics","numDimensions","threshold","dimension","taskType","taskStatus","tier"]`|
+|`druid.emitter.influxdb.hostname`|InfluxDB 服务器的主机名。|是|N/A|
+|`druid.emitter.influxdb.port`|InfluxDB 服务器的端口。|否|8086|
+|`druid.emitter.influxdb.protocol`|用于向 InfluxDB 发送指标的协议，可选 http/https。|否|http|
+|`druid.emitter.influxdb.trustStorePath`|用于 https 的 trustStore 路径。|否|none|
+|`druid.emitter.influxdb.trustStoreType`|用于 https 的 trustStore 类型。|否|`jks`|
+|`druid.emitter.influxdb.trustStorePassword`|用于 https 的 trustStore 密码。|否|none|
+|`druid.emitter.influxdb.databaseName`|InfluxDB 中数据库的名称。|是|N/A|
+|`druid.emitter.influxdb.maxQueueSize`|保存事件的队列大小。|否|Integer.MAX_VALUE(=2^31-1)|
+|`druid.emitter.influxdb.flushPeriod`|将事件队列解析为 Line Protocol 并通过 POST 发送到 InfluxDB 的频率（毫秒）。|否|60000|
+|`druid.emitter.influxdb.flushDelay`|计划方法在首次运行前等待的时间（毫秒）。|否|60000|
+|`druid.emitter.influxdb.influxdbUserName`|用于向 InfluxDB 数据库进行认证的用户名。|是|N/A|
+|`druid.emitter.influxdb.influxdbPassword`|已授权用户的数据库密码。|是|N/A|
+|`druid.emitter.influxdb.dimensionWhitelist`|要作为 tag 包含的指标维度白名单。|否|`["dataSource","type","numMetrics","numDimensions","threshold","dimension","taskType","taskStatus","tier"]`|
 
-## InfluxDB Line Protocol
+## InfluxDB Line Protocol {#influxdb-line-protocol}
 
-An example of how this emitter parses a Druid metric event into InfluxDB's [line protocol](https://docs.influxdata.com/influxdb/v1.7/write_protocols/line_protocol_reference/) is given here:
+下面给出了此 emitter 如何将 Druid 指标事件解析为 InfluxDB [line protocol](https://docs.influxdata.com/influxdb/v1.7/write_protocols/line_protocol_reference/) 的示例：
 
-The syntax of the line protocol is :
+line protocol 的语法为：
 
 `<measurement>[,<tag_key>=<tag_value>[,<tag_key>=<tag_value>]] <field_key>=<field_value>[,<field_key>=<field_value>] [<timestamp>]`
 
-where timestamp is in nanoseconds since epoch.
+其中 timestamp 为自纪元以来的纳秒数。
 
-A typical service metric event as recorded by Druid's logging emitter is: `Event [{"feed":"metrics","timestamp":"2017-10-31T09:09:06.857Z","service":"druid/historical","host":"historical001:8083","version":"0.11.0-SNAPSHOT","metric":"query/cache/total/hits","value":34787256}]`.
+Druid 的 logging emitter 记录的典型服务指标事件如下：`Event [{"feed":"metrics","timestamp":"2017-10-31T09:09:06.857Z","service":"druid/historical","host":"historical001:8083","version":"0.11.0-SNAPSHOT","metric":"query/cache/total/hits","value":34787256}]`。
 
-This event is parsed into line protocol according to these rules:
+此事件会按照以下规则解析为 line protocol：
 
-* The measurement becomes druid_query since query is the first part of the metric.
-* The tags are service=druid/historical, hostname=historical001, metric=druid_cache_total. (The metric tag is the middle part of the druid metric separated with _ and preceded by druid_. Another example would be if an event has metric=query/time then there is no middle part and hence no metric tag)
-* The field is druid_hits since this is the last part of the metric.
+* measurement 为 druid_query，因为 query 是指标的第一部分。
+* tag 为 service=druid/historical、hostname=historical001、metric=druid_cache_total。（metric tag 是 druid 指标中以 _ 分隔、位于 druid_ 之后的中间部分。另一个例子是，如果事件的 metric=query/time，则没有中间部分，因此也就没有 metric tag。）
+* field 为 druid_hits，因为它是指标的最后一部分。
 
-This gives the following String which can be POSTed to InfluxDB: `"druid_query,service=druid/historical,hostname=historical001,metric=druid_cache_total druid_hits=34787256 1509440946857000000"`
+这将得到以下可以通过 POST 发送到 InfluxDB 的字符串：`"druid_query,service=druid/historical,hostname=historical001,metric=druid_cache_total druid_hits=34787256 1509440946857000000"`
 
-The InfluxDB emitter has a white list of dimensions
-which will be added as a tag to the line protocol string if the metric has a dimension from the white list.
-The value of the dimension is sanitized such that every occurrence of a dot or whitespace is replaced with a `_` .
+InfluxDB emitter 有一个维度白名单。如果指标包含白名单中的维度，该维度就会作为 tag 添加到 line protocol 字符串中。
+维度的值会被清理，即将每个点号或空白字符替换为 `_`。

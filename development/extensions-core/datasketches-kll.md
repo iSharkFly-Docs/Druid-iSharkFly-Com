@@ -1,6 +1,5 @@
 ---
-title: "DataSketches KLL Sketch module"
-untranslated: true
+title: "DataSketches KLL Sketch 模块"
 ---
 
 <!--
@@ -22,27 +21,27 @@ untranslated: true
   ~ under the License.
   -->
 
-# DataSketches KLL Sketch module
+# DataSketches KLL Sketch 模块
 
-This module provides Apache&circledR; Druid aggregators based on numeric quantiles KllFloatsSketch and KllDoublesSketch from [Apache DataSketches](https://datasketches.apache.org/) library. KLL quantiles sketch is a mergeable streaming algorithm to estimate the distribution of values, and approximately answer queries about the rank of a value, probability mass function of the distribution (PMF) or histogram, cumulative distribution function (CDF), and quantiles (median, min, max, 95th percentile and such). See [Quantiles Sketch Overview](https://datasketches.apache.org/docs/Quantiles/QuantilesSketchOverview.html). This document applies to both KllFloatsSketch and KllDoublesSketch. Only one of them will be used in the examples.
+该模块提供基于 [Apache DataSketches](https://datasketches.apache.org/) 库中数值分位数 KllFloatsSketch 和 KllDoublesSketch 的 Apache&circledR; Druid 聚合器。KLL 分位数 sketch 是一种可合并的流式算法，用于估计值的分布，并可近似回答以下查询：值的秩、分布的概率质量函数（PMF）或直方图、累积分布函数（CDF），以及分位数（中位数、最小值、最大值、第 95 百分位数等）。参见 [Quantiles Sketch 概述](https://datasketches.apache.org/docs/Quantiles/QuantilesSketchOverview.html)。本文档同时适用于 KllFloatsSketch 和 KllDoublesSketch，示例中仅使用其中一种。
 
-There are three major modes of operation:
+有三种主要的运行模式：
 
-1. Ingesting sketches built outside of Druid (say, with Pig or Hive)
-2. Building sketches from raw data during ingestion
-3. Building sketches from raw data at query time
+1. 摄取在 Druid 之外构建的 sketch（例如使用 Pig 或 Hive 构建）
+2. 在摄取时由原始数据构建 sketch
+3. 在查询时由原始数据构建 sketch
 
-To use this aggregator, make sure you [include](../../configuration/extensions.md#loading-extensions) the extension in your config file:
+要使用该聚合器，请确保在配置文件中[加载](../../configuration/extensions.md#loading-extensions)该扩展：
 
 ```
 druid.extensions.loadList=["druid-datasketches"]
 ```
 
-For additional sketch types supported in Druid, see [DataSketches extension](datasketches-extension.md).
+有关 Druid 支持的其他 sketch 类型，请参阅 [DataSketches 扩展](datasketches-extension.md)。
 
-## Aggregator
+## 聚合器 {#aggregator}
 
-The result of the aggregation is a KllFloatsSketch or KllDoublesSketch that is the union of all sketches either built from raw data or read from the segments.
+聚合的结果是一个 KllFloatsSketch 或 KllDoublesSketch，它是所有 sketch 的并集，这些 sketch 可以是由原始数据构建的，也可以是从段中读取的。
 
 ```json
 {
@@ -53,19 +52,19 @@ The result of the aggregation is a KllFloatsSketch or KllDoublesSketch that is t
  }
 ```
 
-|Property|Description|Required?|
+|属性|描述|是否必需？|
 |--------|-----------|---------|
-|`type`|Either "KllFloatsSketch" or "KllDoublesSketch"|yes|
-|`name`|A String for the output (result) name of the calculation.|yes|
-|`fieldName`|String for the name of the input field, which may contain sketches or raw numeric values.|yes|
-|`k`|Parameter that determines the accuracy and size of the sketch. Higher k means higher accuracy but more space to store sketches. Must be from 8 to 65535. See [KLL Sketch Accuracy and Size](https://datasketches.apache.org/docs/KLL/KLLAccuracyAndSize.html).|no, defaults to 200|
-|`maxStreamLength`|This parameter defines the number of items that can be presented to each sketch before it may need to move from off-heap to on-heap memory. This is relevant to query types that use off-heap memory, including [TopN](../../querying/topnquery.md) and [GroupBy](../../querying/groupbyquery.md). Ideally, should be set high enough such that most sketches can stay off-heap.|no, defaults to 1000000000|
+|`type`|"KllFloatsSketch" 或 "KllDoublesSketch"|是|
+|`name`|计算结果（输出）名称的字符串。|是|
+|`fieldName`|输入字段名称的字符串，该字段可以包含 sketch 或原始数值。|是|
+|`k`|决定 sketch 精度和大小的参数。k 越大精度越高，但存储 sketch 所需的空间也越多。必须在 8 到 65535 之间。详见 [KLL Sketch 精度与大小](https://datasketches.apache.org/docs/KLL/KLLAccuracyAndSize.html)。|否，默认为 200|
+|`maxStreamLength`|该参数定义了每个 sketch 在可能需要从堆外内存移动到堆内内存之前，可以接收的元素数量。这与使用堆外内存的查询类型相关，包括 [TopN](../../querying/topnquery.md) 和 [GroupBy](../../querying/groupbyquery.md)。理想情况下，应将其设置得足够高，以便大多数 sketch 都能保留在堆外内存中。|否，默认为 1000000000|
 
-## Post aggregators
+## 后聚合器 {#post-aggregators}
 
-### Quantile
+### 分位数 {#quantile}
 
-This returns an approximation to the value that would be preceded by a given fraction of a hypothetical sorted version of the input stream.
+返回与输入流假想排序版本中给定比例对应的值的近似值。
 
 ```json
 {
@@ -76,9 +75,9 @@ This returns an approximation to the value that would be preceded by a given fra
 }
 ```
 
-### Quantiles
+### 分位数数组 {#quantiles}
 
-This returns an array of quantiles corresponding to a given array of fractions
+返回与给定比例数组对应的分位数数组。
 
 ```json
 {
@@ -89,9 +88,9 @@ This returns an array of quantiles corresponding to a given array of fractions
 }
 ```
 
-### Histogram
+### 直方图 {#histogram}
 
-This returns an approximation to the histogram given an array of split points that define the histogram bins or a number of bins (not both). An array of <i>m</i> unique, monotonically increasing split points divide the real number line into <i>m+1</i> consecutive disjoint intervals. The definition of an interval is inclusive of the left split point and exclusive of the right split point. If the number of bins is specified instead of split points, the interval between the minimum and maximum values is divided into the given number of equally-spaced bins.
+根据定义直方图分箱的分割点数组，或分箱数量（二者只能指定其一），返回直方图的近似值。一组 <i>m</i> 个互不相同、单调递增的分割点将实数轴划分为 <i>m+1</i> 个连续且互不相交的区间。区间包含左分割点，不包含右分割点。如果指定的是分箱数量而不是分割点，则最小值和最大值之间的区间会被划分为给定数量的等间距分箱。
 
 ```json
 {
@@ -103,9 +102,9 @@ This returns an approximation to the histogram given an array of split points th
 }
 ```
 
-### Rank
+### 秩 {#rank}
 
-This returns an approximation to the rank of a given value that is the fraction of the distribution less than that value.
+返回给定值秩的近似值，即分布中小于该值的部分所占的比例。
 
 ```json
 {
@@ -115,9 +114,9 @@ This returns an approximation to the rank of a given value that is the fraction 
   "value" : <value>
 }
 ```
-### CDF
+### CDF {#cdf}
 
-This returns an approximation to the Cumulative Distribution Function given an array of split points that define the edges of the bins. An array of <i>m</i> unique, monotonically increasing split points divide the real number line into <i>m+1</i> consecutive disjoint intervals. The definition of an interval is inclusive of the left split point and exclusive of the right split point. The resulting array of fractions can be viewed as ranks of each split point with one additional rank that is always 1.
+根据定义分箱边界的分割点数组，返回累积分布函数（Cumulative Distribution Function）的近似值。一组 <i>m</i> 个互不相同、单调递增的分割点将实数轴划分为 <i>m+1</i> 个连续且互不相交的区间。区间包含左分割点，不包含右分割点。结果数组中的比例可以视为每个分割点的秩，另外还有一个始终为 1 的秩。
 
 ```json
 {
@@ -128,9 +127,9 @@ This returns an approximation to the Cumulative Distribution Function given an a
 }
 ```
 
-### Sketch Summary
+### Sketch 摘要 {#sketch-summary}
 
-This returns a summary of the sketch that can be used for debugging. This is the result of calling toString() method.
+返回 sketch 的摘要，可用于调试。结果即调用 toString() 方法的返回值。
 
 ```json
 {

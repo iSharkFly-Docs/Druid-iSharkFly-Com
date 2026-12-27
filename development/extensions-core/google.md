@@ -1,6 +1,5 @@
 ---
 title: "Google Cloud Storage"
-untranslated: true
 ---
 
 <!--
@@ -24,36 +23,35 @@ untranslated: true
 
 # Google Cloud Storage
 
-## Google Cloud Storage Extension
+## Google Cloud Storage 扩展 {#google-cloud-storage-extension}
 
-This extension allows you to do 2 things:
-* [Ingest data](#reading-data-from-google-cloud-storage) from files stored in Google Cloud Storage.
-* Write segments to [deep storage](#deep-storage) in GCS.
+该扩展可以实现以下两项功能：
+* [摄取数据](#reading-data-from-google-cloud-storage)：从存储在 Google Cloud Storage 中的文件摄取数据。
+* 将段写入 GCS 中的[深度存储](#deep-storage)。
 
-To use this Apache&circledR; Druid extension, [include](../../configuration/extensions.md#loading-extensions) `druid-google-extensions` in the extensions load list.
+要使用该 Apache&circledR; Druid 扩展，请在扩展加载列表中[加载](../../configuration/extensions.md#loading-extensions) `druid-google-extensions`。
 
-### Required Configuration
+### 必需的配置 {#required-configuration}
 
-To configure connectivity to google cloud, run druid processes with `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service_account_keyfile` in the environment.
+要配置与 Google Cloud 的连接，请在环境变量中设置 `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service_account_keyfile` 后再启动 Druid 进程。
 
-### Reading data from Google Cloud Storage
+### 从 Google Cloud Storage 读取数据 {#reading-data-from-google-cloud-storage}
 
-The [Google Cloud Storage input source](../../ingestion/input-sources.md) is supported by the [Parallel task](../../ingestion/native-batch.md)
-to read objects directly from Google Cloud Storage.
+[Google Cloud Storage 输入源](../../ingestion/input-sources.md)由[并行任务](../../ingestion/native-batch.md)支持，可直接从 Google Cloud Storage 读取对象。
 
-### Deep Storage
+### 深度存储 {#deep-storage}
 
-Deep storage can be written to Google Cloud Storage either via this extension or the [druid-hdfs-storage extension](../extensions-core/hdfs.md).
+段可以通过本扩展或 [druid-hdfs-storage 扩展](../extensions-core/hdfs.md)写入 Google Cloud Storage 深度存储。
 
-#### Configuration
+#### 配置 {#configuration}
 
-To configure connectivity to google cloud, run druid processes with `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service_account_keyfile` in the environment.
+要配置与 Google Cloud 的连接，请在环境变量中设置 `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service_account_keyfile` 后再启动 Druid 进程。
 
-|Property|Description|Possible Values|Default|
+|属性|描述|可选值|默认值|
 |--------|---------------|-----------|-------|
-|`druid.storage.type`|google||Must be set.|
-|`druid.google.bucket`||Google Storage bucket name.|Must be set.|
-|`druid.google.prefix`|A prefix string that will be prepended to the blob names for the segments published to Google deep storage| |""|
-|`druid.google.maxListingLength`|maximum number of input files matching a given prefix to retrieve at a time| |1024|
-|`druid.storage.compressionFormat`|The compression format applied to segments in Google Cloud Storage deep storage. Supported values are `zip` and `none` (uncompressed directory of objects). Writing segments unzipped requires permission to delete objects under the segment path, so that a push replaces the segment already there.|`zip`, `none`|`zip`|
-|`druid.storage.zip`|Deprecated. Use `druid.storage.compressionFormat` instead. Whether segments are written as directories of objects (`false`) or as a single `index.zip` object (`true`). Writing segments unzipped requires permission to delete objects under the segment path, so that a push replaces the segment already there.|`true`, `false`|`true`|
+|`druid.storage.type`|google||必须设置。|
+|`druid.google.bucket`||Google Storage 存储桶名称。|必须设置。|
+|`druid.google.prefix`|将添加到发布到 Google 深度存储的段的 blob 名称前的前缀字符串| |""|
+|`druid.google.maxListingLength`|每次检索时，与给定前缀匹配的输入文件的最大数量| |1024|
+|`druid.storage.compressionFormat`|应用于 Google Cloud Storage 深度存储中段的压缩格式。支持的值为 `zip` 和 `none`（未压缩的对象目录）。以未压缩方式写入段需要具有删除段路径下对象的权限，以便推送时替换已存在的段。|`zip`、`none`|`zip`|
+|`druid.storage.zip`|已弃用，请改用 `druid.storage.compressionFormat`。段是以对象目录形式写入（`false`）还是以单个 `index.zip` 对象写入（`true`）。以未压缩方式写入段需要具有删除段路径下对象的权限，以便推送时替换已存在的段。|`true`、`false`|`true`|

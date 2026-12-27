@@ -1,6 +1,5 @@
 ---
-title: "Test stats aggregators"
-untranslated: true
+title: "测试统计聚合器"
 ---
 
 <!--
@@ -22,32 +21,32 @@ untranslated: true
   ~ under the License.
   -->
 
-# Test stats aggregators
+# 测试统计聚合器
 
-The `druid-stats` extension for Apache&circledR; Druid incorporates aggregators to compute test statistics, including z-scores and p-values.
-Please refer to [Democratizing Experimentation Data for Product Innovations](https://medium.com/paypal-tech/democratizing-experimentation-data-for-product-innovations-8b6e1cf40c27) for math background and details.
+Apache&circledR; Druid 的 `druid-stats` 扩展包含用于计算检验统计量（包括 z 分数和 p 值）的聚合器。
+有关数学背景和细节，请参阅 [Democratizing Experimentation Data for Product Innovations](https://medium.com/paypal-tech/democratizing-experimentation-data-for-product-innovations-8b6e1cf40c27)。
 
-Make sure to include `druid-stats` extension in order to use these aggregators.
+要使用这些聚合器，请确保加载了 `druid-stats` 扩展。
 
-## Z-Score for two sample ztests post aggregator
+## 双样本 z 检验的 Z 分数后聚合器 {#z-score-for-two-sample-ztests-post-aggregator}
 
-Please refer to [Making Sense of the Two-Proportions Test](https://www.isixsigma.com/hypothesis-testing/making-sense-two-proportions-test/) and [An Introduction to Statistics: Comparing Two Means](https://userweb.ucs.louisiana.edu/~jcb0773/Berry_statbook/427bookall-August2024.pdf) for more details.
+更多细节请参阅 [Making Sense of the Two-Proportions Test](https://www.isixsigma.com/hypothesis-testing/making-sense-two-proportions-test/) 和 [An Introduction to Statistics: Comparing Two Means](https://userweb.ucs.louisiana.edu/~jcb0773/Berry_statbook/427bookall-August2024.pdf)。
 
 ```
 z = (p1 - p2) / S.E.  (assuming null hypothesis is true)
 ```
 
-Please see below for p1 and p2.
-Please note S.E. stands for standard error where
+p1 和 p2 的含义见下文。
+请注意，S.E. 表示标准误差，其中
 
 ```
 `S.E. = sqrt{ p1 * ( 1 - p1 )/n1 + p2 * (1 - p2)/n2) }`
 ```
-(p1 – p2) is the observed difference between two sample proportions.
+（p1 – p2）是两个样本比例之间的观测差值。
 
-### zscore2sample post aggregator
+### zscore2sample 后聚合器 {#zscore2sample-post-aggregator}
 
-* **`zscore2sample`**: calculate the z-score using two-sample z-test while converting binary variables (***e.g.*** success or not) to continuous variables (***e.g.*** conversion rate).
+* **`zscore2sample`**：使用双样本 z 检验计算 z 分数，同时将二元变量（***例如*** 成功与否）转换为连续变量（***例如*** 转化率）。
 
 ```json
 {
@@ -60,17 +59,16 @@ Please note S.E. stands for standard error where
 }
 ```
 
-Please note the post aggregator will be converting binary variables to continuous variables for two population proportions.  Specifically
+请注意，该后聚合器会将两个总体比例的二元变量转换为连续变量。具体来说：
 
 p1 = (successCount1) / (sample size 1)
 
 p2 = (successCount2) / (sample size 2)
 
-### pvalue2tailedZtest post aggregator
+### pvalue2tailedZtest 后聚合器 {#pvalue2tailedztest-post-aggregator}
 
-* **`pvalue2tailedZtest`**: calculate p-value of two-sided z-test from zscore
-    - ***pvalue2tailedZtest(zscore)*** - the input is a z-score which can be calculated using the zscore2sample post aggregator
-
+* **`pvalue2tailedZtest`**：根据 z 分数计算双侧 z 检验的 p 值
+    - ***pvalue2tailedZtest(zscore)*** - 输入为 z 分数，可使用 zscore2sample 后聚合器计算得到
 
 ```json
 {
@@ -80,11 +78,11 @@ p2 = (successCount2) / (sample size 2)
 }
 ```
 
-## Example usage
+## 使用示例 {#example-usage}
 
-In this example, we use zscore2sample post aggregator to calculate z-score, and then feed the z-score to pvalue2tailedZtest post aggregator to calculate p-value.
+在本示例中，我们使用 zscore2sample 后聚合器计算 z 分数，然后将 z 分数传给 pvalue2tailedZtest 后聚合器以计算 p 值。
 
-A JSON query example can be as follows:
+JSON 查询示例如下：
 
 ```json
 {

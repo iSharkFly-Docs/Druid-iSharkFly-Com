@@ -1,6 +1,5 @@
 ---
-title: "DataSketches Theta Sketch module"
-untranslated: true
+title: "DataSketches Theta Sketch 模块"
 ---
 
 <!--
@@ -22,24 +21,24 @@ untranslated: true
   ~ under the License.
   -->
 
-# DataSketches Theta Sketch module
+# DataSketches Theta Sketch 模块
 
-This module provides Apache&circledR; Druid aggregators based on Theta sketch from [Apache DataSketches](https://datasketches.apache.org/) library.
-Sketch algorithms are approximate. For more information, see [Accuracy](https://datasketches.apache.org/docs/Theta/ThetaAccuracy.html) in the DataSketches documentation.
+该模块提供基于 [Apache DataSketches](https://datasketches.apache.org/) 库中 Theta sketch 的 Apache&circledR; Druid 聚合器。
+Sketch 算法是近似的。更多信息请参阅 DataSketches 文档中的[精度](https://datasketches.apache.org/docs/Theta/ThetaAccuracy.html)。
 
-At ingestion time, the Theta sketch aggregator creates Theta sketch objects which are stored in Druid segments. Logically speaking, a Theta sketch object can be thought of as a Set data structure. At query time, sketches are read and aggregated (set unioned) together. In the end, by default, you receive the estimate of the number of unique entries in the sketch object. You can use post aggregators to do union, intersection or difference on sketch columns in the same row.
+在摄取时，Theta sketch 聚合器会创建 Theta sketch 对象并存储在 Druid 段中。从逻辑上讲，Theta sketch 对象可以看作一种集合（Set）数据结构。在查询时，sketch 会被读取并聚合（求并集）。最终，默认情况下，你将得到 sketch 对象中唯一条目数量的估计值。你可以使用后聚合器，对同一行中的 sketch 列执行并集、交集或差集运算。
 
-Note that you can use `thetaSketch` aggregator on columns which were not ingested using the same. It will return estimated cardinality of the column. It is recommended to use it at ingestion time as well to make querying faster.
+请注意，你可以对并非通过同一聚合器摄取的列使用 `thetaSketch` 聚合器。它将返回该列基数的估计值。建议在摄取时也使用它，以加快查询速度。
 
-To use this aggregator, make sure you [include](../../configuration/extensions.md#loading-extensions) the extension in your config file:
+要使用该聚合器，请确保在配置文件中[加载](../../configuration/extensions.md#loading-extensions)该扩展：
 
 ```
 druid.extensions.loadList=["druid-datasketches"]
 ```
 
-For additional sketch types supported in Druid, see [DataSketches extension](datasketches-extension.md).
+有关 Druid 支持的其他 sketch 类型，请参阅 [DataSketches 扩展](datasketches-extension.md)。
 
-## Aggregator
+## 聚合器 {#aggregator}
 
 ```json
 {
@@ -51,18 +50,18 @@ For additional sketch types supported in Druid, see [DataSketches extension](dat
  }
 ```
 
-|Property|Description|Required?|
+|属性|描述|是否必需？|
 |--------|-----------|---------|
-|`type`|This string should always be "thetaSketch"|yes|
-|`name`|String representing the output column to store sketch values.|yes|
-|`fieldName`|A string for the name of the aggregator used at ingestion time.|yes|
-|`isInputThetaSketch`|Only set this to true at indexing time if your input data contains Theta sketch objects. This applies to cases when you use DataSketches outside of Druid, for example with Pig or Hive, to produce the data to ingest into Druid |no, defaults to false|
-|`size`|Must be a power of 2. Internally, size refers to the maximum number of entries sketch object retains. Higher size means higher accuracy but more space to store sketches. After you index with a particular size, Druid persists the sketch in segments. At query time you must use a size greater or equal to the ingested size. See the [DataSketches site](https://datasketches.apache.org/docs/Theta/ThetaSize) for details. The default is recommended for the majority of use cases.|no, defaults to 16384|
-|`shouldFinalize`|Return the final double type representing the estimate rather than the intermediate sketch type itself. In addition to controlling the finalization of this aggregator, you can control whether all aggregators are finalized with the query context parameters [`finalize`](../../querying/query-context-reference.md) and [`sqlFinalizeOuterSketches`](../../querying/sql-query-context.md).|no, defaults to `true`|
+|`type`|该字符串应始终为 "thetaSketch"|是|
+|`name`|表示用于存储 sketch 值的输出列的字符串。|是|
+|`fieldName`|摄取时使用的聚合器名称的字符串。|是|
+|`isInputThetaSketch`|仅当输入数据包含 Theta sketch 对象时，才在摄取时将其设置为 true。这适用于在 Druid 之外使用 DataSketches（例如使用 Pig 或 Hive）生成待摄取数据的情况。|否，默认为 false|
+|`size`|必须为 2 的幂。在内部，size 指 sketch 对象保留的最大条目数。size 越大，精度越高，但存储 sketch 所需的空间也越多。使用某个 size 进行索引后，Druid 会将 sketch 持久化到段中。在查询时，你必须使用大于或等于摄取时 size 的值。详见 [DataSketches 网站](https://datasketches.apache.org/docs/Theta/ThetaSize)。对于大多数用例，建议使用默认值。|否，默认为 16384|
+|`shouldFinalize`|返回表示估计值的最终 double 类型，而不是中间的 sketch 类型本身。除了控制该聚合器的最终化外，你还可以通过查询上下文参数 [`finalize`](../../querying/query-context-reference.md) 和 [`sqlFinalizeOuterSketches`](../../querying/sql-query-context.md) 控制是否对所有聚合器进行最终化。|否，默认为 `true`|
 
-## Post aggregators
+## 后聚合器 {#post-aggregators}
 
-### Sketch estimator
+### Sketch 估计器 {#sketch-estimator}
 
 ```json
 {
@@ -72,7 +71,7 @@ For additional sketch types supported in Druid, see [DataSketches extension](dat
 }
 ```
 
-### Sketch operations
+### Sketch 集合运算 {#sketch-operations}
 
 ```json
 {
@@ -84,9 +83,9 @@ For additional sketch types supported in Druid, see [DataSketches extension](dat
 }
 ```
 
-### Sketch summary
+### Sketch 摘要 {#sketch-summary}
 
-This returns a summary of the sketch that can be used for debugging. This is the result of calling toString() method.
+该后聚合器返回 sketch 的摘要，可用于调试。结果即调用 toString() 方法的返回值。
 
 ```json
 {
@@ -98,9 +97,9 @@ This returns a summary of the sketch that can be used for debugging. This is the
 
 
 
-### Constant Theta Sketch 
+### 常量 Theta Sketch {#constant-theta-sketch}
 
-You can use the constant theta sketch post aggregator to add a Base64-encoded constant theta sketch value for use in other post-aggregators. For example,  `thetaSketchSetOp`.
+你可以使用常量 Theta sketch 后聚合器添加一个 Base64 编码的常量 Theta sketch 值，以便在其他后聚合器（例如 `thetaSketchSetOp`）中使用。
 
 ```json
 {
@@ -110,11 +109,11 @@ You can use the constant theta sketch post aggregator to add a Base64-encoded co
 }
 ```
 
-### Example using a constant Theta Sketch 
+### 使用常量 Theta Sketch 的示例 {#example-using-a-constant-theta-sketch}
 
-Assume you have a datasource with a variety of a variety of users. Using `filters` and `aggregation`, you generate a theta sketch of all `football fans`.  
+假设你有一个包含各类用户的数据源。使用 `filters` 和 `aggregation`，你生成了所有"足球迷"的 Theta sketch。
 
-A third-party provider has provided a constant theta sketch of all `cricket fans` and you want to `INTERSECT` both cricket fans and football fans in a `post-aggregation` stage to identify users who are interested in both `cricket`. Then you want to use `thetaSketchEstimate` to calculate the number of unique users.
+某第三方提供商提供了所有"板球迷"的常量 Theta sketch。你希望在 `post-aggregation` 阶段对板球迷和足球迷执行 `INTERSECT`，以找出同时对"板球"感兴趣的用户。然后，你希望使用 `thetaSketchEstimate` 计算唯一用户的数量。
 
 ```json
 {
@@ -139,20 +138,20 @@ A third-party provider has provided a constant theta sketch of all `cricket fans
 }
 ```
 
-## Examples
+## 示例 {#examples}
 
-Assuming, you have a dataset containing (timestamp, product, user_id). You want to answer questions like
+假设你有一个包含 (timestamp, product, user_id) 的数据集。你希望回答以下问题：
 
-How many unique users visited product A?
-How many unique users visited both product A and product B?
+有多少唯一用户访问过产品 A？
+有多少唯一用户同时访问过产品 A 和产品 B？
 
-to answer above questions, you would index your data using following aggregator.
+要回答上述问题，你可以使用以下聚合器对数据进行索引。
 
 ```json
 { "type": "thetaSketch", "name": "user_id_sketch", "fieldName": "user_id" }
 ```
 
-then, sample query for, How many unique users visited product A?
+然后，查询"有多少唯一用户访问过产品 A？"的示例如下：
 
 ```json
 {
@@ -168,7 +167,7 @@ then, sample query for, How many unique users visited product A?
 }
 ```
 
-sample query for, How many unique users visited both product A and B?
+查询"有多少唯一用户同时访问过产品 A 和 B？"的示例如下：
 
 ```json
 {
@@ -235,21 +234,21 @@ sample query for, How many unique users visited both product A and B?
 }
 ```
 
-### Retention analysis example
+### 留存分析示例 {#retention-analysis-example}
 
-Suppose you want to answer a question like, "How many unique users performed a specific action in a particular time period and also performed another specific action in a different time period?"
+假设你想回答这样的问题："在特定时间段内执行过某个特定操作、并且在另一个不同时间段内也执行过另一个特定操作的唯一用户有多少？"
 
-e.g., "How many unique users signed up in week 1, and purchased something in week 2?"
+例如："第 1 周注册、并且在第 2 周购买过商品的唯一用户有多少？"
 
-Using the `(timestamp, product, user_id)` example dataset, data would be indexed with the following aggregator, like in the example above:
+使用 `(timestamp, product, user_id)` 示例数据集，数据将使用上例中的以下聚合器进行索引：
 
 ```json
 { "type": "thetaSketch", "name": "user_id_sketch", "fieldName": "user_id" }
 ```
 
-The following query expresses:
+以下查询表达的是：
 
-"Out of the unique users who visited Product A between 10/01/2014 and 10/07/2014, how many visited Product A again in the week of 10/08/2014 to 10/14/2014?"
+"在 2014/10/01 至 2014/10/07 期间访问过产品 A 的唯一用户中，有多少人在 2014/10/08 至 2014/10/14 这一周再次访问了产品 A？"
 
 ```json
 {

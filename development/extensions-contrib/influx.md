@@ -1,6 +1,5 @@
 ---
 title: "InfluxDB Line Protocol Input Format"
-untranslated: true
 ---
 
 <!--
@@ -22,28 +21,28 @@ untranslated: true
   ~ under the License.
   -->
 
-# InfluxDB Line Protocol Input Format
+# InfluxDB Line Protocol 输入格式
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `druid-influx-extensions` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `druid-influx-extensions`。
 
-This extension enables Druid to parse the [InfluxDB Line Protocol](https://docs.influxdata.com/influxdb/v1.5/write_protocols/line_protocol_tutorial/), a popular text-based timeseries metric serialization format.
+此扩展使 Druid 能够解析 [InfluxDB Line Protocol](https://docs.influxdata.com/influxdb/v1.5/write_protocols/line_protocol_tutorial/)，这是一种常用的基于文本的时间序列指标序列化格式。
 
-## Line Protocol
+## Line Protocol {#line-protocol}
 
-A typical line looks like this:
+典型的行如下所示：
 
 ```cpu,application=dbhost=prdb123,region=us-east-1 usage_idle=99.24,usage_user=0.55 1520722030000000000```
 
-which contains four parts:
+它包含四个部分：
 
-  - measurement: A string indicating the name of the measurement represented (e.g. cpu, network, web_requests)
-  - tags: zero or more key-value pairs (i.e. dimensions)
-  - measurements: one or more key-value pairs; values can be numeric, boolean, or string
-  - timestamp: nanoseconds since Unix epoch (the reader truncates it to milliseconds)
+  - measurement：表示所度量对象的名称的字符串（例如 cpu、network、web_requests）
+  - tags：零个或多个键值对（即维度）
+  - measurements：一个或多个键值对；值可以是数值、布尔值或字符串
+  - timestamp：自 Unix 纪元以来的纳秒数（读取时会截断为毫秒）
 
-The input format extracts these fields into a map, giving the measurement the key `measurement` and the timestamp the key `__ts`. The tag and measurement keys are copied verbatim, so users should take care to avoid name collisions. It is up to the ingestion spec to decide which fields should be treated as dimensions and which should be treated as metrics (typically tags correspond to dimensions and measurements correspond to metrics).
+输入格式会将这些字段提取为一个 map，measurement 的键为 `measurement`，时间戳的键为 `__ts`。tag 和 measurement 的键会被原样复制，因此用户应注意避免名称冲突。由摄取规范决定哪些字段应被视为维度，哪些应被视为指标（通常 tag 对应维度，measurement 对应指标）。
 
-The input format is configured like so:
+输入格式的配置方式如下：
 
 ```json
 "inputFormat": {
@@ -54,12 +53,12 @@ The input format is configured like so:
 }
 ```
 
-|Field|Type|Description|Required|
+|字段|类型|描述|是否必需|
 |-----|----|-----------|--------|
-|`type`|String|Must be `influx`.|yes|
-|`whitelistMeasurements`|List of String|If present, measurements that do not match one of the strings in the list will be ignored.|no|
+|`type`|String|必须为 `influx`。|是|
+|`whitelistMeasurements`|List of String|如果存在，则与列表中任何字符串都不匹配的 measurement 将被忽略。|否|
 
-When using the `influx` input format, the timestamp spec should be configured with column `__ts` and format `millis`:
+使用 `influx` 输入格式时，应使用列 `__ts` 和格式 `millis` 配置时间戳规范：
 
 ```json
 "timestampSpec": {

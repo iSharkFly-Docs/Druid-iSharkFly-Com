@@ -1,6 +1,5 @@
 ---
-title: "MM-less Druid in K8s"
-untranslated: true
+title: "Kubernetes 中无 MM 的 Druid"
 ---
 
 <!--
@@ -22,88 +21,86 @@ untranslated: true
   ~ under the License.
   -->
 
-# MM-less Druid in K8s
+# Kubernetes 中无 MM 的 Druid
 
-Apache&circledR; Druid Extension to enable using Kubernetes&circledR; for launching and managing tasks instead of the Middle Managers.  This extension allows you to launch tasks as kubernetes jobs removing the need for your middle manager.  
+Apache&circledR; Druid 扩展，用于使用 Kubernetes&circledR; 启动和管理任务，而不是使用 Middle Manager。此扩展允许你将任务作为 Kubernetes Job 启动，从而无需 Middle Manager。  
 
-## How it works
+## 工作原理 {#how-it-works}
 
-The K8s extension builds a pod spec for each task using the specified pod adapter. All jobs are natively restorable, they are decoupled from the Druid deployment, thus restarting pods or doing upgrades has no effect on tasks in flight.  They will continue to run and when the overlord comes back up it will start tracking them again.  
+K8s 扩展会使用指定的 Pod 适配器为每个任务构建 Pod 规范。所有 Job 都可以原生恢复，它们与 Druid 部署相互解耦，因此重启 Pod 或进行升级不会影响正在运行的任务。这些任务会继续运行，当 Overlord 重新启动后，它会再次开始跟踪它们。  
 
-## Kubernetes Client Mode
+## Kubernetes 客户端模式 {#kubernetes-client-mode}
 
-### "Direct" K8s API Interaction per task *(Default)*
+### 每个任务“直接”调用 K8s API（默认） {#direct-k8s-api-interaction-per-task-default}
 
-Task lifecycle code in Druid talks directly to the Kubernetes API server for all operations that require interaction with the Kubernetes cluster.
+Druid 中的任务生命周期代码会直接与 Kubernetes API 服务器通信，以完成所有需要与 Kubernetes 集群交互的操作。
 
-### `SharedInformer` "Caching" *(Experimental)*
+### `SharedInformer` “缓存”模式（实验性） {#sharedinformer-caching-experimental}
 
-Enabled by setting `druid.indexer.runner.useK8sSharedInformers=true`, this mode uses `Fabric8` `SharedInformer` objects for monitoring state changes in the remote K8s cluster, reducing the number of direct API calls to the Kubernetes API server. This can greatly reduce load on the API server, especially in environments with a high volume of tasks.
+通过设置 `druid.indexer.runner.useK8sSharedInformers=true` 启用此模式。该模式使用 `Fabric8` 的 `SharedInformer` 对象来监控远程 K8s 集群中的状态变化，从而减少对 Kubernetes API 服务器的直接 API 调用次数。这可以大幅降低 API 服务器的负载，在任务量较大的环境中尤其有效。
 
-This mode is experimental and should be used with caution in production until it has been vetted more thoroughly by the community.
+此模式处于实验阶段，在社区进行更充分的验证之前，用于生产环境时应谨慎使用。
 
-The core idea is to use two `SharedInformers`, one for jobs and one for pods, to watch for changes in the remote K8s cluster. These informers maintain a local cache of jobs and pods that tasks can query. The informers can also notify listeners when changes occur, allowing tasks to react to state changes without polling the API server or creating per-task watches on the K8s cluster.
+其核心思路是使用两个 `SharedInformer`，一个用于 Job，一个用于 Pod，以监听远程 K8s 集群中的变化。这些 Informer 会维护一份 Job 和 Pod 的本地缓存，任务可以直接查询该缓存。当变化发生时，Informer 还可以通知监听器，使任务能够响应状态变化，而无需轮询 API 服务器，也无需在 K8s 集群上为每个任务创建单独的监听。
 
-#### Architecture: Direct vs. Caching Mode
+#### 架构：直接模式与缓存模式的对比 {#architecture-direct-vs-caching-mode}
 
-**Key Differences:**
+**主要区别：**
 
-- `DirectKubernetesPeonClient` (Default): Every read operation makes a direct HTTP call to the K8s API server. With 100 concurrent tasks, this results in 100+ active API connections with continuous polling.
+- `DirectKubernetesPeonClient`（默认）：每一次读取操作都会直接向 K8s API 服务器发起 HTTP 调用。如果有 100 个并发任务，就会产生 100 多个活动的 API 连接，并持续轮询。
 
-- `CachingKubernetesPeonClient` (Experimental): All read operations query an in-memory cache maintained by `SharedInformers`. With 100 concurrent tasks, only 2 persistent watch connections are used (one for Jobs, one for Pods), achieving a large reduction in API calls.
+- `CachingKubernetesPeonClient`（实验性）：所有读取操作都会查询由 `SharedInformer` 维护的内存缓存。如果有 100 个并发任务，只需使用 2 个持久的监听连接（一个用于 Job，一个用于 Pod），即可大幅减少 API 调用次数。
 
-**Shared Operations**: 
+**共享操作**：
 
-Both implementations share the same write (job creation, deletion) and log read operations code, which always use direct API calls.
+两种实现共享相同的写入操作（创建、删除 Job）以及日志读取代码，这些操作始终直接调用 API。
 
-## Configuration
+## 配置 {#configuration}
 
-To use this extension please make sure to [include](../../configuration/extensions.md#loading-extensions) `druid-kubernetes-overlord-extensions` in the extensions load list for your overlord process.
+要使用此扩展，请确保在 Overlord 进程的扩展加载列表中[加入](../../configuration/extensions.md#loading-extensions) `druid-kubernetes-overlord-extensions`。
 
-The extension uses `druid.indexer.runner.capacity` to limit the number of k8s jobs in flight. A good initial value for this would be the sum of the total task slots of all the middle managers you were running before switching to K8s based ingestion. The K8s task runner uses one thread per Job that is created, so setting this number too large can cause memory issues on the overlord. Additionally set the variable `druid.indexer.runner.namespace` to the namespace in which you are running druid.
+扩展使用 `druid.indexer.runner.capacity` 来限制同时运行的 k8s Job 数量。一个较好的初始值是你切换到基于 K8s 的摄取之前所运行的所有 Middle Manager 的任务槽总数。K8s 任务运行器会为每个创建的 Job 使用一个线程，因此将该数值设置得过大可能会导致 Overlord 出现内存问题。此外，请将变量 `druid.indexer.runner.namespace` 设置为运行 Druid 的命名空间。
 
-Other configurations required are:
-`druid.indexer.runner.type: k8s` and `druid.indexer.task.encapsulatedTask: true`
+其他必需的配置包括：
+`druid.indexer.runner.type: k8s` 和 `druid.indexer.task.encapsulatedTask: true`
 
-### Dynamic config
+### 动态配置 {#dynamic-config}
 
-Druid operators can dynamically tune certain features within this extension. You don't need to restart the Overlord
-service for these changes to take effect.
+Druid 管理员可以动态调整此扩展中的某些功能。这些更改无需重启 Overlord 服务即可生效。
 
-Druid can dynamically tune [pod template selection](#pod-template-selection) and [capacity](#properties). Where capacity refers to `druid.indexer.runner.capacity`.
+Druid 可以动态调整 [Pod 模板选择](#pod-template-selection)和[容量](#properties)。其中容量指的是 `druid.indexer.runner.capacity`。
 
-Pod template selection allows you to configure the pod template based on the task to be run. To enable dynamic pod template selection, first configure the [custom template pod adapter](#custom-template-pod-adapter).
+Pod 模板选择允许你根据要运行的任务配置 Pod 模板。要启用动态 Pod 模板选择，请先配置[自定义模板 Pod 适配器](#custom-template-pod-adapter)。
 
-Use the following APIs to view and update the dynamic configuration for the Kubernetes task runner.
+使用以下 API 查看和更新 Kubernetes 任务运行器的动态配置。
 
-To use these APIs, ensure you have read and write permissions for the CONFIG resource type with the resource name
-"CONFIG". For more information on permissions, see 
-[User authentication and authorization](../../operations/security-user-auth.md#config).
+要使用这些 API，请确保对资源类型为 CONFIG、资源名称为 "CONFIG" 的资源具有读写权限。有关权限的更多信息，请参见 
+[用户认证与授权](../../operations/security-user-auth.md#config)。
 
-#### Get dynamic configuration
+#### 获取动态配置 {#get-dynamic-configuration}
 
-Retrieves the current dynamic execution config for the Kubernetes task runner. 
-Returns a JSON object with the dynamic configuration properties.
+获取 Kubernetes 任务运行器当前的动态执行配置。
+返回包含动态配置属性的 JSON 对象。
 
-##### URL
+##### URL {#url}
 
 `GET` `/druid/indexer/v1/k8s/taskrunner/executionconfig`
 
-##### Responses
+##### 响应 {#responses}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"1"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"1"}]'>
 
 <TabItem value="1">
 
 
-*Successfully retrieved dynamic configuration*
+*成功获取动态配置*
 
 </TabItem>
 </Tabs>
 
 ---
 
-##### Sample request
+##### 请求示例 {#sample-request}
 
 <Tabs :tabs='[{"label":"cURL","value":"2"},{"label":"HTTP","value":"3"}]'>
 
@@ -124,10 +121,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-##### Sample response
+##### 响应示例 {#sample-response}
 
 <details>
-<summary>View the response</summary>
+<summary>查看响应</summary>
 
 ```json
 {
@@ -154,42 +151,42 @@ Host: http://ROUTER_IP:ROUTER_PORT
 ```
 </details>
 
-#### Update dynamic configuration
+#### 更新动态配置 {#update-dynamic-configuration}
 
-Updates the dynamic configuration for the Kubernetes Task Runner
+更新 Kubernetes 任务运行器的动态配置
 
-Note: Both `podTemplateSelectStrategy` and `capacity` are optional fields. A POST request may include either, both, or neither.
+注意：`podTemplateSelectStrategy` 和 `capacity` 均为可选字段。POST 请求可以包含其中任意一个、两个，或都不包含。
 
-##### URL
+##### URL {#url-1}
 
 `POST` `/druid/indexer/v1/k8s/taskrunner/executionconfig`
 
-##### Header parameters
+##### 请求头参数 {#header-parameters}
 
-The endpoint supports the following optional header parameters to populate the `author` and `comment` fields in the configuration history.
+该端点支持以下可选的请求头参数，用于填充配置历史中的 `author` 和 `comment` 字段。
 
 * `X-Druid-Author`
-  * Type: String
-  * Author of the configuration change.
+  * 类型：String
+  * 配置变更的作者。
 * `X-Druid-Comment`
-  * Type: String
-  * Description for the update.
+  * 类型：String
+  * 本次更新的说明。
 
-##### Responses
+##### 响应 {#responses-1}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"4"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"4"}]'>
 
 <TabItem value="4">
 
 
-*Successfully updated dynamic configuration*
+*成功更新动态配置*
 
 </TabItem>
 </Tabs>
 
 ---
 
-##### Sample request
+##### 请求示例 {#sample-request-1}
 
 <Tabs :tabs='[{"label":"cURL","value":"5"},{"label":"HTTP","value":"6"}]'>
 
@@ -259,46 +256,46 @@ Content-Type: application/json
 </TabItem>
 </Tabs>
 
-##### Sample response
+##### 响应示例 {#sample-response-1}
 
-A successful request returns an HTTP `200 OK` message code and an empty response body.
+请求成功时返回 HTTP `200 OK` 状态码，且响应体为空。
 
-#### Get dynamic configuration history
+#### 获取动态配置历史 {#get-dynamic-configuration-history}
 
-Retrieves the history of changes to Kubernetes task runner's dynamic execution config over an interval of time. Returns 
-an empty array if there are no history records available.
+获取 Kubernetes 任务运行器动态执行配置在一段时间内的变更历史。如果没有可用的历史记录，则返回
+空数组。
 
-##### URL
+##### URL {#url-2}
 
 `GET` `/druid/indexer/v1/k8s/taskrunner/executionconfig/history`
 
-##### Query parameters
+##### 查询参数 {#query-parameters}
 
-The endpoint supports the following optional query parameters to filter results.
+该端点支持以下可选的查询参数，用于过滤结果。
 
 * `interval`
-  * Type: String
-  * Limit the results to the specified time interval in ISO 8601 format delimited with `/`. For example, `2023-07-13/2023-07-19`. The default interval is one week. You can change this period by setting `druid.audit.manager.auditHistoryMillis` in the `runtime.properties` file for the Coordinator.
+  * 类型：String
+  * 将结果限制在指定的时间间隔内，采用 ISO 8601 格式，并以 `/` 分隔。例如，`2023-07-13/2023-07-19`。默认间隔为一周。你可以通过在 Coordinator 的 `runtime.properties` 文件中设置 `druid.audit.manager.auditHistoryMillis` 来更改此时长。
 
 * `count`
-  * Type: Integer
-  * Limit the number of results to the last `n` entries.
+  * 类型：Integer
+  * 将结果数量限制为最近的 `n` 条记录。
 
-##### Responses
+##### 响应 {#responses-2}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"1"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"1"}]'>
 
 <TabItem value="1">
 
 
-*Successfully retrieved dynamic configuration*
+*成功获取动态配置*
 
 </TabItem>
 </Tabs>
 
 ---
 
-##### Sample request
+##### 请求示例 {#sample-request-2}
 
 <Tabs :tabs='[{"label":"cURL","value":"2"},{"label":"HTTP","value":"3"}]'>
 
@@ -321,10 +318,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-##### Sample response
+##### 响应示例 {#sample-response-2}
 
 <details>
-<summary>View the response</summary>
+<summary>查看响应</summary>
 
 ```json
 [
@@ -343,42 +340,38 @@ Host: http://ROUTER_IP:ROUTER_PORT
 ```
 </details>
 
-#### Get pod template names
+#### 获取 Pod 模板名称 {#get-pod-template-names}
 
-Retrieves the names of the peon pod templates currently configured on the Overlord for the Kubernetes
-task runner. Returns a JSON array of the configured template names (the keys of the
-`druid.indexer.runner.k8s.podTemplate.*` runtime properties, such as `base` and per task type names).
+获取 Overlord 上为 Kubernetes 任务运行器当前配置的 peon Pod 模板名称。返回已配置模板名称组成的 JSON 数组（即 `druid.indexer.runner.k8s.podTemplate.*` 运行时属性的键，例如 `base` 以及各任务类型的名称）。
 
-This endpoint is only available when the [Custom Template Pod Adapter](#custom-template-pod-adapter) is
-configured (`druid.indexer.runner.k8s.adapter.type: customTemplateAdapter`). For any other adapter it
-returns a `404` response.
+此端点仅在配置了[自定义模板 Pod 适配器](#custom-template-pod-adapter)（`druid.indexer.runner.k8s.adapter.type: customTemplateAdapter`）时可用。对于其他任何适配器，它都会返回 `404` 响应。
 
-##### URL
+##### URL {#url-3}
 
 `GET` `/druid/indexer/v1/k8s/taskrunner/podTemplates`
 
-##### Responses
+##### 响应 {#responses-3}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"13"},{"label":"404 NOT FOUND","value":"14"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"13"},{"label":"404 未找到","value":"14"}]'>
 
 <TabItem value="13">
 
 
-*Successfully retrieved pod template names*
+*成功获取 Pod 模板名称*
 
 </TabItem>
 
 <TabItem value="14">
 
 
-*The configured pod adapter is not the custom template pod adapter*
+*已配置的 Pod 适配器不是自定义模板 Pod 适配器*
 
 </TabItem>
 </Tabs>
 
 ---
 
-##### Sample request
+##### 请求示例 {#sample-request-3}
 
 <Tabs :tabs='[{"label":"cURL","value":"15"},{"label":"HTTP","value":"16"}]'>
 
@@ -399,10 +392,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-##### Sample response
+##### 响应示例 {#sample-response-3}
 
 <details>
-<summary>View the response</summary>
+<summary>查看响应</summary>
 
 ```json
 [
@@ -412,21 +405,21 @@ Host: http://ROUTER_IP:ROUTER_PORT
 ```
 </details>
 
-## Pod adapters
-The logic defining how the pod template is built for your Kubernetes Job depends on which pod adapter you have specified.
+## Pod 适配器 {#pod-adapters}
+为 Kubernetes Job 构建 Pod 模板的逻辑取决于你指定的 Pod 适配器。
 
-### Overlord Single Container Pod Adapter/Overlord Multi Container Pod Adapter
-The overlord single container pod adapter takes the podSpec of your `Overlord` pod and creates a kubernetes job from this podSpec.  This is the default pod adapter implementation, to explicitly enable it you can specify the runtime property `druid.indexer.runner.k8s.adapter.type: overlordSingleContainer`
+### Overlord 单容器 Pod 适配器 / Overlord 多容器 Pod 适配器 {#overlord-single-container-pod-adapter-overlord-multi-container-pod-adapter}
+Overlord 单容器 Pod 适配器会获取 `Overlord` Pod 的 podSpec，并基于该 podSpec 创建 Kubernetes Job。这是默认的 Pod 适配器实现，若要显式启用它，可以指定运行时属性 `druid.indexer.runner.k8s.adapter.type: overlordSingleContainer`。
 
-The Overlord multi-container pod adapter uses the pod specification of your Overlord pod to create a Kubernetes job. It uses kubexit to manage dependency ordering between the main container that runs your Druid peon and other sidecars defined in the Overlord pod specification. This allows the adapter to handle sidecars such Splunk&circledR; or Istio. To enable this pod adapter, set the runtime property `druid.indexer.runner.k8s.adapter.type: overlordMultiContainer`.
+Overlord 多容器 Pod 适配器使用 Overlord Pod 的规范来创建 Kubernetes Job。它使用 kubexit 来管理运行 Druid peon 的主容器与 Overlord Pod 规范中定义的其他 sidecar 之间的依赖顺序。这使得该适配器能够处理 Splunk&circledR; 或 Istio 等 sidecar。要启用此 Pod 适配器，请设置运行时属性 `druid.indexer.runner.k8s.adapter.type: overlordMultiContainer`。
 
-For the sidecar support to work for the multi container pod adapter, your entry point / command in docker must be explicitly defined your spec.
+要让多容器 Pod 适配器的 sidecar 支持生效，必须在 Pod 规范中显式定义 Docker 的入口点或命令。
 
-You can't have something like this:
-Dockerfile:
+你不能这样写：
+Dockerfile：
 ``` ENTRYPOINT: ["foo.sh"] ```
 
-and in your sidecar specs:
+并且在 sidecar 规范中写：
 ``` container:
         name: foo
         args: 
@@ -434,11 +427,11 @@ and in your sidecar specs:
            - arg2 
 ```
 
-That will not work, because we cannot decipher what your command is, the extension needs to know it explicitly.
-**Even for sidecars like Istio which are dynamically created by the service mesh, this needs to happen.*
+这样是行不通的，因为我们无法解析你的命令是什么，扩展需要显式地知道它。
+**即使对于由服务网格动态创建的 sidecar（如 Istio），也必须这样做。**
 
-Instead, do the following:
-You can keep your Dockerfile the same but you must have a sidecar spec like so:
+应改为如下操作：
+你可以保持 Dockerfile 不变，但必须添加如下 sidecar 规范：
 ``` container:
         name: foo
         command: foo.sh
@@ -447,22 +440,22 @@ You can keep your Dockerfile the same but you must have a sidecar spec like so:
            - arg2 
 ```
 
-For both of these adapters, you can add optional labels to your K8s jobs / pods if you need them by using the following configuration:
+对于这两种适配器，如果需要，你可以使用以下配置为 K8s Job / Pod 添加可选标签：
 `druid.indexer.runner.labels: '{"key":"value"}'`
-Annotations are the same with:
+注解的设置方式相同：
 `druid.indexer.runner.annotations: '{"key":"value"}'`
 
-All other configurations you had for the middle manager tasks must be moved under the overlord with one caveat, you must specify javaOpts as an array:
-`druid.indexer.runner.javaOptsArray`, `druid.indexer.runner.javaOpts` is no longer supported.
+你为 Middle Manager 任务设置的其他所有配置都必须移到 Overlord 下，但有一点需要注意：你必须将 javaOpts 指定为数组：
+`druid.indexer.runner.javaOptsArray`，`druid.indexer.runner.javaOpts` 已不再支持。
 
-If you are running without a middle manager you need to also use `druid.processing.intermediaryData.storage.type=deepstore`
+如果你在没有 Middle Manager 的情况下运行，还需要使用 `druid.processing.intermediaryData.storage.type=deepstore`。
 
-### Custom Template Pod Adapter
-The custom template pod adapter allows you to specify a pod template file per task type for more flexibility on how to define your pods. This adapter expects a [Pod Template](https://kubernetes.io/docs/concepts/workloads/pods/#pod-templates) to be available on the overlord's file system. This pod template is used as the base of the pod spec for the Kubernetes Job. You can override things like labels, environment variables, resources, annotation, or even the base image with this template. To enable this pod adapter you can specify the runtime property `druid.indexer.runner.k8s.adapter.type: customTemplateAdapter`
+### 自定义模板 Pod 适配器 {#custom-template-pod-adapter}
+自定义模板 Pod 适配器允许你为每种任务类型指定一个 Pod 模板文件，从而更灵活地定义 Pod。此适配器要求 [Pod 模板](https://kubernetes.io/docs/concepts/workloads/pods/#pod-templates)存在于 Overlord 的文件系统中。该 Pod 模板用作 Kubernetes Job 的 Pod 规范基础。你可以通过此模板覆盖标签、环境变量、资源、注解，甚至基础镜像。要启用此 Pod 适配器，请指定运行时属性 `druid.indexer.runner.k8s.adapter.type: customTemplateAdapter`。
 
-The base pod template must be specified as the runtime property `druid.indexer.runner.k8s.podTemplate.base: /path/to/basePodSpec.yaml`
+必须将基础 Pod 模板指定为运行时属性 `druid.indexer.runner.k8s.podTemplate.base: /path/to/basePodSpec.yaml`。
 
-The below runtime properties need to be passed to the Job's peon process.
+以下运行时属性需要传递给 Job 的 peon 进程。
 
 ```
 druid.port=8100 (what port the peon should run on)
@@ -472,12 +465,12 @@ druid.indexer.runner.type=k8s
 druid.indexer.task.encapsulatedTask=true
 ```
 
-**Note**: Prior to Druid 35.0.0, you will need the `druid.indexer.task.baseTaskDir` runtime property, along with the `TASK_DIR` and `attemptId` arguments to `/peon.sh` to run your jobs. There is no need for that now as Druid will automatically configure the task directory. You can still choose to customize the target task directory by adjusting `druid.indexer.task.baseTaskDir` on the Overlord service.
+**注意**：在 Druid 35.0.0 之前，你需要 `druid.indexer.task.baseTaskDir` 运行时属性，以及传给 `/peon.sh` 的 `TASK_DIR` 和 `attemptId` 参数才能运行任务。现在已不再需要这些，因为 Druid 会自动配置任务目录。你仍可以通过调整 Overlord 服务上的 `druid.indexer.task.baseTaskDir` 来自定义目标任务目录。
 
-#### Example 1: Using a Pod Template that retrieves values from a ConfigMap 
+#### 示例 1：使用从 ConfigMap 获取值的 Pod 模板 {#example-1-using-a-pod-template-that-retrieves-values-from-a-configmap}
 
 <details>
-<summary>Example Pod Template that uses the regular druid docker image</summary>
+<summary>使用常规 Druid Docker 镜像的 Pod 模板示例</summary>
 
 ```yaml
 apiVersion: "v1"
@@ -549,12 +542,12 @@ template:
 ```
 </details>
 
-Any runtime property or JVM config used by the peon process can also be passed. E.G. below is an example of a ConfigMap that can be used to generate the `nodetype-config-volume` mount in the above template.
+peon 进程使用的任何运行时属性或 JVM 配置也都可以传递。例如，下面是一个 ConfigMap 示例，可用于生成上述模板中的 `nodetype-config-volume` 挂载。
 
-The peon container startup script (`peon.sh`) reads `jvm.config` from the directory mounted as `nodetype-config-volume` and prepends its contents to the peon's `JAVA_OPTS` before launching the JVM. If an option is set both in `jvm.config` and in `JAVA_OPTS` (for example via `druid.indexer.runner.javaOptsArray` when using the `overlordSingleContainer` or `overlordMultiContainer` adapters, which inject `JAVA_OPTS` as a container environment variable), the `JAVA_OPTS` value takes precedence under OpenJDK.
+peon 容器的启动脚本（`peon.sh`）会读取挂载为 `nodetype-config-volume` 的目录中的 `jvm.config`，并在启动 JVM 之前将其内容添加到 peon 的 `JAVA_OPTS` 之前。如果某个选项同时在 `jvm.config` 和 `JAVA_OPTS` 中设置（例如，在使用 `overlordSingleContainer` 或 `overlordMultiContainer` 适配器时，通过 `druid.indexer.runner.javaOptsArray` 将 `JAVA_OPTS` 注入为容器环境变量），则在 OpenJDK 下以 `JAVA_OPTS` 的值为准。
 
 <details>
-<summary>Example ConfigMap</summary>
+<summary>ConfigMap 示例</summary>
 
 ```yaml
 apiVersion: v1
@@ -597,12 +590,12 @@ data:
 ```
 </details>
 
-#### Example 2: Using a ConfigMap to upload the Pod Template file
+#### 示例 2：使用 ConfigMap 上传 Pod 模板文件 {#example-2-using-a-configmap-to-upload-the-pod-template-file}
 
-Alternatively, we can mount the ConfigMap onto Overlord services, and use the ConfigMap to generate the pod template files we want.
+另外，我们也可以将 ConfigMap 挂载到 Overlord 服务上，并使用该 ConfigMap 生成所需的 Pod 模板文件。
 
 <details>
-<summary>Mounting to Overlord deployment</summary>
+<summary>挂载到 Overlord 部署</summary>
 
 ```yaml
   volumeMounts:
@@ -617,7 +610,7 @@ Alternatively, we can mount the ConfigMap onto Overlord services, and use the Co
 </details>
 
 <details>
-<summary>Example ConfigMap that generates the Base Pod Template</summary>
+<summary>生成基础 Pod 模板的 ConfigMap 示例</summary>
 
 ```yaml
 apiVersion: v1
@@ -690,44 +683,40 @@ data:
 ```
 </details>
 
-#### Lazy Loading of Pod Templates
+#### 延迟加载 Pod 模板 {#lazy-loading-of-pod-templates}
 
-Whenever the Overlord wants to spin up a Kubernetes task pod, it will first read the relevant pod template file, and then create a task pod according to the specifications of the pod template file. This is helpful when you want to make configuration changes to the task pods (e.g. increase/decrease CPU limit or resources). You can edit the pod template files directly, and the next task pod spun up by the Overlord will reflect these changes in its configurations.
+每当 Overlord 需要启动一个 Kubernetes 任务 Pod 时，它都会先读取相关的 Pod 模板文件，然后根据 Pod 模板文件的规范创建任务 Pod。当你希望调整任务 Pod 的配置（例如增加或减少 CPU 限制或资源）时，这一机制非常有用。你可以直接编辑 Pod 模板文件，Overlord 下次启动的任务 Pod 将反映这些配置更改。
 
-#### Pod template selection
+#### Pod 模板选择 {#pod-template-selection}
 
-The pod template adapter can select which pod template should be used for a task using the [task runner execution config](#dynamic-config)
+自定义模板 Pod 适配器可以通过[任务运行器执行配置](#dynamic-config)为任务选择应使用的 Pod 模板。
 
-##### Select based on task type
+##### 基于任务类型选择 {#select-based-on-task-type}
 
-The `TaskTypePodTemplateSelectStrategy` strategy selects pod templates based on task type for execution purposes,
-implementing the behavior that maps templates to specific task types. This is the default pod template selection
-strategy. To explicitly select this strategy, set the `podTemplateSelectStrategy` in the dynamic execution config to
+`TaskTypePodTemplateSelectStrategy` 策略根据任务类型选择 Pod 模板，用于执行，即将模板映射到特定任务类型。这是默认的 Pod 模板选择策略。若要显式选择此策略，请在动态执行配置中将 `podTemplateSelectStrategy` 设置为
 
 ```json
 { "type": "default" }
 ```
 
-Task specific pod templates can be specified as the runtime property 
-`druid.indexer.runner.k8s.podTemplate.{taskType}: /path/to/taskSpecificPodSpec.yaml` where `{taskType}` is the name of the
-task type. For example, `index_parallel`.
+可以通过运行时属性指定特定任务的 Pod 模板：
+`druid.indexer.runner.k8s.podTemplate.{taskType}: /path/to/taskSpecificPodSpec.yaml`，其中 `{taskType}` 为任务类型的名称。例如 `index_parallel`。
 
-If you are trying to use the default image's environment variable parsing feature to set runtime properties, you need to add an extra escape underscore when specifying pod templates.
-For example, set the environment variable `druid_indexer_runner_k8s_podTemplate_index__kafka` when you set the runtime property `druid.indexer.runner.k8s.podTemplate.index_kafka`
+如果你希望使用默认镜像的环境变量解析功能来设置运行时属性，则在指定 Pod 模板时需要额外转义一个下划线。
+例如，当你要设置运行时属性 `druid.indexer.runner.k8s.podTemplate.index_kafka` 时，应设置环境变量 `druid_indexer_runner_k8s_podTemplate_index__kafka`。
 
 
-The following example shows a configuration for task-based pod template selection:
+以下示例展示了基于任务的 Pod 模板选择配置：
 
 ```properties
 druid.indexer.runner.k8s.podTemplate.base=/path/to/basePodSpec.yaml
 druid.indexer.runner.k8s.podTemplate.index_kafka=/path/to/kafkaPodSpec.yaml
 ```
 
-##### Select based on one or more conditions
+##### 基于一个或多个条件选择 {#select-based-on-one-or-more-conditions}
 
-The `SelectorBasedPodTemplateSelectStrategy` strategy evaluates a series of criteria within `selectors` to determine
-which pod template to use to run the task. Pod  templates are configured in the runtime properties like
-`druid.indexer.runner.k8s.podTemplate.<selectionKey>=...`.
+`SelectorBasedPodTemplateSelectStrategy` 策略会评估 `selectors` 中的一系列条件，以确定运行任务时使用哪个 Pod 模板。Pod 模板在运行时属性中配置，形式如 
+`druid.indexer.runner.k8s.podTemplate.<selectionKey>=...`。
 
 ```json
 {
@@ -749,17 +738,16 @@ which pod template to use to run the task. Pod  templates are configured in the 
 }
 ```
 
-Selectors are processed in order. Druid selects the template based on the first matching selector. If a  task does not
-match any selector in the list, it will use the `base` pod template.
+选择器按顺序处理。Druid 会根据第一个匹配的选择器选择模板。如果任务与列表中的任何选择器都不匹配，则使用 `base` Pod 模板。
 
-For a task to match a selector, all the conditions within the selector must match. A selector can match on
-- `type`: Type of the task
-- `dataSource`: Destination datasource of the task.
-- `context.tags`: Tags passed in the task's context.
+任务要匹配某个选择器，该选择器中的所有条件都必须满足。选择器可以匹配以下内容：
+- `type`：任务的类型
+- `dataSource`：任务的目标数据源。
+- `context.tags`：任务上下文中传递的标签。
 
-##### Example
+##### 示例 {#example}
 
-Set the following runtime properties to define the pod specs that can be used by Druid.
+设置以下运行时属性，以定义 Druid 可以使用的 Pod 规范。
 
 ```properties
 druid.indexer.runner.k8s.podTemplate.base=/path/to/basePodSpec.yaml
@@ -767,7 +755,7 @@ druid.indexer.runner.k8s.podTemplate.podSpec1=/path/to/podSpecWithHighMemRequest
 druid.indexer.runner.k8s.podTemplate.podSpec2=/path/to/podSpecWithLowCpuRequests.yaml
 ```
 
-Set the dynamic execution config to define the pod template selection strategy.
+设置动态执行配置，以定义 Pod 模板选择策略。
 
 ```json
 {
@@ -789,20 +777,19 @@ Set the dynamic execution config to define the pod template selection strategy.
 }
 ```
 
-Druid selects the pod templates as follows: 
-1. Use `podSpecWithHighMemRequests.yaml` when both of the following conditions are met:
-   1. The task context contains a tag with the key `userProvidedTag` that has the value `tag1` or `tag2`.
-   2. The task targets the `wikipedia` datasource.
-2. Use `podSpecWithLowCpuRequests.yaml` when the task type is `index_kafka`.
-3. Use the `basePodSpec.yaml` for all other tasks.
+Druid 按如下方式选择 Pod 模板：
+1. 当以下两个条件同时满足时，使用 `podSpecWithHighMemRequests.yaml`：
+   1. 任务上下文中包含键为 `userProvidedTag`、值为 `tag1` 或 `tag2` 的标签。
+   2. 任务的目标是 `wikipedia` 数据源。
+2. 当任务类型为 `index_kafka` 时，使用 `podSpecWithLowCpuRequests.yaml`。
+3. 对所有其他任务，使用 `basePodSpec.yaml`。
 
-In this example, if there is an `index_kafka` task for the `wikipedia` datasource with the tag `userProvidedTag: tag1`,
-Druid selects the pod template `podSpecWithHighMemRequests.yaml`.
+在此示例中，如果有一个针对 `wikipedia` 数据源的 `index_kafka` 任务，并带有标签 `userProvidedTag: tag1`，Druid 会选择 Pod 模板 `podSpecWithHighMemRequests.yaml`。
 
-In the above example, for selection key `podSpec1` we didn't specify task `type`. This is equivalent to setting `type` to `null` or an empty array.
-All three examples below are equivalent.
+在上述示例中，对于选择键 `podSpec1`，我们没有指定任务 `type`。这等同于将 `type` 设置为 `null` 或空数组。
+下面三个示例是等价的。
 
-- Not setting `type`
+- 不设置 `type`
     ```json
     {
       "selectionKey": "podSpec1",
@@ -811,7 +798,7 @@ All three examples below are equivalent.
     }
     ```
 
-- Setting `type` to `null`
+- 将 `type` 设置为 `null`
     ```json
     {
       "selectionKey": "podSpec1",
@@ -821,7 +808,7 @@ All three examples below are equivalent.
     }
     ```
 
-- Setting `type` to an empty array
+- 将 `type` 设置为空数组
     ```json
     {
       "selectionKey": "podSpec1",
@@ -831,96 +818,92 @@ All three examples below are equivalent.
     }
     ```
 
-In all the above cases, Druid will match the selector to any value of task type. Druid applies similar logic for `dataSource`. For `context.tags` setting `null` or an empty object `{}` is equivalent. 
+在以上所有情况下，Druid 都会将该选择器匹配到任意任务类型。对于 `dataSource`，Druid 采用类似的逻辑。对于 `context.tags`，设置为 `null` 或空对象 `{}` 是等价的。
 
-##### Override pod template via context
+##### 通过上下文覆盖 Pod 模板 {#override-pod-template-via-context}
 
-Set the `podTemplateSelectionKey` key in a task's context to pick a configured pod template directly, bypassing the selection strategy. The value is the same `selectionKey` used by `selectorBased` strategy (i.e. the suffix of `druid.indexer.runner.k8s.podTemplate.<selectionKey>`).
+在任务的上下文中设置 `podTemplateSelectionKey` 键，即可直接选择已配置的 Pod 模板，绕过选择策略。该值与 `selectorBased` 策略使用的 `selectionKey` 相同（即 `druid.indexer.runner.k8s.podTemplate.<selectionKey>` 的后缀）。
 
 ```json
 "context": { "podTemplateSelectionKey": "podSpec1" }
 ```
 
-This is gated by the runtime property `druid.indexer.runner.allowTaskPodTemplateSelection`, which defaults to `false`. If the key doesn't match any configured template, the task fails to launch.
+此功能受运行时属性 `druid.indexer.runner.allowTaskPodTemplateSelection` 控制，其默认值为 `false`。如果该键与任何已配置的模板都不匹配，任务将无法启动。
 
-##### Set a minimum image tag via context
+##### 通过上下文设置最低镜像标签 {#set-a-minimum-image-tag-via-context}
 
-Set the `minPodImageTag` key in the task context to set the minimum image tag of the first container in the pod template. Use this to run some tasks on a newer Druid build than the Overlord, for example a build with a fix. The Overlord does not need a restart.
+在任务上下文中设置 `minPodImageTag` 键，可以设置 Pod 模板中第一个容器的最低镜像标签。借此，你可以在比 Overlord 更新的 Druid 构建版本上运行某些任务，例如包含某个修复的构建。无需重启 Overlord。
 
 ```json
 "context": { "minPodImageTag": "34.0.1" }
 ```
 
-To enable this feature, set the runtime property `druid.indexer.runner.allowTaskImageTagOverride` to `true`. The default is `false`. This feature applies only to the Custom Template Pod Adapter (`customTemplateAdapter`).
+要启用此功能，请将运行时属性 `druid.indexer.runner.allowTaskImageTagOverride` 设置为 `true`。默认值为 `false`。此功能仅适用于自定义模板 Pod 适配器（`customTemplateAdapter`）。
 
-Druid uses the tag from the key only if the tag is newer than the tag in the pod template. If the tag is the same or older, Druid uses the image from the pod template. This rule agrees with the [rolling update](../../operations/rolling-updates.md) order: tasks must run the same version as the Overlord, or a newer version.
+只有当上下文键中的标签比 Pod 模板中的标签更新时，Druid 才会使用该标签。如果标签相同或更旧，Druid 将使用 Pod 模板中的镜像。此规则与[滚动升级](../../operations/rolling-updates.md)的顺序保持一致：任务必须与 Overlord 运行相同版本，或更新的版本。
 
-Druid compares the tags as versions. For example:
+Druid 将标签作为版本进行比较。例如：
 
-- `34.0.1` is newer than `34.0.0`.
-- `34.0.0-hotfix1` is newer than `34.0.0`.
-- `34.0.0-rc1` is older than `34.0.0`.
+- `34.0.1` 比 `34.0.0` 更新。
+- `34.0.0-hotfix1` 比 `34.0.0` 更新。
+- `34.0.0-rc1` 比 `34.0.0` 更旧。
 
-Druid changes only the tag. The registry, the repository and the other containers do not change. For example, the tag `34.0.1` changes the image `registry:5000/apache/druid:34.0.0` to `registry:5000/apache/druid:34.0.1`.
+Druid 只会更改标签，镜像仓库地址、仓库名称以及其他容器均不会改变。例如，标签 `34.0.1` 会将镜像 `registry:5000/apache/druid:34.0.0` 更改为 `registry:5000/apache/druid:34.0.1`。
 
-Druid ignores the key and logs a warning in these conditions:
+在以下情况下，Druid 会忽略该键并记录警告：
 
-- The property `druid.indexer.runner.allowTaskImageTagOverride` is `false`.
-- The image of the first container has a digest (`@sha256:...`) or has no tag.
+- 属性 `druid.indexer.runner.allowTaskImageTagOverride` 为 `false`。
+- 第一个容器的镜像带有摘要（`@sha256:...`），或没有标签。
 
-##### Pod template metrics dimension
+##### Pod 模板指标维度 {#pod-template-metrics-dimension}
 
-Every metric emitted by a task pod carries a `podTemplate` dimension naming the pod template the pod runs under, alongside the existing `taskType`, `dataSource`, `taskId`, and `groupId` dimensions. Use it to group metrics by task type and pod template, for example to see which task types run on which templates.
+任务 Pod 发出的每个指标都带有一个 `podTemplate` 维度，用于标明该 Pod 运行所用的 Pod 模板，同时还包含已有的 `taskType`、`dataSource`、`taskId` 和 `groupId` 维度。你可以用它按任务类型和 Pod 模板对指标进行分组，例如查看哪些任务类型运行在哪些模板上。
 
-The dimension reflects the template actually applied to the pod, whichever selection strategy or context override chose it. Druid passes the name to the pod through the `DRUID_POD_TEMPLATE` environment variable, sourced from the pod's own `task.jobTemplate` annotation; you don't need to declare it in your pod templates.
+该维度反映的是实际应用到 Pod 上的模板，无论是哪种选择策略或上下文覆盖选中了它。Druid 通过 `DRUID_POD_TEMPLATE` 环境变量将名称传递给 Pod，该变量来源于 Pod 自身的 `task.jobTemplate` 注解；你无需在 Pod 模板中声明它。
 
-The dimension requires `druid-kubernetes-overlord-extensions` in the task pod's `druid.extensions.loadList`. Task pods that have no pod template, such as those launched by another task adapter, omit the dimension.
+该维度要求任务 Pod 的 `druid.extensions.loadList` 中包含 `druid-kubernetes-overlord-extensions`。没有 Pod 模板的任务 Pod（例如由其他任务适配器启动的 Pod）会省略该维度。
 
-#### Running Task Pods in Another Namespace
+#### 在其他命名空间中运行任务 Pod {#running-task-pods-in-another-namespace}
 
-It is possible to run task pods in a different namespace from the rest of your Druid cluster.
+可以将任务 Pod 运行在与 Druid 集群其余部分不同的命名空间中。
 
-If you are running multiple Druid clusters and would like to have a dedicated namespace for all your task pods, you can make the following changes to the runtime properties for your Overlord deployment:
+如果你运行多个 Druid 集群，并希望为所有任务 Pod 设置专用命名空间，可以对 Overlord 部署的运行时属性进行如下更改：
 
-- `druid.indexer.runner.namespace`: The namespace where the task pods will run. It can be the same as the namespace where your Druid cluster is deployed, or different from it. In the latter case, you need to define the following `overlordNamespace`.
-- `druid.indexer.runner.overlordNamespace`: The namespace where the Overlord resides. This must be defined when tasks are scheduled in different namespace.
-- `druid.indexer.runner.k8sTaskPodNamePrefix` (Optional):  Self-defined field to differentiate which task pods are created from which namespace. More information [here](#differentiating-task-pods-created-from-multiple-namespaces).
+- `druid.indexer.runner.namespace`：任务 Pod 运行的命名空间。它可以与 Druid 集群的部署命名空间相同，也可以不同。在后一种情况下，你需要定义下面的 `overlordNamespace`。
+- `druid.indexer.runner.overlordNamespace`：Overlord 所在的命名空间。当任务调度到不同命名空间时必须定义。
+- `druid.indexer.runner.k8sTaskPodNamePrefix`（可选）：自定义字段，用于区分任务 Pod 是由哪个命名空间创建的。更多信息请参见[区分从多个命名空间创建的任务 Pod](#differentiating-task-pods-created-from-multiple-namespaces)。
 
-Warning: When `druid.indexer.runner.overlordNamespace` and `druid.indexer.runner.k8sTaskPodNamePrefix` is configured, users should ensure that all running tasks are stopped when changing these values. Failure to do so will cause the Overlord to lose track of running tasks, and re-launch them. This may lead to duplicate data and possibly metadata inconsistency issues.
+警告：配置 `druid.indexer.runner.overlordNamespace` 和 `druid.indexer.runner.k8sTaskPodNamePrefix` 时，用户应确保在更改这些值之前停止所有正在运行的任务。否则，Overlord 将丢失对正在运行任务的跟踪，并会重新启动它们。这可能导致数据重复，以及可能出现的元数据不一致问题。
 
-When using the custom template pod adapter, Druid will tag Kubernetes jobs with a `druid.overlord.namespace` label. This label helps Druid filter out Kubernetes jobs belonging to other namespaces. Should you need to deploy a Druid cluster on a namespace `N1` that is already running tasks from another namespace `N2`, take note to set `druid.indexer.runner.overlordNamespace` to `druid.indexer.runner.namespace` (which is `N1`). Failure to do so will result in the cluster in `N1` detecting task pods created from both `N1` and `N2`.
+使用自定义模板 Pod 适配器时，Druid 会为 Kubernetes Job 添加 `druid.overlord.namespace` 标签。该标签可帮助 Druid 过滤出属于其他命名空间的 Kubernetes Job。如果你需要在已经运行着来自另一命名空间 `N2` 的任务的命名空间 `N1` 上部署 Druid 集群，请注意将 `druid.indexer.runner.overlordNamespace` 设置为 `druid.indexer.runner.namespace`（即 `N1`）。否则，`N1` 中的集群将会检测到由 `N1` 和 `N2` 两者创建的任务 Pod。
 
-##### Differentiating Task Pods Created From Multiple Namespaces
+##### 区分从多个命名空间创建的任务 Pod {#differentiating-task-pods-created-from-multiple-namespaces}
 
-When we have task pods started by Overlord servers of different Druid clusters, running in different K8S namespaces, it will be difficult to tell which task pods are being started by which overlord or Druid cluster. You can specify a task name prefix, `druid.indexer.runner.k8sTaskPodNamePrefix`, to apply your specified prefix to all task pods created by your cluster.
+当不同 Druid 集群的 Overlord 服务器在不同的 K8S 命名空间中启动任务 Pod 时，很难分辨哪些任务 Pod 是由哪个 Overlord 或 Druid 集群启动的。你可以指定任务名称前缀 `druid.indexer.runner.k8sTaskPodNamePrefix`，将指定的前缀应用于你的集群创建的所有任务 Pod。
 
-After configuration, you can witness the change from `coordinatorissuedcompactdataso-0e74d5132781cc950eecf04--1-vbx6t` to `yourtaskprefix-0e74d5132781cc950eecf04--1-vbx6t` by either doing `kubectl get pods` or by viewing the "Location" column under the web console.
+配置完成后，你可以通过执行 `kubectl get pods`，或在 Web 控制台的 "Location" 列中查看，观察到名称从 `coordinatorissuedcompactdataso-0e74d5132781cc950eecf04--1-vbx6t` 变为 `yourtaskprefix-0e74d5132781cc950eecf04--1-vbx6t`。
 
-When configuring the `druid.indexer.runner.k8sTaskPodNamePrefix`, you should note that:
-- The prefix will cut off at 30 characters, as the task pod names must respect a character limit of 63 in Kubernetes.
-- Special characters `: - . _` will be ignored.
-- The prefix will be converted to lowercase.
-- All running tasks must be stopped during configuration. Failure to do so will cause the Overlord to lose track of running tasks, and re-launch them. This may lead to duplicate data and possibly metadata inconsistency issues.
+配置 `druid.indexer.runner.k8sTaskPodNamePrefix` 时，请注意以下事项：
+- 前缀最多保留 30 个字符，因为 Kubernetes 中任务 Pod 名称的字符上限为 63。
+- 特殊字符 `: - . _` 会被忽略。
+- 前缀会被转换为小写。
+- 配置期间必须停止所有正在运行的任务。否则，Overlord 将丢失对正在运行任务的跟踪，并会重新启动它们。这可能导致数据重复，以及可能出现的元数据不一致问题。
 
-##### Dealing with ZooKeeper Problems
+##### 处理 ZooKeeper 问题 {#dealing-with-zookeeper-problems}
 
-Ensure that when you are running task pods in another namespace, your task pods are able to communicate with ZooKeeper which might be deployed in the same namespace with overlord. If you are using custom pod templates as described below, you can configure `druid.zk.service.host` to your tasks.
+在其他命名空间中运行任务 Pod 时，请确保任务 Pod 能够与 ZooKeeper 通信，ZooKeeper 可能与 Overlord 部署在同一命名空间中。如果你使用下文所述的自定义 Pod 模板，可以为任务配置 `druid.zk.service.host`。
 
-##### Dealing with Permissions
+##### 处理权限问题 {#dealing-with-permissions}
 
-Should you require the needed permissions for interacting across Kubernetes namespaces, you can specify a kubeconfig file, and provided the necessary permissions. You can then use the `KUBECONFIG` environment variable to allow your Overlord deployment to find your kubeconfig file. Refer to the [Kubernetes documentation](https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/) for more information.
+如果需要在 Kubernetes 命名空间之间进行交互所需的权限，你可以指定一个 kubeconfig 文件，并授予必要的权限。然后可以使用 `KUBECONFIG` 环境变量，让 Overlord 部署找到你的 kubeconfig 文件。更多信息请参见 [Kubernetes 文档](https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/)。
 
 
-### Running tasks on multiple Kubernetes clusters
+### 在多个 Kubernetes 集群上运行任务 {#running-tasks-on-multiple-kubernetes-clusters}
 
-You can configure the Kubernetes task runner to launch tasks across multiple Kubernetes clusters. This is useful when
-you want one Druid Overlord to schedule tasks into several Kubernetes clusters while keeping one Druid metadata store
-and one Druid ingestion control plane.
+你可以配置 Kubernetes 任务运行器，使其跨多个 Kubernetes 集群启动任务。当你希望一个 Druid Overlord 将任务调度到多个 Kubernetes 集群中，同时保持一个 Druid 元数据存储和一个 Druid 摄取控制平面时，这非常有用。
 
-To enable multi-cluster scheduling, set `druid.indexer.runner.type` to `multik8s` and configure at least one
-`druid.indexer.runner.clusters` entry. The multi-cluster runner uses the same task pod adapters, dynamic config,
-capacity, labels, annotations, shared informer mode, and pod template selection settings as the single-cluster
-Kubernetes task runner.
+要启用多集群调度，请将 `druid.indexer.runner.type` 设置为 `multik8s`，并至少配置一个 `druid.indexer.runner.clusters` 条目。多集群运行器与单集群 Kubernetes 任务运行器使用相同的任务 Pod 适配器、动态配置、
+容量、标签、注解、共享 Informer 模式以及 Pod 模板选择设置。
 
 ```properties
 druid.indexer.runner.type=multik8s
@@ -939,61 +922,44 @@ druid.indexer.runner.clusters[1].taskNamespace=druid-tasks-b
 druid.indexer.runner.clusters[1].kubeconfigPath=/etc/druid/kubeconfigs/cluster-b.yaml
 ```
 
-The runner creates one Kubernetes client and one underlying Kubernetes task runner per configured cluster. The
-configured `capacity` is a global limit for all clusters combined, not a per-cluster limit.
+运行器会为每个已配置的集群分别创建一个 Kubernetes 客户端和一个底层 Kubernetes 任务运行器。配置的 `capacity` 是所有集群合计的全局上限，而不是每个集群的上限。
 
-When using the default `overlordSingleContainer` adapter or the `overlordMultiContainer` adapter, Druid reads the local
-Overlord pod spec from the Kubernetes cluster where the Overlord is running, then creates the task job in the selected
-target cluster's `taskNamespace`. Set `druid.indexer.runner.overlordNamespace`, or `druid.indexer.runner.namespace`, to
-the namespace that contains the Overlord pod. If neither is set, Druid can only fall back to `clusters[0].taskNamespace`
-when there is a single enabled cluster entry that does not specify `kubeconfigPath`. If your target clusters do not have
-the same service accounts, secrets, ConfigMaps, volumes, images, or sidecars referenced by the local Overlord pod, use
-the `customTemplateAdapter` instead and provide pod templates that are valid for each target cluster.
+使用默认的 `overlordSingleContainer` 适配器或 `overlordMultiContainer` 适配器时，Druid 会从 Overlord 所在的 Kubernetes 集群中读取本地 Overlord Pod 规范，然后在所选目标集群的 `taskNamespace` 中创建任务 Job。请将 `druid.indexer.runner.overlordNamespace`（或 `druid.indexer.runner.namespace`）设置为包含 Overlord Pod 的命名空间。如果两者都未设置，只有在仅存在一个启用的集群条目且该条目未指定 `kubeconfigPath` 时，Druid 才会回退到 `clusters[0].taskNamespace`。如果目标集群与本地 Overlord Pod 所引用的服务账户、Secret、ConfigMap、卷、镜像或 sidecar 不相同，请改用 `customTemplateAdapter`，并为每个目标集群提供有效的 Pod 模板。
 
-If you use the custom template pod adapter and need an explicit job owner label, set `overlordIdentifier` to the same
-stable value for each cluster entry that belongs to the same Druid deployment:
+如果你使用自定义模板 Pod 适配器，并需要显式的 Job 所有者标签，请为属于同一 Druid 部署的每个集群条目将 `overlordIdentifier` 设置为相同的稳定值：
 
 ```properties
 druid.indexer.runner.clusters[0].overlordIdentifier=druid-overlord-prod
 druid.indexer.runner.clusters[1].overlordIdentifier=druid-overlord-prod
 ```
 
-#### Cluster configuration
+#### 集群配置 {#cluster-configuration}
 
-Each `druid.indexer.runner.clusters[N]` entry supports the following properties:
+每个 `druid.indexer.runner.clusters[N]` 条目支持以下属性：
 
-| Property | Possible Values | Description | Default | Required |
+| 属性 | 类型 | 描述 | 默认值 | 是否必需 |
 | --- | --- | --- | --- | --- |
-| `name` | `String` | Human-readable name for the cluster. When set, Druid adds this value to task context tags as `k8s_cluster`. Use unique names so pod template selection and operational logs are unambiguous. | `null` | No |
-| `taskNamespace` | `String` | Kubernetes namespace where task pods and jobs run for this cluster. | - | Yes |
-| `kubeconfigPath` | `String` | Path to the kubeconfig file that Druid uses to connect to this cluster. If omitted, Druid uses the default Kubernetes client configuration available to the Overlord process. | `null` | No |
-| `overlordIdentifier` | Valid Kubernetes label value | Logical owner identifier for jobs created through the custom template pod adapter. Druid writes it to the `druid.overlord.namespace` Kubernetes job label and uses it when listing jobs, so an underlying runner only sees jobs with the same identifier. Set this when multiple Druid clusters or multiple configured runners may share the same Kubernetes task namespace. | `null` | No |
-| `disabled` | `boolean` | Prevents Druid from scheduling new tasks on this cluster. Druid still starts the underlying runner so it can monitor tasks that already exist in the cluster. At least one configured cluster must be enabled. | `false` | No |
+| `name` | `String` | 集群的可读名称。设置后，Druid 会将此值以 `k8s_cluster` 的形式添加到任务上下文标签中。请使用唯一的名称，以确保 Pod 模板选择和运维日志不产生歧义。 | `null` | 否 |
+| `taskNamespace` | `String` | 该集群中任务 Pod 和 Job 运行所在的 Kubernetes 命名空间。 | - | 是 |
+| `kubeconfigPath` | `String` | Druid 用于连接该集群的 kubeconfig 文件路径。若省略，Druid 将使用 Overlord 进程可用的默认 Kubernetes 客户端配置。 | `null` | 否 |
+| `overlordIdentifier` | 有效的 Kubernetes 标签值 | 通过自定义模板 Pod 适配器创建的 Job 的逻辑所有者标识符。Druid 会将其写入 `druid.overlord.namespace` Kubernetes Job 标签，并在列出 Job 时使用它，因此底层运行器只能看到具有相同标识符的 Job。当多个 Druid 集群或多个已配置的运行器可能共享同一个 Kubernetes 任务命名空间时，请设置此项。 | `null` | 否 |
+| `disabled` | `boolean` | 阻止 Druid 在该集群上调度新任务。Druid 仍会启动底层运行器，以便监控集群中已存在的任务。至少必须有一个已配置的集群处于启用状态。 | `false` | 否 |
 
-`overlordIdentifier` is a user-defined value. It is not the Kubernetes cluster name and does not need to match the
-Overlord service name. Treat it as a stable owner label for task jobs. Because Druid writes the value directly to a
-Kubernetes label, it must satisfy Kubernetes label value rules: at most 63 characters, beginning and ending with an
-alphanumeric character, with only alphanumeric characters, `-`, `_`, and `.` in between. You can usually omit it when
-each configured cluster uses a separate Kubernetes cluster or a separate `taskNamespace`. Configure it when jobs from
-different Druid deployments, or different multi-cluster runner entries, could otherwise appear in the same namespace
-with the same `druid.k8s.peons` label. For one Druid deployment spanning multiple Kubernetes clusters, use the same
-`overlordIdentifier` value for each cluster entry.
+`overlordIdentifier` 是用户定义的值。它不是 Kubernetes 集群名称，也无需与 Overlord 服务名称一致。请将其视为任务 Job 的稳定所有者标签。由于 Druid 会将该值直接写入 Kubernetes 标签，因此它必须符合 Kubernetes 标签值规则：最多 63 个字符，以字母数字字符开头和结尾，中间只能包含字母数字字符、`-`、`_` 和 `.`。当每个已配置的集群使用独立的 Kubernetes 集群或独立的 `taskNamespace` 时，通常可以省略此项。如果来自不同 Druid 部署或不同多集群运行器条目的 Job 可能会出现在同一命名空间中并带有相同的 `druid.k8s.peons` 标签，则应配置此项。对于跨多个 Kubernetes 集群的单个 Druid 部署，请为每个集群条目使用相同的 `overlordIdentifier` 值。
 
-#### Cluster selection
+#### 集群选择 {#cluster-selection}
 
-The multi-cluster runner selects among enabled clusters using `druid.indexer.runner.clusterSelector.type`.
+多集群运行器使用 `druid.indexer.runner.clusterSelector.type` 在已启用的集群中进行选择。
 
-| Value | Description |
+| 值 | 描述 |
 | --- | --- |
-| `roundrobin` | Selects enabled clusters in order. This is the default. |
-| `random` | Selects a random enabled cluster. |
-| `leastTask` | Selects from the enabled clusters with the fewest known tasks. If more than one cluster has the same count, Druid selects one of them randomly. |
+| `roundrobin` | 按顺序选择已启用的集群。这是默认值。 |
+| `random` | 随机选择一个已启用的集群。 |
+| `leastTask` | 从已知任务数最少的已启用集群中进行选择。如果多个集群的任务数相同，Druid 会随机选择其中一个。 |
 
-#### Pod template selection by cluster
+#### 按集群选择 Pod 模板 {#pod-template-selection-by-cluster}
 
-When a selected cluster has a configured `name`, Druid adds the cluster name to the task context tags as
-`k8s_cluster`. You can use this tag with the `selectorBased` [pod template selection](#pod-template-selection) strategy
-to choose different pod templates per Kubernetes cluster.
+当所选集群配置了 `name` 时，Druid 会将集群名称以 `k8s_cluster` 的形式添加到任务上下文标签中。你可以将此标签与 `selectorBased` [Pod 模板选择](#pod-template-selection)策略结合使用，为每个 Kubernetes 集群选择不同的 Pod 模板。
 
 ```json
 {
@@ -1014,7 +980,7 @@ to choose different pod templates per Kubernetes cluster.
 }
 ```
 
-Configure the corresponding pod templates with the same `selectionKey` values:
+使用相同的 `selectionKey` 值配置对应的 Pod 模板：
 
 ```properties
 druid.indexer.runner.k8s.podTemplate.base=/path/to/basePodSpec.yaml
@@ -1022,61 +988,56 @@ druid.indexer.runner.k8s.podTemplate.cluster-a-template=/path/to/cluster-a-podSp
 druid.indexer.runner.k8s.podTemplate.cluster-b-template=/path/to/cluster-b-podSpec.yaml
 ```
 
-#### Permissions
+#### 权限 {#permissions}
 
-The Overlord process must be able to read every configured kubeconfig file. Each kubeconfig must grant access to create,
-list, watch, get, and delete jobs and pods in that cluster's `taskNamespace`. If you use `overlordSingleContainer` or
-`overlordMultiContainer`, the local Kubernetes credentials available to the Overlord process must also be able to get
-the Overlord pod from `druid.indexer.runner.overlordNamespace` or `druid.indexer.runner.namespace`. If you enable
-`druid.indexer.runner.useK8sSharedInformers`, each configured cluster also starts shared informers against its
-`taskNamespace`.
+Overlord 进程必须能够读取每个已配置的 kubeconfig 文件。每个 kubeconfig 都必须授予对该集群 `taskNamespace` 中 Job 和 Pod 的创建、列出、监听、获取和删除权限。如果你使用 `overlordSingleContainer` 或 `overlordMultiContainer`，Overlord 进程可用的本地 Kubernetes 凭据还必须能够从 `druid.indexer.runner.overlordNamespace` 或 `druid.indexer.runner.namespace` 获取 Overlord Pod。如果你启用了 `druid.indexer.runner.useK8sSharedInformers`，每个已配置的集群还会针对其 `taskNamespace` 启动共享 Informer。
 
-### Properties
-| Property | Possible Values | Description | Default | Required |
+### 属性 {#properties}
+| 属性 | 类型 | 描述 | 默认值 | 是否必需 |
 | --- | --- | --- | --- | --- |
-| `druid.indexer.runner.namespace` | `String` | For the single-cluster `k8s` runner, the namespace where task pods run. For `multik8s`, `clusters[N].taskNamespace` controls where task jobs run, and this property is only used as a fallback namespace for reading the local Overlord pod spec with `overlordSingleContainer` or `overlordMultiContainer`. | - | Yes for `k8s`; No for `multik8s` |
-| `druid.indexer.runner.overlordNamespace` | `String` | If Overlord and task pods are running in different namespaces, specify the Overlord namespace. For `multik8s` with `overlordSingleContainer` or `overlordMultiContainer`, Druid uses this namespace to read the local Overlord pod spec. When using Custom Template Pod Adapter, Druid uses this namespace for job ownership labels and filtering. <br /> Warning: You need to stop all running tasks in Druid to change this property. Failure to do so will lead to duplicate data and metadata inconsistencies. | `""` | No |
-| `druid.indexer.runner.k8sTaskPodNamePrefix` | `String` |  Use this if you want to change your task name to contain a more human-readable prefix. Maximum 30 characters. Special characters `: - . _` will be ignored. <br /> Warning: You need to stop all running tasks in Druid to change this property. Failure to do so will lead to duplicate data and metadata inconsistencies. | `""` | No |
-| `druid.indexer.runner.debugJobs` | `boolean` | Boolean flag used to disable clean up of K8s jobs after tasks complete. | False | No |
-| `druid.indexer.runner.sidecarSupport` | `boolean` | Deprecated, specify adapter type as runtime property `druid.indexer.runner.k8s.adapter.type: overlordMultiContainer` instead. If your overlord pod has sidecars, this will attempt to start the task with the same sidecars as the overlord pod. | False | No |
-| `druid.indexer.runner.primaryContainerName` | `String` | If running with sidecars, the `primaryContainerName` should be that of your druid container like `druid-overlord`. | First container in `podSpec` list | No |
-| `druid.indexer.runner.kubexitImage` | `String` | Used kubexit project to help shutdown sidecars when the main pod completes. Otherwise, jobs with sidecars never terminate. | karlkfi/kubexit:latest | No |
-| `druid.indexer.runner.disableClientProxy` | `boolean` | Use this if you have a global http(s) proxy and you wish to bypass it. | false | No |
-| `druid.indexer.runner.maxTaskDuration` | `Duration` | Max time a task is allowed to run for before getting killed. | `PT4H` | No |
-| `druid.indexer.runner.taskCleanupDelay` | `Duration` | How long do jobs stay around before getting reaped from K8s. | `P2D` | No |
-| `druid.indexer.runner.taskCleanupInterval` | `Duration` | How often to check for jobs to be reaped. | `PT10M` | No |
-| `druid.indexer.runner.taskJoinTimeout` | `Duration` | Timeout for gathering metadata about existing tasks on startup. | `PT1M` | No |
-| `druid.indexer.runner.k8sjobLaunchTimeout` | `Duration` | How long to wait to launch a K8s task before marking it as failed, on a resource constrained cluster it may take some time. | `PT1H` | No |
-| `druid.indexer.runner.javaOptsArray` | `JsonArray` | java opts for the task. | `-Xmx1g` | No |
-| `druid.indexer.runner.labels` | `JsonObject` | Additional labels you want to add to peon pod. | `{}` | No |
-| `druid.indexer.runner.annotations` | `JsonObject` | Additional annotations you want to add to peon pod. | `{}` | No |
-| `druid.indexer.runner.peonMonitors` | `JsonArray` | Overrides `druid.monitoring.monitors`. Use this property if you don't want to inherit monitors from the Overlord. | `[]` | No |
-| `druid.indexer.runner.graceTerminationPeriodSeconds` | `Long` | Number of seconds you want to wait after a sigterm for container lifecycle hooks to complete. Keep at a smaller value if you want tasks to hold locks for shorter periods. | `PT30S` (K8s default) | No |
-| `druid.indexer.runner.capacity` | `Integer` | Number of concurrent jobs that can be sent to Kubernetes. Value will be overridden if a dynamic config value has been set. | `2147483647` | No |
-| `druid.indexer.runner.cpuCoreInMicro` | `Integer` | Number of CPU micro core for the task. | `1000` | No |
-| `druid.indexer.runner.logSaveTimeout` | `Duration` | The peon executing the ingestion task makes a best effort to persist the pod logs from `k8s` to persistent task log storage. The timeout ensures that `k8s` connection issues do not cause the pod to hang indefinitely thereby blocking Overlord operations. If the timeout occurs before the logs are saved, those logs will not be available in Druid. | `PT300S` | NO |
-| `druid.indexer.runner.useK8sSharedInformers` | `boolean` | Whether to use shared informers to watch for pod/job changes. This is more efficient on the Kubernetes API server, but may use more memory in the Overlord. | `false` | No |
-| `druid.indexer.runner.k8sSharedInformerResyncPeriod` | `Duration` | When using shared informers, controls how frequently the informers resync with the Kubernetes API server. This prevents change events from being missed, keeping the informer cache clean and accurate. | `PT300S` | No |
-| `druid.indexer.runner.advertisedPlaintextPort` | `Integer` | Plaintext port reported in task locations, if other services must reach task pods on a port other than the one the peon listens on, for example when a sidecar proxy in the task pod listens in front of the peon. Task pods aren't reached through service discovery, so `druid.advertisedPlaintextPort` doesn't apply to them. Unset or non-positive values use the peon's own port. | `8100` | No |
-| `druid.indexer.runner.allowTaskImageTagOverride` | `boolean` | Lets a task replace the image tag of the first container in the pod template with a newer tag from the `minPodImageTag` task context key. Applies only to the Custom Template Pod Adapter. | `false` | No |
-| `druid.indexer.runner.clusterSelector.type` | `String` (`roundrobin`, `random`, `leastTask`) | Only applicable when `druid.indexer.runner.type` is `multik8s`. Strategy used to select which enabled Kubernetes cluster receives the next task. | `roundrobin` | No |
-| `druid.indexer.runner.clusters[N].name` | `String` | Only applicable when `druid.indexer.runner.type` is `multik8s`. Human-readable name for cluster `N`. When set, Druid adds this value to task context tags as `k8s_cluster`. | `null` | No |
-| `druid.indexer.runner.clusters[N].taskNamespace` | `String` | Only applicable when `druid.indexer.runner.type` is `multik8s`. Kubernetes namespace where task pods and jobs run for cluster `N`. | - | Yes |
-| `druid.indexer.runner.clusters[N].kubeconfigPath` | `String` | Only applicable when `druid.indexer.runner.type` is `multik8s`. Path to the kubeconfig file for cluster `N`. If omitted, Druid uses the default Kubernetes client configuration available to the Overlord process. | `null` | No |
-| `druid.indexer.runner.clusters[N].overlordIdentifier` | Valid Kubernetes label value | Only applicable when `druid.indexer.runner.type` is `multik8s`. Logical owner identifier for jobs created through the custom template pod adapter. Druid writes it to the `druid.overlord.namespace` Kubernetes job label and uses it when listing jobs. Use the same value for cluster entries that belong to the same Druid deployment. Set this when multiple Druid clusters or multiple configured runners may share the same Kubernetes task namespace. | `null` | No |
-| `druid.indexer.runner.clusters[N].disabled` | `boolean` | Only applicable when `druid.indexer.runner.type` is `multik8s`. Prevents Druid from scheduling new tasks on cluster `N` while continuing to monitor existing tasks there. | `false` | No |
+| `druid.indexer.runner.namespace` | `String` | 对于单集群 `k8s` 运行器，即任务 Pod 运行的命名空间。对于 `multik8s`，`clusters[N].taskNamespace` 控制任务 Job 的运行位置，此属性仅在使用 `overlordSingleContainer` 或 `overlordMultiContainer` 读取本地 Overlord Pod 规范时作为回退命名空间使用。 | - | `k8s` 时为是；`multik8s` 时为否 |
+| `druid.indexer.runner.overlordNamespace` | `String` | 如果 Overlord 和任务 Pod 运行在不同的命名空间中，请指定 Overlord 所在的命名空间。对于使用 `overlordSingleContainer` 或 `overlordMultiContainer` 的 `multik8s`，Druid 使用此命名空间读取本地 Overlord Pod 规范。使用自定义模板 Pod 适配器时，Druid 使用此命名空间进行 Job 所有权标签和过滤。 <br /> 警告：更改此属性前需要停止 Druid 中所有正在运行的任务。否则将导致数据重复和元数据不一致。 | `""` | 否 |
+| `druid.indexer.runner.k8sTaskPodNamePrefix` | `String` |  如果你希望任务名称包含更易读的前缀，请使用此属性。最多 30 个字符。特殊字符 `: - . _` 会被忽略。 <br /> 警告：更改此属性前需要停止 Druid 中所有正在运行的任务。否则将导致数据重复和元数据不一致。 | `""` | 否 |
+| `druid.indexer.runner.debugJobs` | `boolean` | 布尔标志，用于禁止在任务完成后清理 K8s Job。 | False | 否 |
+| `druid.indexer.runner.sidecarSupport` | `boolean` | 已弃用，请改为通过运行时属性 `druid.indexer.runner.k8s.adapter.type: overlordMultiContainer` 指定适配器类型。如果你的 Overlord Pod 带有 sidecar，此设置会尝试以与 Overlord Pod 相同的 sidecar 启动任务。 | False | 否 |
+| `druid.indexer.runner.primaryContainerName` | `String` | 如果使用 sidecar 运行，`primaryContainerName` 应为 Druid 容器的名称，例如 `druid-overlord`。 | `podSpec` 列表中的第一个容器 | 否 |
+| `druid.indexer.runner.kubexitImage` | `String` | 使用 kubexit 项目在主 Pod 完成时帮助关闭 sidecar。否则，带有 sidecar 的 Job 将永远不会终止。 | karlkfi/kubexit:latest | 否 |
+| `druid.indexer.runner.disableClientProxy` | `boolean` | 如果你有全局 http(s) 代理并希望绕过它，请使用此属性。 | false | 否 |
+| `druid.indexer.runner.maxTaskDuration` | `Duration` | 任务在被终止前允许运行的最长时间。 | `PT4H` | 否 |
+| `druid.indexer.runner.taskCleanupDelay` | `Duration` | Job 在从 K8s 中被回收之前保留的时长。 | `P2D` | 否 |
+| `druid.indexer.runner.taskCleanupInterval` | `Duration` | 检查待回收 Job 的频率。 | `PT10M` | 否 |
+| `druid.indexer.runner.taskJoinTimeout` | `Duration` | 启动时收集已有任务元数据的超时时间。 | `PT1M` | 否 |
+| `druid.indexer.runner.k8sjobLaunchTimeout` | `Duration` | 等待启动 K8s 任务的时长，超时后将该任务标记为失败。在资源受限的集群上，启动可能需要一些时间。 | `PT1H` | 否 |
+| `druid.indexer.runner.javaOptsArray` | `JsonArray` | 任务的 Java 选项。 | `-Xmx1g` | 否 |
+| `druid.indexer.runner.labels` | `JsonObject` | 要添加到 peon Pod 的额外标签。 | `{}` | 否 |
+| `druid.indexer.runner.annotations` | `JsonObject` | 要添加到 peon Pod 的额外注解。 | `{}` | 否 |
+| `druid.indexer.runner.peonMonitors` | `JsonArray` | 覆盖 `druid.monitoring.monitors`。如果不希望从 Overlord 继承监控器，请使用此属性。 | `[]` | 否 |
+| `druid.indexer.runner.graceTerminationPeriodSeconds` | `Long` | 收到 SIGTERM 后，等待容器生命周期钩子完成的秒数。如果希望任务持有锁的时间更短，请设置较小的值。 | `PT30S`（K8s 默认值） | 否 |
+| `druid.indexer.runner.capacity` | `Integer` | 可以发送到 Kubernetes 的并发 Job 数量。如果已设置动态配置值，则会覆盖此值。 | `2147483647` | 否 |
+| `druid.indexer.runner.cpuCoreInMicro` | `Integer` | 任务的 CPU 微核数。 | `1000` | 否 |
+| `druid.indexer.runner.logSaveTimeout` | `Duration` | 执行摄取任务的 peon 会尽力将 Pod 日志从 `k8s` 持久化到持久化任务日志存储中。该超时可确保 `k8s` 连接问题不会导致 Pod 无限期挂起，从而阻塞 Overlord 操作。如果在日志保存之前超时，这些日志将无法在 Druid 中查看。 | `PT300S` | 否 |
+| `druid.indexer.runner.useK8sSharedInformers` | `boolean` | 是否使用共享 Informer 监听 Pod/Job 的变化。这对 Kubernetes API 服务器更高效，但可能会在 Overlord 中占用更多内存。 | `false` | 否 |
+| `druid.indexer.runner.k8sSharedInformerResyncPeriod` | `Duration` | 使用共享 Informer 时，控制 Informer 与 Kubernetes API 服务器重新同步的频率。这可以防止遗漏变更事件，使 Informer 缓存保持整洁和准确。 | `PT300S` | 否 |
+| `druid.indexer.runner.advertisedPlaintextPort` | `Integer` | 在任务位置中上报的明文端口，适用于其他服务必须访问任务 Pod 上非 peon 监听端口的情况，例如任务 Pod 中的 sidecar 代理位于 peon 前面进行监听。任务 Pod 不通过服务发现访问，因此 `druid.advertisedPlaintextPort` 对它们不适用。未设置或非正数时，使用 peon 自身的端口。 | `8100` | 否 |
+| `druid.indexer.runner.allowTaskImageTagOverride` | `boolean` | 允许任务使用 `minPodImageTag` 任务上下文键中的较新标签，替换 Pod 模板中第一个容器的镜像标签。仅适用于自定义模板 Pod 适配器。 | `false` | 否 |
+| `druid.indexer.runner.clusterSelector.type` | `String`（`roundrobin`、`random`、`leastTask`） | 仅当 `druid.indexer.runner.type` 为 `multik8s` 时适用。用于选择由哪个已启用的 Kubernetes 集群接收下一个任务的策略。 | `roundrobin` | 否 |
+| `druid.indexer.runner.clusters[N].name` | `String` | 仅当 `druid.indexer.runner.type` 为 `multik8s` 时适用。集群 `N` 的可读名称。设置后，Druid 会将此值以 `k8s_cluster` 的形式添加到任务上下文标签中。 | `null` | 否 |
+| `druid.indexer.runner.clusters[N].taskNamespace` | `String` | 仅当 `druid.indexer.runner.type` 为 `multik8s` 时适用。集群 `N` 中任务 Pod 和 Job 运行所在的 Kubernetes 命名空间。 | - | 是 |
+| `druid.indexer.runner.clusters[N].kubeconfigPath` | `String` | 仅当 `druid.indexer.runner.type` 为 `multik8s` 时适用。集群 `N` 的 kubeconfig 文件路径。若省略，Druid 将使用 Overlord 进程可用的默认 Kubernetes 客户端配置。 | `null` | 否 |
+| `druid.indexer.runner.clusters[N].overlordIdentifier` | 有效的 Kubernetes 标签值 | 仅当 `druid.indexer.runner.type` 为 `multik8s` 时适用。通过自定义模板 Pod 适配器创建的 Job 的逻辑所有者标识符。Druid 会将其写入 `druid.overlord.namespace` Kubernetes Job 标签，并在列出 Job 时使用它。对于属于同一 Druid 部署的集群条目，请使用相同的值。当多个 Druid 集群或多个已配置的运行器可能共享同一个 Kubernetes 任务命名空间时，请设置此项。 | `null` | 否 |
+| `druid.indexer.runner.clusters[N].disabled` | `boolean` | 仅当 `druid.indexer.runner.type` 为 `multik8s` 时适用。阻止 Druid 在集群 `N` 上调度新任务，同时继续监控该集群上已有的任务。 | `false` | 否 |
 
-### Metrics added
+### 新增指标 {#metrics-added}
 
-|Metric|Description|Dimensions|Normal value|
+|指标|描述|维度|正常值|
 |------|-----------|----------|------------|
-| `k8s/peon/startup/time` | Metric indicating the milliseconds for peon pod to startup. | `dataSource`, `taskId`, `taskType`, `groupId`, `taskStatus`, `tags` |Varies|
+| `k8s/peon/startup/time` | 表示 peon Pod 启动所用的毫秒数。 | `dataSource`、`taskId`、`taskType`、`groupId`、`taskStatus`、`tags` |视情况而定|
 
-### Gotchas
+### 注意事项 {#gotchas}
 
-- With the exception of task pods, all Druid Pods belonging to one Druid cluster must be inside the same Kubernetes namespace.
+- 除任务 Pod 外，属于同一 Druid 集群的所有 Druid Pod 必须位于同一个 Kubernetes 命名空间中。
 
-- You must have a role binding for the overlord's service account that provides the needed permissions for interacting with Kubernetes. An example spec could be:
+- 必须为 Overlord 的服务账户配置角色绑定，以提供与 Kubernetes 交互所需的权限。示例规范如下：
 
 ```yaml
 kind: Role
@@ -1107,92 +1068,90 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
 ```
 
-## Migration/Kubernetes and Worker Task Runner
+## 从 Middle Manager/Kubernetes 迁移，以及 Worker 任务运行器 {#migration-kubernetes-and-worker-task-runner}
 :::info
-This feature is only available starting in Druid 28. If you require a rolling update to enable Kubernetes-based ingestion, first update your cluster to Druid 28 then apply the overlord configurations mentioned in this section.
+此功能仅从 Druid 28 开始提供。如果你需要滚动升级以启用基于 Kubernetes 的摄取，请先将集群升级到 Druid 28，然后再应用本节中提到的 Overlord 配置。
 :::
 
-If you are running a cluster with tasks running on middle managers or indexers and want to do a zero downtime migration to mm-less ingestion, the mm-less ingestion system is capable of running in migration mode by reading tasks from middle managers/indexers and Kubernetes and writing tasks to either middle managers or to Kubernetes.
+如果你的集群中任务运行在 Middle Manager 或 Indexer 上，并且希望零停机迁移到无 MM 的摄取，无 MM 摄取系统能够以迁移模式运行：它会读取 Middle Manager/Indexer 和 Kubernetes 上的任务，并将任务写入 Middle Manager 或 Kubernetes。
 
-To do this, set the following property.
-`druid.indexer.runner.type: k8sAndWorker` (instead of `druid.indexer.runner.type: k8s`)
+为此，请设置以下属性。
+`druid.indexer.runner.type: k8sAndWorker`（而不是 `druid.indexer.runner.type: k8s`）
 
-### Additional Configurations
+### 其他配置 {#additional-configurations}
 
-|Property| Possible Values |Description|Default|required|
+|属性| 类型 |描述|默认值|是否必需|
 |--------|-----------------|-----------|-------|--------|
-|`druid.indexer.runner.k8sAndWorker.runnerStrategy.type`| `String` (e.g., `k8s`, `worker`, `taskType`)| Defines the strategy for task runner selection. |`k8s`|No|
-|`druid.indexer.runner.k8sAndWorker.runnerStrategy.workerType`| `String` (e.g., `httpRemote`)| Specifies the variant of the worker task runner to be utilized.|`httpRemote`|No|
-| **For `taskType` runner strategy:**|||||
-|`druid.indexer.runner.k8sAndWorker.runnerStrategy.taskType.default`| `String` (e.g., `k8s`, `worker`) | Specifies the default runner to use if no overrides apply. This setting ensures there is always a fallback runner available.|None|No|
-|`druid.indexer.runner.k8sAndWorker.runnerStrategy.taskType.overrides`| `JsonObject`(e.g., `{"index_kafka": "worker"}`)| Defines task-specific overrides for runner types. Each entry sets a task type to a specific runner, allowing fine control. |`{}`|No|
+|`druid.indexer.runner.k8sAndWorker.runnerStrategy.type`| `String`（例如 `k8s`、`worker`、`taskType`）| 定义任务运行器选择的策略。 |`k8s`|否|
+|`druid.indexer.runner.k8sAndWorker.runnerStrategy.workerType`| `String`（例如 `httpRemote`）| 指定要使用的 Worker 任务运行器的变体。|`httpRemote`|否|
+| **对于 `taskType` 运行器策略：**|||||
+|`druid.indexer.runner.k8sAndWorker.runnerStrategy.taskType.default`| `String`（例如 `k8s`、`worker`） | 指定在没有任何覆盖规则适用时使用的默认运行器。此设置可确保始终有可用的回退运行器。|无|否|
+|`druid.indexer.runner.k8sAndWorker.runnerStrategy.taskType.overrides`| `JsonObject`（例如 `{"index_kafka": "worker"}`）| 为任务类型定义运行器类型的特定覆盖规则。每个条目将一个任务类型设置为特定的运行器，可以精细控制。 |`{}`|否|
 
-### Experimental Fabric8 Http Client Configurations
+### 实验性 Fabric8 HTTP 客户端配置 {#experimental-fabric8-http-client-configurations}
 
 :::warning
 
-This section is experimental and subject to change. The Druid developer community intends on selecting a stable default HTTP client and configuration in the future, simplifying configuration and distribution packaging. This means that not all exposed HTTP clients and their configurations will be supported long term. If you opt in to using this experimental configuration, please provide feedback to the Druid developer community ([GitHub Issue](https://github.com/apache/druid/issues/18629) ... Apache mailing list: `dev@druid.apache.org`) on your experience to help guide our long term decisions.
+本节为实验性内容，可能会发生变化。Druid 开发者社区计划在未来选定一个稳定的默认 HTTP 客户端及其配置，以简化配置和分发打包。这意味着并非所有暴露的 HTTP 客户端及其配置都将获得长期支持。如果你选择使用此实验性配置，请向 Druid 开发者社区（[GitHub Issue](https://github.com/apache/druid/issues/18629) ... Apache 邮件列表：`dev@druid.apache.org`）反馈你的使用体验，以帮助指导我们的长期决策。
 
 :::
 
-The extension uses [fabric8 KubernetesClient](https://github.com/fabric8io/kubernetes-client) to communicate with the Kubernetes API server. This client creates an
-underlying HTTP Client using a pluggable HTTP client library. By default, the client is [vert.x](https://github.com/fabric8io/kubernetes-client/tree/main/httpclient-vertx). The legacy default
-was [okhttp](https://github.com/fabric8io/kubernetes-client/tree/main/httpclient-okhttp).
+该扩展使用 [fabric8 KubernetesClient](https://github.com/fabric8io/kubernetes-client) 与 Kubernetes API 服务器通信。该客户端会使用可插拔的 HTTP 客户端库创建底层 HTTP 客户端。默认情况下，客户端为 [vert.x](https://github.com/fabric8io/kubernetes-client/tree/main/httpclient-vertx)。旧的默认值为 [okhttp](https://github.com/fabric8io/kubernetes-client/tree/main/httpclient-okhttp)。
 
-|Property| Possible Values |Description| Default |required|
+|属性| 类型 |描述| 默认值 |是否必需|
 |--------|-----------------|-----------|---------|--------|
-|`druid.indexer.runner.k8sAndWorker.http.httpClientType`|`String` (e.g., `okhttp`, `vertx`, `javaStandardHttp`)|Specifies the HTTP client library to be used by the worker task runner for communication with worker nodes.|`vertx`|No|
+|`druid.indexer.runner.k8sAndWorker.http.httpClientType`|`String`（例如 `okhttp`、`vertx`、`javaStandardHttp`）|指定 Worker 任务运行器用于与 Worker 节点通信的 HTTP 客户端库。|`vertx`|否|
 
-#### vert.x HTTP Client
+#### vert.x HTTP 客户端 {#vert-x-http-client}
 
-|Property| Possible Values |Description| Default |required|
+|属性| 类型 |描述| 默认值 |是否必需|
 |--------|-----------------|-----------|---------|--------|
-|`druid.indexer.runner.k8sAndWorker.http.vertx.workerPoolSize`|`Integer`|...|20|No|
-|`druid.indexer.runner.k8sAndWorker.http.vertx.eventLoopPoolSize`|`Integer`|...|`2 * number cores`|No|
-|`druid.indexer.runner.k8sAndWorker.http.vertx.internalBlockingPoolSize`|`Integer`|...|20|No|
+|`druid.indexer.runner.k8sAndWorker.http.vertx.workerPoolSize`|`Integer`|...|20|否|
+|`druid.indexer.runner.k8sAndWorker.http.vertx.eventLoopPoolSize`|`Integer`|...|`2 * CPU 核数`|否|
+|`druid.indexer.runner.k8sAndWorker.http.vertx.internalBlockingPoolSize`|`Integer`|...|20|否|
 
-##### `WebClientOptions` pass-through
+##### `WebClientOptions` 透传 {#webclientoptions-pass-through}
 
-The vert.x HTTP client also supports a generic pass-through for any property on the underlying Vert.x [`WebClientOptions`](https://vertx.io/docs/apidocs/io/vertx/ext/web/client/WebClientOptions.html) object (which extends [`HttpClientOptions`](https://vertx.io/docs/apidocs/io/vertx/core/http/HttpClientOptions.html)). This gives operators full control over connection pool behavior, timeouts, and other low-level HTTP client settings without requiring new Druid configuration fields.
+vert.x HTTP 客户端还支持对底层 Vert.x [`WebClientOptions`](https://vertx.io/docs/apidocs/io/vertx/ext/web/client/WebClientOptions.html) 对象（它继承自 [`HttpClientOptions`](https://vertx.io/docs/apidocs/io/vertx/core/http/HttpClientOptions.html)）上的任意属性进行通用透传。这让运维人员无需新增 Druid 配置项，即可完全控制连接池行为、超时以及其他底层 HTTP 客户端设置。
 
-Set properties using the prefix `druid.indexer.runner.k8sAndWorker.http.vertx.webClientOptions.<propertyName>`, where `<propertyName>` matches the corresponding setter on `WebClientOptions` (e.g., `setMaxPoolSize` maps to `maxPoolSize`).
+使用前缀 `druid.indexer.runner.k8sAndWorker.http.vertx.webClientOptions.<propertyName>` 设置属性，其中 `<propertyName>` 与 `WebClientOptions` 上对应的 setter 相匹配（例如，`setMaxPoolSize` 对应 `maxPoolSize`）。
 
-**Tuning connection keep-alive timeouts**
+**调整 keep-alive 超时**
 
-This pass-through is particularly useful for environments where an intermediate network component (such as an AWS ALB, or service mesh sidecar) closes idle connections before the client expects it. When this happens, the client may attempt to reuse a connection that the server has already closed, resulting in unexpected connection errors.
+这种透传在以下环境中特别有用：中间网络组件（例如 AWS ALB 或服务网格 sidecar）会在客户端预期之前关闭空闲连接。发生这种情况时，客户端可能会尝试复用服务器已经关闭的连接，从而导致意外的连接错误。
 
-To mitigate this, set the client-side keep-alive and idle timeouts to a value **lower** than the shortest server-side timeout in your network path. For example, if your AWS ALB has a 60 second idle timeout (the default), setting the client to 30 seconds ensures the client retires idle connections well before the server does:
+为缓解此问题，请将客户端的 keep-alive 和空闲超时设置为**低于**网络路径中最短服务端超时的值。例如，如果你的 AWS ALB 空闲超时为 60 秒（默认值），将客户端设置为 30 秒可确保客户端在服务端之前淘汰空闲连接：
 
 ```properties
 druid.indexer.runner.k8sAndWorker.http.vertx.webClientOptions.keepAliveTimeout=30
 druid.indexer.runner.k8sAndWorker.http.vertx.webClientOptions.idleTimeout=30
 ```
 
-**Commonly useful properties**
+**常用属性**
 
-|Property|Type|Description|Default|
+|属性|类型|描述|默认值|
 |--------|----|-----------|-------|
-|`keepAliveTimeout`|`Integer`|Seconds an idle HTTP keep-alive connection is retained before the client closes it.|`60`|
-|`idleTimeout`|`Integer`|Seconds a connection can remain idle before being closed. Acts as a general safety net alongside `keepAliveTimeout`.|`0` (disabled)|
-|`maxPoolSize`|`Integer`|Maximum number of connections in the pool per endpoint.|`5`|
-|`connectTimeout`|`Integer`|Milliseconds to wait when establishing a new connection.|`60000`|
-|`poolCleanerPeriod`|`Integer`|Milliseconds between pool sweeps that evict connections exceeding the above timeouts.|`1000`|
+|`keepAliveTimeout`|`Integer`|空闲 HTTP keep-alive 连接在被客户端关闭前保留的秒数。|`60`|
+|`idleTimeout`|`Integer`|连接可保持空闲而不被关闭的秒数。与 `keepAliveTimeout` 配合使用，作为通用的安全兜底。|`0`（禁用）|
+|`maxPoolSize`|`Integer`|每个端点在连接池中的最大连接数。|`5`|
+|`connectTimeout`|`Integer`|建立新连接时等待的毫秒数。|`60000`|
+|`poolCleanerPeriod`|`Integer`|连接池清理扫描之间的毫秒数，用于淘汰超过上述超时的连接。|`1000`|
 
-Any property with a public setter on `WebClientOptions` or its parent classes (`HttpClientOptions`, `ClientOptionsBase`, `TCPSSLOptions`, `NetworkOptions`) can be set through this mechanism.
+任何在 `WebClientOptions` 或其父类（`HttpClientOptions`、`ClientOptionsBase`、`TCPSSLOptions`、`NetworkOptions`）上具有公开 setter 的属性，都可以通过此机制进行设置。
 
-#### OkHttp Client
+#### OkHttp 客户端 {#okhttp-client}
 
-|Property| Possible Values |Description| Default |required|
+|属性| 类型 |描述| 默认值 |是否必需|
 |--------|-----------------|-----------|---------|--------|
-|`druid.indexer.runner.k8sAndWorker.http.okhttp.useCustomDispatcherExecutor`|`Boolean`|Flag indicating if okhttp client will use a custom defined thread pool for okhttp http client request dispatcher|false|No|
-|`druid.indexer.runner.k8sAndWorker.http.okhttp.coreWorkerThreads`|`Integer`|The number of threads to keep in the pool, even if they are idle. Only applicable if `useCustomDispatcherExecutor` is true.|50|No|
-|`druid.indexer.runner.k8sAndWorker.http.okhttp.maxWorkerThreads`|`Integer`|Maximum number of threads in the custom thread pool for okhttp client request dispatcher. Must be greater than or equal to `druid.indexer.runner.k8sAndWorker.http.okhttp.coreWorkerThreads` Only applicable if `useCustomDispatcherExecutor` is true.|`druid.indexer.runner.k8sAndWorker.http.okhttp.coreWorkerThreads`|No|
-|`druid.indexer.runner.k8sAndWorker.http.okhttp.workerThreadKeepAliveTime`|`Long`|Idle timeout in seconds for non-core threads in the worker thread pool. Only applicable if `useCustomDispatcherExecutor` is true.|60|No|
+|`druid.indexer.runner.k8sAndWorker.http.okhttp.useCustomDispatcherExecutor`|`Boolean`|指示 okhttp 客户端是否使用自定义线程池来分派 HTTP 请求的标志|false|否|
+|`druid.indexer.runner.k8sAndWorker.http.okhttp.coreWorkerThreads`|`Integer`|即使处于空闲状态，线程池中也保留的线程数。仅当 `useCustomDispatcherExecutor` 为 true 时适用。|50|否|
+|`druid.indexer.runner.k8sAndWorker.http.okhttp.maxWorkerThreads`|`Integer`|okhttp 客户端请求分派器自定义线程池中的最大线程数。必须大于或等于 `druid.indexer.runner.k8sAndWorker.http.okhttp.coreWorkerThreads`。仅当 `useCustomDispatcherExecutor` 为 true 时适用。|`druid.indexer.runner.k8sAndWorker.http.okhttp.coreWorkerThreads`|否|
+|`druid.indexer.runner.k8sAndWorker.http.okhttp.workerThreadKeepAliveTime`|`Long`|工作线程池中非核心线程的空闲超时时间，单位为秒。仅当 `useCustomDispatcherExecutor` 为 true 时适用。|60|否|
 
-#### Native Java HTTP Client
+#### 原生 Java HTTP 客户端 {#native-java-http-client}
 
-|Property| Possible Values |Description| Default |required|
+|属性| 类型 |描述| 默认值 |是否必需|
 |--------|-----------------|-----------|---------|--------|
-|`druid.indexer.runner.k8sAndWorker.http.javaStandardHttp.coreWorkerThreads`|`Integer`|The number of threads to keep in the pool, even if they are idle.|20|No|
-|`druid.indexer.runner.k8sAndWorker.http.javaStandardHttp.maxWorkerThreads`|`Integer`|Maximum number of threads in the custom thread pool for okhttp client request dispatcher.|20|No|
-|`druid.indexer.runner.k8sAndWorker.http.javaStandardHttp.workerThreadKeepAliveTime`|`Long`|Idle timeout in seconds for non-core threads in the worker thread pool.|60|No|
+|`druid.indexer.runner.k8sAndWorker.http.javaStandardHttp.coreWorkerThreads`|`Integer`|即使处于空闲状态，线程池中也保留的线程数。|20|否|
+|`druid.indexer.runner.k8sAndWorker.http.javaStandardHttp.maxWorkerThreads`|`Integer`|工作线程池中的最大线程数。|20|否|
+|`druid.indexer.runner.k8sAndWorker.http.javaStandardHttp.workerThreadKeepAliveTime`|`Long`|工作线程池中非核心线程的空闲超时时间，单位为秒。|60|否|

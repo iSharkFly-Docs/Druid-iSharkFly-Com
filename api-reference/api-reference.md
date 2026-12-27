@@ -1,7 +1,6 @@
 ---
-title: "API reference"
+title: "API 参考"
 sidebar_label: "Overview"
-untranslated: true
 ---
 
 <!--
@@ -23,41 +22,38 @@ untranslated: true
   ~ under the License.
   -->
 
-# API reference
+# API 参考
 
-This topic is an index to the Apache&circledR; Druid API documentation.
+本页是 Apache&circledR; Druid API 文档的索引。
 
-Set `druid.server.http.enableResponseIdentityHeaders` to `true` to include headers on every HTTP response that identify
-the Druid service which generated the response:
+将 `druid.server.http.enableResponseIdentityHeaders` 设置为 `true`，可在每个 HTTP 响应中包含用于标识生成该响应的 Druid 服务的响应头：
 
-|Header|Description|
+|响应头|描述|
 |------|-----------|
-|`X-Druid-Server`|Advertised host and port of the Druid server that generated the response.|
-|`X-Druid-Service`|Service name of that Druid server, as configured by `druid.service`.|
-|`X-Druid-Version`|Version of that Druid server.|
+|`X-Druid-Server`|生成响应的 Druid 服务器所公布的主机和端口。|
+|`X-Druid-Service`|该 Druid 服务器的服务名，由 `druid.service` 配置。|
+|`X-Druid-Version`|该 Druid 服务器的版本。|
 
-When a Router proxies a request, it passes through these headers from the upstream Druid server instead of returning
-the Router's identity. If the upstream server does not return all three headers, the Router does not return any of them.
-If the Router generates the response itself, the headers identify the Router.
+当 Router 代理请求时，它会透传上游 Druid 服务器返回的这些响应头，而不是返回 Router 自身的标识。如果上游服务器没有返回全部三个响应头，则 Router 一个也不返回。
+如果响应由 Router 自己生成，则这些响应头标识的是 Router。
 
-This feature is disabled by default because the headers may expose internal hostnames, IP addresses, ports, and the
-Druid version. Only enable it when clients are authorized to receive this information.
+此功能默认禁用，因为这些响应头可能会暴露内部主机名、IP 地址、端口以及 Druid 版本。仅当客户端获得授权可以接收这些信息时，才应启用此功能。
 
-## HTTP APIs
-* [Druid SQL queries](./sql-api.md) to submit SQL queries using the Druid SQL API.
-* [SQL-based ingestion](./sql-ingestion-api.md) to submit SQL-based batch ingestion requests.
-* [JSON querying](./json-querying-api.md) to submit JSON-based native queries.
-* [Sampler](./sampler-api.md) to preview how an ingestion spec parses input rows.
-* [Tasks](./tasks-api.md) to manage data ingestion operations.
-* [Supervisors](./supervisor-api.md) to manage supervisors for data ingestion lifecycle and data processing.
-* [Retention rules](./retention-rules-api.md) to define and manage data retention rules across datasources.
-* [Data management](./data-management-api.md) to manage data segments.
-* [Automatic compaction](./automatic-compaction-api.md) to optimize segment sizes after ingestion.
-* [Lookups](./lookups-api.md) to manage and modify key-value datasources.
-* [Service status](./service-status-api.md) to monitor components within the Druid cluster. 
-* [Dynamic configuration](./dynamic-configuration-api.md) to configure the behavior of the Coordinator and Overlord processes.
-* [Legacy metadata](./legacy-metadata-api.md) to retrieve datasource metadata.
+## HTTP API {#http-apis}
+* [Druid SQL 查询](./sql-api.md)：使用 Druid SQL API 提交 SQL 查询。
+* [基于 SQL 的摄取](./sql-ingestion-api.md)：提交基于 SQL 的批量摄取请求。
+* [JSON 查询](./json-querying-api.md)：提交基于 JSON 的原生查询。
+* [采样器](./sampler-api.md)：预览摄取规范如何解析输入行。
+* [任务](./tasks-api.md)：管理数据摄取操作。
+* [Supervisor](./supervisor-api.md)：管理用于数据摄取生命周期和数据处理的 supervisor。
+* [保留规则](./retention-rules-api.md)：定义和管理跨数据源的数据保留规则。
+* [数据管理](./data-management-api.md)：管理数据段。
+* [自动压缩](./automatic-compaction-api.md)：在摄取后优化段大小。
+* [Lookup](./lookups-api.md)：管理和修改键值数据源。
+* [服务状态](./service-status-api.md)：监控 Druid 集群中的组件。 
+* [动态配置](./dynamic-configuration-api.md)：配置 Coordinator 和 Overlord 进程的行为。
+* [旧版元数据](./legacy-metadata-api.md)：检索数据源元数据。
 
-## Java APIs
-* [Druid JDBC driver](../querying/sql-jdbc.md) to connect to Druid and make Druid SQL queries over JDBC. This is the recommended JDBC driver.
-* [Avatica JDBC driver](../querying/sql-jdbc-avatica.md) to make Druid SQL queries using the Apache Calcite Avatica driver instead.
+## Java API {#java-apis}
+* [Druid JDBC 驱动](../querying/sql-jdbc.md)：通过 JDBC 连接 Druid 并执行 Druid SQL 查询。这是推荐使用的 JDBC 驱动。
+* [Avatica JDBC 驱动](../querying/sql-jdbc-avatica.md)：改用 Apache Calcite Avatica 驱动执行 Druid SQL 查询。

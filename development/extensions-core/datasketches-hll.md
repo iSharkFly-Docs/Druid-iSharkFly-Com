@@ -1,6 +1,5 @@
 ---
-title: "DataSketches HLL Sketch module"
-untranslated: true
+title: "DataSketches HLL Sketch 模块"
 ---
 
 <!--
@@ -22,37 +21,36 @@ untranslated: true
   ~ under the License.
   -->
 
-# DataSketches HLL Sketch module
+# DataSketches HLL Sketch 模块
 
-This module provides Apache&circledR; Druid aggregators for distinct counting based on HLL sketch from [Apache DataSketches](https://datasketches.apache.org/) library. At ingestion time, this aggregator creates the HLL sketch objects to store in Druid segments. By default, Druid reads and merges sketches at query time. The default result is
-the estimate of the number of distinct values presented to the sketch. You can also use post aggregators to produce a union of sketch columns in the same row.
-You can use the HLL sketch aggregator on any column to estimate its cardinality.
+该模块提供基于 [Apache DataSketches](https://datasketches.apache.org/) 库中 HLL sketch 的 Apache&circledR; Druid 聚合器，用于去重计数。在摄取时，该聚合器会创建 HLL sketch 对象并存储在 Druid 段中。默认情况下，Druid 在查询时读取并合并 sketch。默认结果是输入到 sketch 中的不同值数量的估计值。你还可以使用后聚合器，对同一行中的 sketch 列求并集。
+你可以对任意列使用 HLL sketch 聚合器来估算其基数。
 
-To use this aggregator, make sure you [include](../../configuration/extensions.md#loading-extensions) the extension in your config file:
+要使用该聚合器，请确保在配置文件中[加载](../../configuration/extensions.md#loading-extensions)该扩展：
 
 ```
 druid.extensions.loadList=["druid-datasketches"]
 ```
 
-For additional sketch types supported in Druid, see [DataSketches extension](datasketches-extension.md).
+有关 Druid 支持的其他 sketch 类型，请参阅 [DataSketches 扩展](datasketches-extension.md)。
 
-## Aggregators
+## 聚合器 {#aggregators}
 
-|Property|Description|Required?|
+|属性|描述|是否必需？|
 |--------|-----------|---------|
-|`type`|Either [`HLLSketchBuild`](#hllsketchbuild-aggregator) or [`HLLSketchMerge`](#hllsketchmerge-aggregator).|yes|
-|`name`|String representing the output column to store sketch values.|yes|
-|`fieldName`|The name of the input field.|yes|
-|`lgK`|log2 of K that is the number of buckets in the sketch, parameter that controls the size and the accuracy. Must be between 4 and 21 inclusively.|no, defaults to `12`|
-|`tgtHllType`|The type of the target HLL sketch. Must be `HLL_4`, `HLL_6` or `HLL_8` |no, defaults to `HLL_4`|
-|`round`|Round off values to whole numbers. Only affects query-time behavior and is ignored at ingestion-time.|no, defaults to `false`|
-|`shouldFinalize`|Return the final double type representing the estimate rather than the intermediate sketch type itself. In addition to controlling the finalization of this aggregator, you can control whether all aggregators are finalized with the query context parameters [`finalize`](../../querying/query-context-reference.md) and [`sqlFinalizeOuterSketches`](../../querying/sql-query-context.md).|no, defaults to `true`|
+|`type`|[`HLLSketchBuild`](#hllsketchbuild-aggregator) 或 [`HLLSketchMerge`](#hllsketchmerge-aggregator)。|是|
+|`name`|表示用于存储 sketch 值的输出列的字符串。|是|
+|`fieldName`|输入字段的名称。|是|
+|`lgK`|sketch 中分桶数量 K 的以 2 为底的对数，用于控制大小和精度的参数。必须在 4 到 21 之间（含）。|否，默认为 `12`|
+|`tgtHllType`|目标 HLL sketch 的类型。必须为 `HLL_4`、`HLL_6` 或 `HLL_8`。|否，默认为 `HLL_4`|
+|`round`|将值四舍五入为整数。仅影响查询时的行为，在摄取时会被忽略。|否，默认为 `false`|
+|`shouldFinalize`|返回表示估计值的最终 double 类型，而不是中间的 sketch 类型本身。除了控制该聚合器的最终化外，你还可以通过查询上下文参数 [`finalize`](../../querying/query-context-reference.md) 和 [`sqlFinalizeOuterSketches`](../../querying/sql-query-context.md) 控制是否对所有聚合器进行最终化。|否，默认为 `true`|
 
 :::info
- The default `lgK` value has proven to be sufficient for most use cases; expect only very negligible improvements in accuracy with `lgK` values over `16` in normal circumstances.
+ 对于大多数用例，默认的 `lgK` 值已经足够；在正常情况下，将 `lgK` 设置为超过 `16` 的值，精度的提升通常极其有限。
 :::
 
-### HLLSketchBuild aggregator
+### HLLSketchBuild 聚合器 {#hllsketchbuild-aggregator}
 
 ```
 {
@@ -65,11 +63,11 @@ For additional sketch types supported in Druid, see [DataSketches extension](dat
  }
 ```
 
-The `HLLSketchBuild` aggregator builds an HLL sketch object from the specified input column. When used during ingestion, Druid stores pre-generated HLL sketch objects in the datasource instead of the raw data from the input column.
-When applied at query time on an existing dimension, you can use the resulting column as an intermediate dimension by the [post-aggregators](#post-aggregators).
+`HLLSketchBuild` 聚合器会根据指定的输入列构建 HLL sketch 对象。在摄取时使用时，Druid 会将预先生成的 HLL sketch 对象存储在数据源中，而不是输入列的原始数据。
+在查询时对现有维度应用该聚合器时，你可以通过[后聚合器](#post-aggregators)将结果列用作中间维度。
 
 :::info
- It is very common to use `HLLSketchBuild` in combination with [rollup](../../ingestion/rollup.md) to create a [metric](../../ingestion/ingestion-spec.md#metricsspec) on high-cardinality columns.  In this example, a metric called `userid_hll` is included in the `metricsSpec`.  This will perform a HLL sketch on the `userid` field at ingestion time, allowing for highly-performant approximate `COUNT DISTINCT` query operations and improving roll-up ratios when `userid` is then left out of the `dimensionsSpec`.
+ 在高基数列上创建[指标](../../ingestion/ingestion-spec.md#metricsspec)时，通常会将 `HLLSketchBuild` 与 [rollup](../../ingestion/rollup.md) 结合使用。在此示例中，`metricsSpec` 中包含一个名为 `userid_hll` 的指标。这会在摄取时对 `userid` 字段生成 HLL sketch，从而支持高性能的近似 `COUNT DISTINCT` 查询操作；当 `userid` 不再出现在 `dimensionsSpec` 中时，还能提高 roll-up 比率。
 
  ```
  "metricsSpec": [
@@ -85,7 +83,7 @@ When applied at query time on an existing dimension, you can use the resulting c
 
 :::
 
-### HLLSketchMerge aggregator
+### HLLSketchMerge 聚合器 {#hllsketchmerge-aggregator}
 
 ```
 {
@@ -98,13 +96,13 @@ When applied at query time on an existing dimension, you can use the resulting c
 }
 ```
 
-You can use the `HLLSketchMerge` aggregator to ingest pre-generated sketches from an input dataset. For example, you can set up a batch processing job to generate the sketches before sending the data to Druid. You must serialize the sketches in the input dataset to Base64-encoded bytes. Then, specify `HLLSketchMerge` for the input column in the native ingestion `metricsSpec`.
+你可以使用 `HLLSketchMerge` 聚合器从输入数据集中摄取预先生成的 sketch。例如，你可以设置一个批处理作业，在将数据发送到 Druid 之前生成 sketch。输入数据集中的 sketch 必须序列化为 Base64 编码的字节。然后，在原生摄取的 `metricsSpec` 中为输入列指定 `HLLSketchMerge`。
 
-## Post aggregators
+## 后聚合器 {#post-aggregators}
 
-### Estimate
+### Estimate {#estimate}
 
-Returns the distinct count estimate as a double.
+以 double 类型返回去重计数的估计值。
 
 ```
 {
@@ -115,12 +113,12 @@ Returns the distinct count estimate as a double.
 }
 ```
 
-### Estimate with bounds
+### 带误差边界的估计 {#estimate-with-bounds}
 
-Returns a distinct count estimate and error bounds from an HLL sketch.
-The result will be an array containing three double values: estimate, lower bound and upper bound.
-The bounds are provided at a given number of standard deviations (optional, defaults to 1).
-This must be an integer value of 1, 2 or 3 corresponding to approximately 68.3%, 95.4% and 99.7% confidence intervals.
+从 HLL sketch 返回去重计数估计值及误差边界。
+结果是一个包含三个 double 值的数组：估计值、下界和上界。
+边界以给定的标准差倍数表示（可选，默认为 1）。
+该值必须为整数 1、2 或 3，分别对应约 68.3%、95.4% 和 99.7% 的置信区间。
 
 ```
 {
@@ -131,7 +129,7 @@ This must be an integer value of 1, 2 or 3 corresponding to approximately 68.3%,
 }
 ```
 
-### Union
+### Union {#union}
 
 ```
 {
@@ -143,9 +141,9 @@ This must be an integer value of 1, 2 or 3 corresponding to approximately 68.3%,
 }
 ```
 
-### Sketch to string
+### Sketch 转字符串 {#sketch-to-string}
 
-Human-readable sketch summary for debugging.
+用于调试的、可读的 sketch 摘要。
 
 ```
 {

@@ -1,7 +1,6 @@
 ---
-title: "Automatic compaction API"
-sidebar_label: "Automatic compaction"
-untranslated: true
+title: "自动压缩 API"
+sidebar_label: "自动压缩"
 ---
 
 
@@ -27,56 +26,56 @@ untranslated: true
   ~ under the License.
   -->
 
-# Automatic compaction API
+# 自动压缩 API
 
-This topic describes the status and configuration API endpoints for [automatic compaction using Coordinator duties](../data-management/automatic-compaction.md#auto-compaction-using-coordinator-duties) in Apache&circledR; Druid. You can configure automatic compaction in the Druid web console or API.
+本文介绍在 Apache&circledR; Druid 中用于[使用 Coordinator 职责进行自动压缩](../data-management/automatic-compaction.md#auto-compaction-using-coordinator-duties)的状态和配置 API 端点。你可以在 Druid Web 控制台或 API 中配置自动压缩。
 
-:::info[Experimental]
+:::info[实验性功能]
 
-Instead of the automatic compaction API, you can use the supervisor API to submit auto-compaction jobs using compaction supervisors. For more information, see [Auto-compaction using compaction supervisors](../data-management/automatic-compaction.md#auto-compaction-using-compaction-supervisors).
+除了自动压缩 API，你还可以使用 supervisor API，通过压缩 supervisor 提交自动压缩作业。更多信息请参见[使用压缩 supervisor 进行自动压缩](../data-management/automatic-compaction.md#auto-compaction-using-compaction-supervisors)。
 
 :::
 
-In this topic, `http://ROUTER_IP:ROUTER_PORT` is a placeholder for your Router service address and port. Replace it with the information for your deployment. For example, use `http://localhost:8888` for quickstart deployments.
+本文中，`http://ROUTER_IP:ROUTER_PORT` 是 Router 服务地址和端口的占位符。请替换为你的部署信息。例如，快速入门部署可使用 `http://localhost:8888`。
 
-## Manage automatic compaction
+## 管理自动压缩 {#manage-automatic-compaction}
 
-### Create or update automatic compaction configuration
+### 创建或更新自动压缩配置 {#create-or-update-automatic-compaction-configuration}
 
-Creates or updates the automatic compaction configuration for a datasource. Pass the automatic compaction as a JSON object in the request body.
+为数据源创建或更新自动压缩配置。请以 JSON 对象的形式在请求体中传入自动压缩配置。
 
-The automatic compaction configuration requires only the `dataSource` property. Druid fills all other properties with default values if not specified. See [Automatic compaction dynamic configuration](../configuration/index.md#automatic-compaction-dynamic-configuration) for configuration details.
+自动压缩配置只需要 `dataSource` 属性。如果未指定其他属性，Druid 会使用默认值填充。配置详情请参见[自动压缩动态配置](../configuration/index.md#automatic-compaction-dynamic-configuration)。
 
-Note that this endpoint returns an HTTP `200 OK` message code even if the datasource name does not exist.
+注意，即使数据源名称不存在，此端点也会返回 HTTP `200 OK` 状态码。
 
-#### URL
+#### URL {#url}
 
 `POST` `/druid/coordinator/v1/config/compaction`
 
-#### Responses
+#### 响应 {#responses}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"1"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"1"}]'>
 
 <TabItem value="1">
 
 
-*Successfully submitted auto compaction configuration*
+*成功提交自动压缩配置*
 
 </TabItem>
 </Tabs>
 
 ---
-#### Sample request
+#### 示例请求 {#sample-request}
 
-The following example creates an automatic compaction configuration for the datasource `wikipedia_hour`, which was ingested with `HOUR` segment granularity. This automatic compaction configuration performs compaction on `wikipedia_hour`, resulting in compacted segments that represent a day interval of data.
+以下示例为数据源 `wikipedia_hour` 创建自动压缩配置，该数据源以 `HOUR` 段粒度摄取。此自动压缩配置会对 `wikipedia_hour` 执行压缩，生成表示一天数据间隔的压缩段。
 
-In this example:
+在此示例中：
 
-* `wikipedia_hour` is a datasource with `HOUR` segment granularity.
-* `skipOffsetFromLatest` is set to `PT0S`, meaning that no data is skipped.
-* `partitionsSpec` is set to the default `dynamic`, allowing Druid to dynamically determine the optimal partitioning strategy.
-* `type` is set to `index_parallel`, meaning that parallel indexing is used.
-* `segmentGranularity` is set to `DAY`, meaning that each compacted segment is a day of data.
+* `wikipedia_hour` 是一个段粒度为 `HOUR` 的数据源。
+* `skipOffsetFromLatest` 设置为 `PT0S`，表示不跳过任何数据。
+* `partitionsSpec` 设置为默认值 `dynamic`，允许 Druid 动态确定最佳的分区策略。
+* `type` 设置为 `index_parallel`，表示使用并行摄取。
+* `segmentGranularity` 设置为 `DAY`，表示每个压缩段包含一天的数据。
 
 <Tabs :tabs='[{"label":"cURL","value":"2"},{"label":"HTTP","value":"3"}]'>
 
@@ -129,33 +128,33 @@ Content-Length: 281
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response}
 
-A successful request returns an HTTP `200 OK` message code and an empty response body.
+成功的请求会返回 HTTP `200 OK` 状态码和空的响应体。
 
 
-### Remove automatic compaction configuration
+### 删除自动压缩配置 {#remove-automatic-compaction-configuration}
 
-Removes the automatic compaction configuration for a datasource. This updates the compaction status of the datasource to "Not enabled."
+删除数据源的自动压缩配置。这会将数据源的压缩状态更新为“未启用”。
 
-#### URL
+#### URL {#url-1}
 
 `DELETE` `/druid/coordinator/v1/config/compaction/{dataSource}`
 
-#### Responses
+#### 响应 {#responses-1}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"4"},{"label":"404 NOT FOUND","value":"5"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"4"},{"label":"404 未找到","value":"5"}]'>
 
 <TabItem value="4">
 
 
-*Successfully deleted automatic compaction configuration*
+*成功删除自动压缩配置*
 
 </TabItem>
 <TabItem value="5">
 
 
-*Datasource does not have automatic compaction or invalid datasource name*
+*数据源没有自动压缩或数据源名称无效*
 
 </TabItem>
 </Tabs>
@@ -163,7 +162,7 @@ Removes the automatic compaction configuration for a datasource. This updates th
 ---
 
 
-#### Sample request
+#### 示例请求 {#sample-request-1}
 
 <Tabs :tabs='[{"label":"cURL","value":"6"},{"label":"HTTP","value":"7"}]'>
 
@@ -186,58 +185,58 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-1}
 
-A successful request returns an HTTP `200 OK` message code and an empty response body.
+成功的请求会返回 HTTP `200 OK` 状态码和空的响应体。
 
-### Update capacity for compaction tasks
+### 更新压缩任务容量 {#update-capacity-for-compaction-tasks}
 
 :::info
-This API is now deprecated. Use [Update cluster-level compaction config](#update-cluster-level-compaction-config) instead.
+此 API 已弃用。请改用[更新集群级压缩配置](#update-cluster-level-compaction-config)。
 :::
 
-Updates the capacity for compaction tasks. The minimum number of compaction tasks is 1 and the maximum is 2147483647.
+更新压缩任务的容量。压缩任务数的最小值为 1，最大值为 2147483647。
 
-Note that while the max compaction tasks can theoretically be set to 2147483647, the practical limit is determined by the available cluster capacity and is capped at 10% of the cluster's total capacity.
+注意，虽然压缩任务数的最大值理论上可以设置为 2147483647，但实际上限取决于可用的集群容量，并且不超过集群总容量的 10%。
 
-#### URL
+#### URL {#url-2}
 
 `POST` `/druid/coordinator/v1/config/compaction/taskslots`
 
-#### Query parameters
+#### 查询参数 {#query-parameters}
 
-To limit the maximum number of compaction tasks, use the optional query parameters `ratio` and `max`:
+要限制压缩任务数的最大值，可以使用可选的查询参数 `ratio` 和 `max`：
 
-* `ratio` (optional)
-  * Type: Float
-  * Default: 0.1
-  * Limits the ratio of the total task slots to compaction task slots.
-* `max` (optional)
-  * Type: Int
-  * Default: 2147483647
-  * Limits the maximum number of task slots for compaction tasks.
+* `ratio`（可选）
+  * 类型：Float
+  * 默认值：0.1
+  * 限制任务槽总数与压缩任务槽数的比例。
+* `max`（可选）
+  * 类型：Int
+  * 默认值：2147483647
+  * 限制压缩任务可使用的任务槽数的最大值。
 
-#### Responses
+#### 响应 {#responses-2}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"8"},{"label":"404 NOT FOUND","value":"9"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"8"},{"label":"404 未找到","value":"9"}]'>
 
 <TabItem value="8">
 
 
-*Successfully updated compaction configuration*
+*成功更新压缩配置*
 
 </TabItem>
 <TabItem value="9">
 
 
-*Invalid `max` value*
+*`max` 值无效*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-2}
 
 <Tabs :tabs='[{"label":"cURL","value":"10"},{"label":"HTTP","value":"11"}]'>
 
@@ -260,37 +259,37 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-2}
 
-A successful request returns an HTTP `200 OK` message code and an empty response body.
+成功的请求会返回 HTTP `200 OK` 状态码和空的响应体。
 
-## View automatic compaction configuration
+## 查看自动压缩配置 {#view-automatic-compaction-configuration}
 
-### Get all automatic compaction configurations
+### 获取所有自动压缩配置 {#get-all-automatic-compaction-configurations}
 
-Retrieves all automatic compaction configurations. Returns a `compactionConfigs` object containing the active automatic compaction configurations of all datasources.
+获取所有自动压缩配置。返回一个 `compactionConfigs` 对象，其中包含所有数据源的有效自动压缩配置。
 
-You can use this endpoint to retrieve `compactionTaskSlotRatio` and `maxCompactionTaskSlots` values for managing resource allocation of compaction tasks.
+你可以使用此端点获取 `compactionTaskSlotRatio` 和 `maxCompactionTaskSlots` 的值，以管理压缩任务的资源分配。
 
-#### URL
+#### URL {#url-3}
 
 `GET` `/druid/coordinator/v1/config/compaction`
 
-#### Responses
+#### 响应 {#responses-3}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"12"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"12"}]'>
 
 <TabItem value="12">
 
 
-*Successfully retrieved automatic compaction configurations*
+*成功获取自动压缩配置*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-3}
 
 <Tabs :tabs='[{"label":"cURL","value":"13"},{"label":"HTTP","value":"14"}]'>
 
@@ -313,10 +312,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-3}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -417,37 +416,37 @@ Host: http://ROUTER_IP:ROUTER_PORT
 ```
 </details>
 
-### Get automatic compaction configuration
+### 获取自动压缩配置 {#get-automatic-compaction-configuration}
 
-Retrieves the automatic compaction configuration for a datasource.
+获取数据源的自动压缩配置。
 
-#### URL
+#### URL {#url-4}
 
 `GET` `/druid/coordinator/v1/config/compaction/{dataSource}`
 
-#### Responses
+#### 响应 {#responses-4}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"15"},{"label":"404 NOT FOUND","value":"16"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"15"},{"label":"404 未找到","value":"16"}]'>
 
 <TabItem value="15">
 
 
-*Successfully retrieved configuration for datasource*
+*成功获取数据源的配置*
 
 </TabItem>
 <TabItem value="16">
 
 
-*Invalid datasource or datasource does not have automatic compaction enabled*
+*数据源无效或数据源未启用自动压缩*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-4}
 
-The following example retrieves the automatic compaction configuration for datasource `wikipedia_hour`.
+以下示例获取数据源 `wikipedia_hour` 的自动压缩配置。
 
 <Tabs :tabs='[{"label":"cURL","value":"17"},{"label":"HTTP","value":"18"}]'>
 
@@ -470,10 +469,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-4}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -523,49 +522,49 @@ Host: http://ROUTER_IP:ROUTER_PORT
 ```
 </details>
 
-### Get automatic compaction configuration history
+### 获取自动压缩配置历史 {#get-automatic-compaction-configuration-history}
 
-Retrieves the history of the automatic compaction configuration for a datasource. Returns an empty list if the  datasource does not exist or there is no compaction history for the datasource.
+获取数据源的自动压缩配置历史。如果数据源不存在，或者该数据源没有压缩历史，则返回空列表。
 
-The response contains a list of objects with the following keys:
-* `globalConfig`: A JSON object containing automatic compaction configuration that applies to the entire cluster.
-* `compactionConfig`: A JSON object containing the automatic compaction configuration for the datasource.
-* `auditInfo`: A JSON object containing information about the change made, such as `author`, `comment` or `ip`.
-* `auditTime`: The date and time when the change was made.
+响应包含一个对象列表，每个对象包含以下键：
+* `globalConfig`：一个 JSON 对象，包含适用于整个集群的自动压缩配置。
+* `compactionConfig`：一个 JSON 对象，包含该数据源的自动压缩配置。
+* `auditInfo`：一个 JSON 对象，包含所做更改的信息，例如 `author`、`comment` 或 `ip`。
+* `auditTime`：做出更改的日期和时间。
 
-#### URL
+#### URL {#url-5}
 
 `GET` `/druid/coordinator/v1/config/compaction/{dataSource}/history`
 
-#### Query parameters
-* `interval` (optional)
-  * Type: ISO-8601
-  * Limits the results within a specified interval. Use `/` as the delimiter for the interval string.
-* `count` (optional)
-  * Type: Int
-  * Limits the number of results.
+#### 查询参数 {#query-parameters-1}
+* `interval`（可选）
+  * 类型：ISO-8601
+  * 将结果限制在指定的间隔内。间隔字符串使用 `/` 作为分隔符。
+* `count`（可选）
+  * 类型：Int
+  * 限制结果数量。
 
-#### Responses
+#### 响应 {#responses-5}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"19"},{"label":"400 BAD REQUEST","value":"20"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"19"},{"label":"400 错误请求","value":"20"}]'>
 
 <TabItem value="19">
 
 
-*Successfully retrieved configuration history*
+*成功获取配置历史*
 
 </TabItem>
 <TabItem value="20">
 
 
-*Invalid `count` value*
+*`count` 值无效*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-5}
 
 <Tabs :tabs='[{"label":"cURL","value":"21"},{"label":"HTTP","value":"22"}]'>
 
@@ -588,10 +587,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-5}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 [
@@ -696,44 +695,44 @@ Host: http://ROUTER_IP:ROUTER_PORT
 ```
 </details>
 
-## View automatic compaction status
+## 查看自动压缩状态 {#view-automatic-compaction-status}
 
-### Get segments awaiting compaction
+### 获取等待压缩的段 {#get-segments-awaiting-compaction}
 
-Returns the total size of segments awaiting compaction for a given datasource. Returns a 404 response if a datasource does not have automatic compaction enabled.
+获取给定数据源等待压缩的段的总大小。如果数据源未启用自动压缩，则返回 404 响应。
 
-#### URL
+#### URL {#url-6}
 
 `GET` `/druid/coordinator/v1/compaction/progress?dataSource={dataSource}`
 
-#### Query parameter
-* `dataSource` (required)
-  * Type: String
-  * Name of the datasource for this status information.
+#### 查询参数 {#query-parameter}
+* `dataSource`（必需）
+  * 类型：String
+  * 此状态信息所属的数据源名称。
 
-#### Responses
+#### 响应 {#responses-6}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"23"},{"label":"404 NOT FOUND","value":"24"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"23"},{"label":"404 未找到","value":"24"}]'>
 
 <TabItem value="23">
 
 
-*Successfully retrieved segment size awaiting compaction*
+*成功获取等待压缩的段大小*
 
 </TabItem>
 <TabItem value="24">
 
 
-*Unknown datasource name or datasource does not have automatic compaction enabled*
+*数据源名称未知或数据源未启用自动压缩*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-6}
 
-The following example retrieves the remaining segments to be compacted for datasource `wikipedia_hour`.
+以下示例获取数据源 `wikipedia_hour` 剩余等待压缩的段。
 
 <Tabs :tabs='[{"label":"cURL","value":"25"},{"label":"HTTP","value":"26"}]'>
 
@@ -756,10 +755,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-6}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -769,48 +768,48 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </details>
 
 
-### Get compaction status and statistics
+### 获取压缩状态和统计信息 {#get-compaction-status-and-statistics}
 
-Retrieves an array of `latestStatus` objects representing the status and statistics from the latest automatic compaction run for all datasources with automatic compaction enabled.
+获取一个 `latestStatus` 对象数组，其中包含所有已启用自动压缩的数据源在最近一次自动压缩运行中的状态和统计信息。
 
-#### Compaction status response
+#### 压缩状态响应 {#compaction-status-response}
 
-The `latestStatus` object has the following properties:
-* `dataSource`: Name of the datasource for this status information.
-* `scheduleStatus`: Automatic compaction scheduling status. Possible values are `NOT_ENABLED` and `RUNNING`. Returns `RUNNING ` if the datasource has an active automatic compaction configuration submitted. Otherwise, returns `NOT_ENABLED`.
-* `bytesAwaitingCompaction`: Total bytes of this datasource waiting to be compacted by the automatic compaction (only consider intervals/segments that are eligible for automatic compaction).
-* `bytesCompacted`: Total bytes of this datasource that are already compacted with the spec set in the automatic compaction configuration.
-* `bytesSkipped`: Total bytes of this datasource that are skipped (not eligible for automatic compaction) by the automatic compaction.
-* `segmentCountAwaitingCompaction`: Total number of segments of this datasource waiting to be compacted by the automatic compaction (only consider intervals/segments that are eligible for automatic compaction).
-* `segmentCountCompacted`: Total number of segments of this datasource that are already compacted with the spec set in the automatic compaction configuration.
-* `segmentCountSkipped`: Total number of segments of this datasource that are skipped (not eligible for automatic compaction) by the automatic compaction.
-* `intervalCountAwaitingCompaction`: Total number of intervals of this datasource waiting to be compacted by the automatic compaction (only consider intervals/segments that are eligible for automatic compaction).
-* `intervalCountCompacted`: Total number of intervals of this datasource that are already compacted with the spec set in the automatic compaction configuration.
-* `intervalCountSkipped`: Total number of intervals of this datasource that are skipped (not eligible for automatic compaction) by the automatic compaction.
+`latestStatus` 对象包含以下属性：
+* `dataSource`：此状态信息所属的数据源名称。
+* `scheduleStatus`：自动压缩调度状态。可能的值为 `NOT_ENABLED` 和 `RUNNING`。如果数据源已提交有效的自动压缩配置，则返回 `RUNNING `；否则返回 `NOT_ENABLED`。
+* `bytesAwaitingCompaction`：该数据源等待自动压缩的总字节数（仅考虑符合自动压缩条件的间隔/段）。
+* `bytesCompacted`：该数据源中已按自动压缩配置中的规范完成压缩的总字节数。
+* `bytesSkipped`：该数据源中被自动压缩跳过（不符合自动压缩条件）的总字节数。
+* `segmentCountAwaitingCompaction`：该数据源等待自动压缩的段总数（仅考虑符合自动压缩条件的间隔/段）。
+* `segmentCountCompacted`：该数据源中已按自动压缩配置中的规范完成压缩的段总数。
+* `segmentCountSkipped`：该数据源中被自动压缩跳过（不符合自动压缩条件）的段总数。
+* `intervalCountAwaitingCompaction`：该数据源等待自动压缩的间隔总数（仅考虑符合自动压缩条件的间隔/段）。
+* `intervalCountCompacted`：该数据源中已按自动压缩配置中的规范完成压缩的间隔总数。
+* `intervalCountSkipped`：该数据源中被自动压缩跳过（不符合自动压缩条件）的间隔总数。
 
-#### URL
+#### URL {#url-7}
 
 `GET` `/druid/coordinator/v1/compaction/status`
 
-#### Query parameters
-* `dataSource` (optional)
-  * Type: String
-  * Filter the result by name of a specific datasource.
+#### 查询参数 {#query-parameters-2}
+* `dataSource`（可选）
+  * 类型：String
+  * 按指定数据源名称过滤结果。
 
-#### Responses
+#### 响应 {#responses-7}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"27"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"27"}]'>
 
 <TabItem value="27">
 
 
-*Successfully retrieved `latestStatus` object*
+*成功获取 `latestStatus` 对象*
 
 </TabItem>
 </Tabs>
 
 ---
-#### Sample request
+#### 示例请求 {#sample-request-7}
 
 <Tabs :tabs='[{"label":"cURL","value":"28"},{"label":"HTTP","value":"29"}]'>
 
@@ -833,10 +832,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-7}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -872,83 +871,83 @@ Host: http://ROUTER_IP:ROUTER_PORT
 ```
 </details>
 
-## [Experimental] Unified Compaction APIs
+## [实验性] 统一压缩 API {#experimental-unified-compaction-apis}
 
-This section describes the new unified compaction APIs which can be used regardless of whether compaction supervisors are enabled (i.e. `useSupervisors` is `true`) or not in the compaction dynamic config.
+本节介绍新的统一压缩 API。无论压缩动态配置中的压缩 supervisor 是否启用（即 `useSupervisors` 是否为 `true`），都可以使用这些 API。
 
-- If compaction supervisors are disabled, the APIs read or write the compaction dynamic config, same as the Coordinator-based compaction APIs above.
-- If compaction supervisors are enabled, the APIs read or write the corresponding compaction supervisors. In conjunction with the APIs described below, the supervisor APIs may also be used to read or write the compaction supervisors as they offer greater flexibility and also serve information related to supervisor and task statuses.
+- 如果压缩 supervisor 已禁用，这些 API 读写压缩动态配置，与上述基于 Coordinator 的压缩 API 相同。
+- 如果压缩 supervisor 已启用，这些 API 读写对应的压缩 supervisor。结合下文介绍的 API，也可以使用 supervisor API 读写压缩 supervisor，它们提供更大的灵活性，并且还能提供与 supervisor 和任务状态相关的信息。
 
-### Update cluster-level compaction config
+### 更新集群级压缩配置 {#update-cluster-level-compaction-config}
 
-Updates cluster-level configuration for compaction tasks which applies to all datasources, unless explicitly overridden in the datasource compaction config.
-This includes the following fields:
+更新适用于所有数据源的压缩任务集群级配置，除非在数据源压缩配置中被明确覆盖。
+包括以下字段：
 
-|Config|Description|Default value|
+|配置项|描述|默认值|
 |------|-----------|-------------|
-|`compactionTaskSlotRatio`|Ratio of number of slots taken up by compaction tasks to the number of total task slots across all workers.|0.1|
-|`maxCompactionTaskSlots`|Maximum number of task slots that can be taken up by compaction tasks and sub-tasks. Minimum number of task slots available for compaction is 1. When using MSQ engine or Native engine with range partitioning, a single compaction job occupies more than one task slot. In this case, the minimum is 2 so that at least one compaction job can always run in the cluster.|2147483647 (i.e. total task slots)|
-|`compactionPolicy`|Policy to choose intervals for compaction. Supported policies are [Newest segment first](#compaction-policy-newestsegmentfirst), [Most fragmented first](#compaction-policy-mostfragmentedfirst), and [Fixed interval order](#compaction-policy-fixedintervalorder).|Newest segment first|
-|`useSupervisors`|Whether compaction should be run on Overlord using supervisors instead of Coordinator duties.|false|
-|`engine`|Engine used for running compaction tasks, unless overridden in the datasource-level compaction config. Possible values are `native` and `msq`. `msq` engine can be used for compaction only if `useSupervisors` is `true`.|`native`|
-|`storeCompactionStatePerSegment`|**This configuration only takes effect if `useSupervisors` is `true`.** Whether to persist the full compaction state in segment metadata. When `true` (default), compaction state is stored in both the segment metadata and the indexing states table. This is historically how Druid has worked. When `false`, only a fingerprint reference is stored in the segment metadata, reducing storage overhead in the segments table. The actual compaction state is stored in the indexing states table and can be referenced with the aforementioned fingerprint. Eventually this configuration will be removed and all compaction will use the fingerprint method only. This configuration exists for operators to opt into this future pattern early. **WARNING: if you set this to false and then compact data, rolling back to a Druid version that predates indexing state fingerprinting (< Druid 37) will result in missing compaction states and trigger compaction on segments that may already be compacted.**|`true`|
+|`compactionTaskSlotRatio`|压缩任务占用的任务槽数与所有 worker 上任务槽总数的比例。|0.1|
+|`maxCompactionTaskSlots`|压缩任务及其子任务可占用的任务槽数的最大值。压缩可用任务槽数的最小值为 1。使用 MSQ 引擎或使用范围分区的原生引擎时，单个压缩作业会占用多个任务槽。在这种情况下，最小值为 2，以确保集群中至少能运行一个压缩作业。|2147483647（即任务槽总数）|
+|`compactionPolicy`|为压缩选择间隔的策略。支持的策略包括[最新段优先](#compaction-policy-newestsegmentfirst)、[碎片最多优先](#compaction-policy-mostfragmentedfirst)和[固定间隔顺序](#compaction-policy-fixedintervalorder)。|最新段优先|
+|`useSupervisors`|压缩是否应在 Overlord 上使用 supervisor 运行，而不是使用 Coordinator 职责运行。|false|
+|`engine`|用于运行压缩任务的引擎，除非在数据源级压缩配置中被覆盖。可能的值为 `native` 和 `msq`。仅当 `useSupervisors` 为 `true` 时，才能使用 `msq` 引擎进行压缩。|`native`|
+|`storeCompactionStatePerSegment`|**此配置仅在 `useSupervisors` 为 `true` 时生效。** 是否将完整的压缩状态持久化到段元数据中。为 `true`（默认值）时，压缩状态同时存储在段元数据和索引状态表中，这也是 Druid 过去的工作方式。为 `false` 时，段元数据中只存储指纹引用，从而减少段表的存储开销。实际的压缩状态存储在索引状态表中，可通过上述指纹引用。此配置最终会被移除，所有压缩都将只使用指纹方法。此配置供运维人员提前选择这一未来模式。**警告：如果将此项设置为 false 并随后压缩数据，回滚到早于索引状态指纹功能的 Druid 版本（< Druid 37）将导致压缩状态丢失，并可能对已压缩的段触发压缩。**|`true`|
 
-#### Compaction policy `newestSegmentFirst`
+#### 压缩策略 `newestSegmentFirst` {#compaction-policy-newestsegmentfirst}
 
-|Field|Description|Default value|
+|字段|描述|默认值|
 |-----|-----------|-------------|
-|`type`|This must always be `newestSegmentFirst`||
-|`priorityDatasource`|Datasource to prioritize for compaction. The intervals of this datasource are chosen for compaction before the intervals of any other datasource. Within this datasource, the intervals are prioritized based on the chosen compaction policy.|None|
+|`type`|必须始终为 `newestSegmentFirst`||
+|`priorityDatasource`|优先进行压缩的数据源。该数据源的间隔会优先于其他任何数据源的间隔被选择进行压缩。在该数据源内部，间隔会根据所选的压缩策略确定优先级。|无|
 
-#### Compaction policy `mostFragmentedFirst`
+#### 压缩策略 `mostFragmentedFirst` {#compaction-policy-mostfragmentedfirst}
 
-This experimental policy prioritizes compaction of intervals with the largest number of small uncompacted segments. It favors cluster stability by reducing segment count over performance of queries on newer intervals.
+此实验性策略优先压缩未压缩的小段数量最多的间隔。它通过减少段数量来提升集群稳定性，代价是较新间隔上的查询性能。
 
-|Field|Description|Default value|
+|字段|描述|默认值|
 |-----|-----------|-------------|
-|`type`|This must always be `mostFragmentedFirst`||
-|`priorityDatasource`|Datasource to prioritize for compaction. The intervals of this datasource are chosen for compaction before the intervals of any other datasource. Within this datasource, the intervals are prioritized based on the chosen compaction policy.|None|
-|`minUncompactedCount`|Minimum number of uncompacted segments that must be present in an interval to make it eligible for compaction. Must be greater than 0.|100|
-|`minUncompactedBytes`|Minimum total bytes of uncompacted segments that must be present in an interval to make it eligible for compaction. Human-readable byte format (e.g., "10MiB").|10 MiB|
-|`maxAverageUncompactedBytesPerSegment`|Maximum average size of uncompacted segments in an interval eligible for compaction. Human-readable byte format (e.g., "2GiB").|2 GiB|
-|`minUncompactedBytesPercentForFullCompaction`|Threshold percentage (0-100) of uncompacted bytes to total bytes below which minor compaction is eligible instead of full compaction.|0|
-|`minUncompactedRowsPercentForFullCompaction`|Threshold percentage (0-100) of uncompacted rows to total rows below which minor compaction is eligible instead of full compaction.|0|
+|`type`|必须始终为 `mostFragmentedFirst`||
+|`priorityDatasource`|优先进行压缩的数据源。该数据源的间隔会优先于其他任何数据源的间隔被选择进行压缩。在该数据源内部，间隔会根据所选的压缩策略确定优先级。|无|
+|`minUncompactedCount`|间隔中必须存在的未压缩段的最小数量，才能使其符合压缩条件。必须大于 0。|100|
+|`minUncompactedBytes`|间隔中必须存在的未压缩段的最小总字节数，才能使其符合压缩条件。使用人类可读的字节格式（例如 "10MiB"）。|10 MiB|
+|`maxAverageUncompactedBytesPerSegment`|符合压缩条件的间隔中，未压缩段的平均大小上限。使用人类可读的字节格式（例如 "2GiB"）。|2 GiB|
+|`minUncompactedBytesPercentForFullCompaction`|未压缩字节数占总字节数的阈值百分比（0-100）。低于该阈值时，符合条件的是小压缩而非全量压缩。|0|
+|`minUncompactedRowsPercentForFullCompaction`|未压缩行数占总行数的阈值百分比（0-100）。低于该阈值时，符合条件的是小压缩而非全量压缩。|0|
 
-#### Compaction policy `fixedIntervalOrder`
+#### 压缩策略 `fixedIntervalOrder` {#compaction-policy-fixedintervalorder}
 
-This policy specifies the datasources and intervals eligible for compaction and their order. It is primarily used for integration tests.
+此策略指定符合压缩条件的数据源和间隔及其顺序。它主要用于集成测试。
 
-|Field|Description|Default value|
+|字段|描述|默认值|
 |-----|-----------|-------------|
-|`type`|This must always be `fixedIntervalOrder`||
-|`eligibleCandidates`|List of datasource-interval pairs eligible for compaction. Each entry contains `datasource` (string) and `interval` (ISO-8601 interval) fields. Compaction processes candidates in the order specified.|None|
+|`type`|必须始终为 `fixedIntervalOrder`||
+|`eligibleCandidates`|符合压缩条件的数据源-间隔对列表。每个条目包含 `datasource`（字符串）和 `interval`（ISO-8601 间隔）字段。压缩将按照指定的顺序处理候选项。|无|
 
 
-#### URL
+#### URL {#url-8}
 
 `POST` `/druid/indexer/v1/compaction/config/cluster`
 
-#### Responses
+#### 响应 {#responses-8}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"8"},{"label":"404 NOT FOUND","value":"9"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"8"},{"label":"404 未找到","value":"9"}]'>
 
 <TabItem value="8">
 
 
-*Successfully updated compaction configuration*
+*成功更新压缩配置*
 
 </TabItem>
 <TabItem value="9">
 
 
-*Invalid `max` value*
+*`max` 值无效*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-8}
 
 <Tabs :tabs='[{"label":"cURL","value":"10"},{"label":"HTTP","value":"11"}]'>
 
@@ -995,33 +994,33 @@ Content-Type: application/json
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-8}
 
-A successful request returns an HTTP `200 OK` message code and an empty response body.
+成功的请求会返回 HTTP `200 OK` 状态码和空的响应体。
 
-### Get cluster-level compaction config
+### 获取集群级压缩配置 {#get-cluster-level-compaction-config}
 
-Retrieves cluster-level configuration for compaction tasks which applies to all datasources, unless explicitly overridden in the datasource compaction config.
-This includes all the fields listed in [Update cluster-level compaction config](#update-cluster-level-compaction-config).
+获取适用于所有数据源的压缩任务集群级配置，除非在数据源压缩配置中被明确覆盖。
+包括在[更新集群级压缩配置](#update-cluster-level-compaction-config)中列出的所有字段。
 
-#### URL
+#### URL {#url-9}
 
 `GET` `/druid/indexer/v1/compaction/config/cluster`
 
-#### Responses
+#### 响应 {#responses-9}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"8"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"8"}]'>
 
 <TabItem value="8">
 
-*Successfully retrieved cluster compaction configuration*
+*成功获取集群压缩配置*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-9}
 
 <Tabs :tabs='[{"label":"cURL","value":"10"},{"label":"HTTP","value":"11"}]'>
 
@@ -1042,10 +1041,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-9}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -1062,29 +1061,29 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get automatic compaction configurations for all datasources
+### 获取所有数据源的自动压缩配置 {#get-automatic-compaction-configurations-for-all-datasources}
 
-Retrieves all datasource compaction configurations.
+获取所有数据源的压缩配置。
 
-#### URL
+#### URL {#url-10}
 
 `GET` `/druid/indexer/v1/compaction/config/datasources`
 
-#### Responses
+#### 响应 {#responses-10}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"12"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"12"}]'>
 
 <TabItem value="12">
 
 
-*Successfully retrieved automatic compaction configurations*
+*成功获取自动压缩配置*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-10}
 
 <Tabs :tabs='[{"label":"cURL","value":"13"},{"label":"HTTP","value":"14"}]'>
 
@@ -1107,10 +1106,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-10}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -1208,37 +1207,37 @@ Host: http://ROUTER_IP:ROUTER_PORT
 ```
 </details>
 
-### Get automatic compaction configuration for a datasource
+### 获取数据源的自动压缩配置 {#get-automatic-compaction-configuration-for-a-datasource}
 
-Retrieves the automatic compaction configuration for a datasource.
+获取数据源的自动压缩配置。
 
-#### URL
+#### URL {#url-11}
 
 `GET` `/druid/indexer/v1/compaction/config/datasources/{dataSource}`
 
-#### Responses
+#### 响应 {#responses-11}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"15"},{"label":"404 NOT FOUND","value":"16"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"15"},{"label":"404 未找到","value":"16"}]'>
 
 <TabItem value="15">
 
 
-*Successfully retrieved configuration for datasource*
+*成功获取数据源的配置*
 
 </TabItem>
 <TabItem value="16">
 
 
-*Invalid datasource or datasource does not have automatic compaction enabled*
+*数据源无效或数据源未启用自动压缩*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-11}
 
-The following example retrieves the automatic compaction configuration for datasource `wikipedia_hour`.
+以下示例获取数据源 `wikipedia_hour` 的自动压缩配置。
 
 <Tabs :tabs='[{"label":"cURL","value":"17"},{"label":"HTTP","value":"18"}]'>
 
@@ -1261,10 +1260,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-11}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -1314,42 +1313,42 @@ Host: http://ROUTER_IP:ROUTER_PORT
 ```
 </details>
 
-### Create or update automatic compaction configuration for a datasource
+### 为数据源创建或更新自动压缩配置 {#create-or-update-automatic-compaction-configuration-for-a-datasource}
 
-Creates or updates the automatic compaction configuration for a datasource. Pass the automatic compaction as a JSON object in the request body.
+为数据源创建或更新自动压缩配置。请以 JSON 对象的形式在请求体中传入自动压缩配置。
 
-The automatic compaction configuration requires only the `dataSource` property. Druid fills all other properties with default values if not specified. See [Automatic compaction dynamic configuration](../configuration/index.md#automatic-compaction-dynamic-configuration) for configuration details.
+自动压缩配置只需要 `dataSource` 属性。如果未指定其他属性，Druid 会使用默认值填充。配置详情请参见[自动压缩动态配置](../configuration/index.md#automatic-compaction-dynamic-configuration)。
 
-Note that this endpoint returns an HTTP `200 OK` message code even if the datasource name does not exist.
+注意，即使数据源名称不存在，此端点也会返回 HTTP `200 OK` 状态码。
 
-#### URL
+#### URL {#url-12}
 
 `POST` `/druid/indexer/v1/compaction/config/datasources/wikipedia_hour`
 
-#### Responses
+#### 响应 {#responses-12}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"1"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"1"}]'>
 
 <TabItem value="1">
 
 
-*Successfully submitted auto compaction configuration*
+*成功提交自动压缩配置*
 
 </TabItem>
 </Tabs>
 
 ---
-#### Sample request
+#### 示例请求 {#sample-request-12}
 
-The following example creates an automatic compaction configuration for the datasource `wikipedia_hour`, which was ingested with `HOUR` segment granularity. This automatic compaction configuration performs compaction on `wikipedia_hour`, resulting in compacted segments that represent a day interval of data.
+以下示例为数据源 `wikipedia_hour` 创建自动压缩配置，该数据源以 `HOUR` 段粒度摄取。此自动压缩配置会对 `wikipedia_hour` 执行压缩，生成表示一天数据间隔的压缩段。
 
-In this example:
+在此示例中：
 
-* `wikipedia_hour` is a datasource with `HOUR` segment granularity.
-* `skipOffsetFromLatest` is set to `PT0S`, meaning that no data is skipped.
-* `partitionsSpec` is set to the default `dynamic`, allowing Druid to dynamically determine the optimal partitioning strategy.
-* `type` is set to `index_parallel`, meaning that parallel indexing is used.
-* `segmentGranularity` is set to `DAY`, meaning that each compacted segment is a day of data.
+* `wikipedia_hour` 是一个段粒度为 `HOUR` 的数据源。
+* `skipOffsetFromLatest` 设置为 `PT0S`，表示不跳过任何数据。
+* `partitionsSpec` 设置为默认值 `dynamic`，允许 Druid 动态确定最佳的分区策略。
+* `type` 设置为 `index_parallel`，表示使用并行摄取。
+* `segmentGranularity` 设置为 `DAY`，表示每个压缩段包含一天的数据。
 
 <Tabs :tabs='[{"label":"cURL","value":"2"},{"label":"HTTP","value":"3"}]'>
 
@@ -1402,33 +1401,33 @@ Content-Length: 281
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-12}
 
-A successful request returns an HTTP `200 OK` message code and an empty response body.
+成功的请求会返回 HTTP `200 OK` 状态码和空的响应体。
 
 
-### Delete automatic compaction configuration for a datasource
+### 删除数据源的自动压缩配置 {#delete-automatic-compaction-configuration-for-a-datasource}
 
-Removes the automatic compaction configuration for a datasource. This updates the compaction status of the datasource to "Not enabled."
+删除数据源的自动压缩配置。这会将数据源的压缩状态更新为“未启用”。
 
-#### URL
+#### URL {#url-13}
 
 `DELETE` `/druid/indexer/v1/compaction/config/datasources/{dataSource}`
 
-#### Responses
+#### 响应 {#responses-13}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"4"},{"label":"404 NOT FOUND","value":"5"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"4"},{"label":"404 未找到","value":"5"}]'>
 
 <TabItem value="4">
 
 
-*Successfully deleted automatic compaction configuration*
+*成功删除自动压缩配置*
 
 </TabItem>
 <TabItem value="5">
 
 
-*Datasource does not have automatic compaction or invalid datasource name*
+*数据源没有自动压缩或数据源名称无效*
 
 </TabItem>
 </Tabs>
@@ -1436,7 +1435,7 @@ Removes the automatic compaction configuration for a datasource. This updates th
 ---
 
 
-#### Sample request
+#### 示例请求 {#sample-request-13}
 
 <Tabs :tabs='[{"label":"cURL","value":"6"},{"label":"HTTP","value":"7"}]'>
 
@@ -1459,33 +1458,33 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-13}
 
-A successful request returns an HTTP `200 OK` message code and an empty response body.
+成功的请求会返回 HTTP `200 OK` 状态码和空的响应体。
 
-### Get compaction status for all datasources
+### 获取所有数据源的压缩状态 {#get-compaction-status-for-all-datasources}
 
-Retrieves an array of `latestStatus` objects representing the status and statistics from the latest automatic compaction run for all the datasources to which the user has read access.
-The response payload is in the same format as [Compaction status response](#compaction-status-response).
+获取一个 `latestStatus` 对象数组，其中包含你有读取权限的所有数据源在最近一次自动压缩运行中的状态和统计信息。
+响应负载的格式与[压缩状态响应](#compaction-status-response)相同。
 
-#### URL
+#### URL {#url-14}
 
 `GET` `/druid/indexer/v1/compaction/status/datasources`
 
-#### Responses
+#### 响应 {#responses-14}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"27"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"27"}]'>
 
 <TabItem value="27">
 
 
-*Successfully retrieved `latestStatus` object*
+*成功获取 `latestStatus` 对象*
 
 </TabItem>
 </Tabs>
 
 ---
-#### Sample request
+#### 示例请求 {#sample-request-14}
 
 <Tabs :tabs='[{"label":"cURL","value":"28"},{"label":"HTTP","value":"29"}]'>
 
@@ -1508,10 +1507,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-14}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -1547,28 +1546,28 @@ Host: http://ROUTER_IP:ROUTER_PORT
 ```
 </details>
 
-### Get compaction status for a single datasource
+### 获取单个数据源的压缩状态 {#get-compaction-status-for-a-single-datasource}
 
-Retrieves the latest status from the latest automatic compaction run for a datasource. The response payload is in the same format as [Compaction status response](#compaction-status-response) with zero or one entry.
+获取数据源在最近一次自动压缩运行中的最新状态。响应负载的格式与[压缩状态响应](#compaction-status-response)相同，包含零个或一个条目。
 
-#### URL
+#### URL {#url-15}
 
 `GET` `/druid/indexer/v1/compaction/status/datasources/{dataSource}`
 
-#### Responses
+#### 响应 {#responses-15}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"27"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"27"}]'>
 
 <TabItem value="27">
 
 
-*Successfully retrieved `latestStatus` object*
+*成功获取 `latestStatus` 对象*
 
 </TabItem>
 </Tabs>
 
 ---
-#### Sample request
+#### 示例请求 {#sample-request-15}
 
 <Tabs :tabs='[{"label":"cURL","value":"28"},{"label":"HTTP","value":"29"}]'>
 
@@ -1591,10 +1590,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-15}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {

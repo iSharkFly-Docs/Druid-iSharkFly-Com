@@ -1,6 +1,5 @@
 ---
-title: "Druid pac4j based Security extension"
-untranslated: true
+title: "基于 Druid pac4j 的安全扩展"
 ---
 
 <!--
@@ -22,19 +21,19 @@ untranslated: true
   ~ under the License.
   -->
 
-# Druid pac4j based Security extension
+# 基于 Druid pac4j 的安全扩展
 
-Apache&circledR; Druid Extension to enable [OpenID Connect](https://openid.net/connect/) based Authentication for Druid Processes using [pac4j](https://github.com/pac4j/pac4j) as the underlying client library.
-This can be used  with any authentication server that supports same e.g. [Okta](https://developer.okta.com/).
-The pac4j authenticator should only be used at the router node to enable a group of users in existing authentication server to interact with Druid cluster, using the [web console](../../operations/web-console.md). 
+这是一个 Apache&circledR; Druid 扩展，使用 [pac4j](https://github.com/pac4j/pac4j) 作为底层客户端库，为 Druid 进程启用基于 [OpenID Connect](https://openid.net/connect/) 的认证。
+它可以与任何支持 OpenID Connect 的认证服务器配合使用，例如 [Okta](https://developer.okta.com/)。
+pac4j 认证器应仅在 Router 节点上使用，使现有认证服务器中的一组用户能够通过 [Web 控制台](../../operations/web-console.md)与 Druid 集群交互。
 
-This extension also provides a JWT authenticator that validates [ID Tokens](https://openid.net/specs/openid-connect-core-1_0.html#CodeIDToken) associated with a request. ID Tokens are attached to the request under the `Authorization` header with the bearer token prefix - `Bearer `. This authenticator is intended for services to talk to Druid by initially authenticating with an OIDC server to retrieve the ID Token which is then attached to every Druid request.
+该扩展还提供了一个 JWT 认证器，用于校验与请求关联的 [ID Token](https://openid.net/specs/openid-connect-core-1_0.html#CodeIDToken)。ID Token 以 Bearer 令牌前缀 `Bearer ` 附加在请求的 `Authorization` 头中。该认证器适用于需要与 Druid 通信的服务：这些服务首先与 OIDC 服务器完成认证以获取 ID Token，然后将其附加到每个 Druid 请求中。
 
-This extension does not support JDBC client authentication.
+该扩展不支持 JDBC 客户端认证。
 
-## Configuration
+## 配置 {#configuration}
 
-### Creating an Authenticator
+### 创建认证器 {#creating-an-authenticator}
 ```
 #Create a pac4j web user authenticator
 druid.auth.authenticatorChain=["pac4j"]
@@ -45,25 +44,25 @@ druid.auth.authenticatorChain=["jwt"]
 druid.auth.authenticator.jwt.type=jwt
 ```
 
-### Properties
-|Property|Description|Default|required|
+### 属性 {#properties}
+|属性|描述|默认值|是否必需|
 |--------|---------------|-----------|-------|
-|`druid.auth.pac4j.cookiePassphrase`|Passphrase for encrypting the cookies used to manage authentication session with browser. It can be provided as plaintext string or the (recommended) [Password Provider](../../operations/password-provider.md).|none|Yes|
-|`druid.auth.pac4j.readTimeout`|Socket connect and read timeout duration used when communicating with authentication server|PT5S|No|
-|`druid.auth.pac4j.enableCustomSslContext`|Whether to use custom SSLContext setup via [simple-client-sslcontext](simple-client-sslcontext.md) extension which must be added to extensions list when this property is set to true.|false|No|
-|`druid.auth.pac4j.oidc.clientID`|OAuth Client Application id.|none|Yes|
-|`druid.auth.pac4j.oidc.clientSecret`|OAuth Client Application secret. It can be provided as plaintext string or The [Password Provider](../../operations/password-provider.md).|none|Yes|
-|`druid.auth.pac4j.oidc.discoveryURI`|discovery URI for fetching OP metadata [see this](http://openid.net/specs/openid-connect-discovery-1_0.html).|none|Yes|
-|`druid.auth.pac4j.oidc.oidcClaim`|[claim](https://openid.net/specs/openid-connect-core-1_0.html#Claims) that will be extracted from the ID Token after validation.|name|No|
-|`druid.auth.pac4j.oidc.scope`| scope is used by an application during authentication to authorize access to a user's details.|`openid profile email`|No|
-|`druid.auth.pac4j.oidc.clientAuthenticationMethod`|The client authentication method to use when communicating with the OIDC provider. Supported values: `client_secret_basic`, `client_secret_post`, `client_secret_jwt`, `private_key_jwt`, `none`. If not specified, pac4j will auto-detect the method from the provider's discovery document. Set this explicitly if you need to use a specific method (e.g., when your provider advertises multiple methods but you want to use a particular one).|Auto-detected from provider|No|
+|`druid.auth.pac4j.cookiePassphrase`|用于加密浏览器会话认证 Cookie 的口令。可以是明文字符串，也可以是（推荐的）[密码提供程序](../../operations/password-provider.md)。|无|是|
+|`druid.auth.pac4j.readTimeout`|与认证服务器通信时使用的 Socket 连接和读取超时时长|PT5S|否|
+|`druid.auth.pac4j.enableCustomSslContext`|是否通过 [simple-client-sslcontext](simple-client-sslcontext.md) 扩展使用自定义 SSLContext 设置。将此属性设置为 true 时，必须将该扩展添加到扩展列表中。|false|否|
+|`druid.auth.pac4j.oidc.clientID`|OAuth 客户端应用的 ID。|无|是|
+|`druid.auth.pac4j.oidc.clientSecret`|OAuth 客户端应用的密钥。可以是明文字符串，也可以是[密码提供程序](../../operations/password-provider.md)。|无|是|
+|`druid.auth.pac4j.oidc.discoveryURI`|用于获取 OP 元数据的发现 URI，[参见此处](http://openid.net/specs/openid-connect-discovery-1_0.html)。|无|是|
+|`druid.auth.pac4j.oidc.oidcClaim`|在校验后从 ID Token 中提取的 [claim](https://openid.net/specs/openid-connect-core-1_0.html#Claims)。|name|否|
+|`druid.auth.pac4j.oidc.scope`| 应用在认证期间使用的 scope，用于授权访问用户的详细信息。|`openid profile email`|否|
+|`druid.auth.pac4j.oidc.clientAuthenticationMethod`|与 OIDC 提供方通信时使用的客户端认证方法。支持的值：`client_secret_basic`、`client_secret_post`、`client_secret_jwt`、`private_key_jwt`、`none`。如果未指定，pac4j 将根据提供方的发现文档自动检测该方法。如果需要使用特定方法（例如提供方公布了多种方法但你只想使用其中一种），请显式设置。|从提供方自动检测|否|
 
 :::info
-Users must set a strong passphrase to ensure that an attacker is not able to guess it simply by brute force.
-A compromised passphrase may allow an attacker to read and manipulate session cookies.
-For more details, see [CVE-2024-45384](https://nvd.nist.gov/vuln/detail/CVE-2024-45384).
+用户必须设置高强度的口令，以确保攻击者无法通过暴力破解轻易猜出。
+口令一旦泄露，攻击者可能会读取并篡改会话 Cookie。
+更多详情请参阅 [CVE-2024-45384](https://nvd.nist.gov/vuln/detail/CVE-2024-45384)。
 :::
 
-### Authentication result context
+### 认证结果上下文 {#authentication-result-context}
 
-After a successful login, the pac4j authenticator sets the `AuthenticationResult` context to `{"profile": {"attributes": {...}}}`, where `attributes` holds the claims from the user's OIDC profile. Custom authorizers can read these claims, such as group membership, to make access decisions.
+登录成功后，pac4j 认证器会将 `AuthenticationResult` 上下文设置为 `{"profile": {"attributes": {...}}}`，其中 `attributes` 保存用户 OIDC 配置文件中的 claim。自定义授权器可以读取这些 claim（例如组成员身份）以做出访问决策。

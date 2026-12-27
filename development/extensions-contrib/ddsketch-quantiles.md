@@ -1,6 +1,5 @@
 ---
 title: "DDSketches for Approximate Quantiles module"
-untranslated: true
 ---
 
 <!--
@@ -22,21 +21,21 @@ untranslated: true
   ~ under the License.
   -->
 
-# DDSketches for Approximate Quantiles module
+# 用于近似分位数模块的 DDSketch
 
-This module provides aggregators for approximate quantile queries using the [DDSketch](https://github.com/datadog/sketches-java) library. The DDSketch library provides a fast, and fully-mergeable quantile sketch with relative error. If the true quantile is 100, a sketch with relative error of 1% guarantees a quantile value between 101 and 99. This is important and highly valuable behavior for long tail distributions. The best use case for these sketches is for accurately describing the upper quantiles of long tailed distributions such as network latencies.
+本模块提供基于 [DDSketch](https://github.com/datadog/sketches-java) 库的聚合器，用于近似分位数查询。DDSketch 库提供了一种快速且可完全合并、带相对误差的分位数 sketch。如果真实分位数为 100，相对误差为 1% 的 sketch 可保证分位数值位于 101 和 99 之间。对于长尾分布而言，这一特性非常重要且极具价值。这类 sketch 最适合用于精确描述长尾分布的上分位数，例如网络延迟。
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions)它。
 
 ```
 druid.extensions.loadList=["druid-ddsketch", ...]
 ```
 
-### Aggregator
+### 聚合器 {#aggregator}
 
-The result of the aggregation is a DDSketch that is the union of all sketches either built from raw data or read from the segments. The single number that is returned represents the total number of included data points. The default aggregator type of `ddSketch` uses the collapsingLowestDense strategy for storing and merging sketch. This means that in favor of keeping the highest values represented at the highest accuracy, the sketch will collapse and merge lower, smaller values in the sketch. Collapsed bins will lose accuracy guarantees. The default number of bins is 1000. Sketches can only be merged when using the same relativeError values.
+聚合的结果是一个 DDSketch，它是所有从原始数据构建或从段中读取的 sketch 的并集。返回的单个数值表示所包含数据点的总数。默认聚合器类型 `ddSketch` 使用 collapsingLowestDense 策略来存储和合并 sketch。这意味着，为了以最高精度保留较大的值，sketch 会折叠并合并较低、较小的值。被折叠的桶将失去精度保证。默认桶数为 1000。只有使用相同的 relativeError 值时，sketch 才能合并。
 
-The `ddSketch` aggregator operates over raw data and precomputed sketches.
+`ddSketch` 聚合器既可以处理原始数据，也可以处理预先计算的 sketch。
 
 ```json
 {
@@ -48,23 +47,23 @@ The `ddSketch` aggregator operates over raw data and precomputed sketches.
  }
 ```
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|type|Must be "ddSketch" |yes|
-|name|A String for the output (result) name of the calculation.|yes|
-|fieldName|A String for the name of the input field (can contain sketches or raw numeric values).|yes|
-|relativeError|Describes the precision in which to store the sketch. Must be a number between 0 and 1.|no, defaults to 0.01 (1% error)|
-|numBins|Total number of bins the sketch is allowed to use to describe the distribution. This has a direct impact on max memory used. The more total bins available, the larger the range of accurate quantiles. With relative accuracy of 2%, only 275 bins are required to cover values between 1 millisecond and 1 minute. 800 bins are required to cover values between 1 nanosecond and 1 day.|no, defaults to 1000|
+|type|必须为 "ddSketch" |是|
+|name|计算结果（输出）名称的字符串。|是|
+|fieldName|输入字段名称的字符串（可以包含 sketch 或原始数值）。|是|
+|relativeError|描述存储 sketch 的精度。必须为 0 到 1 之间的数字。|否，默认为 0.01（1% 误差）|
+|numBins|sketch 允许用于描述分布的桶总数。这直接影响最大内存占用。可用桶越多，可精确计算的分位数范围就越大。相对精度为 2% 时，只需 275 个桶即可覆盖 1 毫秒到 1 分钟之间的值；覆盖 1 纳秒到 1 天之间的值则需要 800 个桶。|否，默认为 1000|
 
 
-### Post Aggregators
+### 后聚合器 {#post-aggregators}
 
-To compute approximate quantiles, use `quantilesFromDDSketch` to query for a set of quantiles or `quantileFromDDSketch` to query for a single quantile. Call these post-aggregators on the sketches created by the `ddSketch` aggregators.
+要计算近似分位数，请使用 `quantilesFromDDSketch` 查询一组分位数，或使用 `quantileFromDDSketch` 查询单个分位数。请对由 `ddSketch` 聚合器创建的 sketch 调用这些后聚合器。
 
 
-#### quantilesFromDDSketch
+#### quantilesFromDDSketch {#quantilesfromddsketch}
 
-Use `quantilesFromDDSketch` to fetch multiple quantiles.
+使用 `quantilesFromDDSketch` 获取多个分位数。
 
 ```json
 {
@@ -75,16 +74,16 @@ Use `quantilesFromDDSketch` to fetch multiple quantiles.
 }
 ```
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|type|Must be "quantilesFromDDSketch" |yes|
-|name|A String for the output (result) name of the calculation.|yes|
-|field|A computed ddSketch.|yes|
-|fractions|Array of doubles from 0 to 1 of the quantiles to compute|yes|
+|type|必须为 "quantilesFromDDSketch" |是|
+|name|计算结果（输出）名称的字符串。|是|
+|field|已计算的 ddSketch。|是|
+|fractions|要计算的分位数，为 0 到 1 之间的 double 数组|是|
 
-#### quantileFromDDSketch
+#### quantileFromDDSketch {#quantilefromddsketch}
 
-Use `quantileFromDDSketch` to fetch a single quantile.
+使用 `quantileFromDDSketch` 获取单个分位数。
 
 ```json
 {
@@ -95,17 +94,17 @@ Use `quantileFromDDSketch` to fetch a single quantile.
 }
 ```
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|type|Must be "quantileFromDDSketch" |yes|
-|name|A String for the output (result) name of the calculation.|yes|
-|field|A computed ddSketch.|yes|
-|fraction|A double from 0 to 1 of the quantile to compute|yes|
+|type|必须为 "quantileFromDDSketch" |是|
+|name|计算结果（输出）名称的字符串。|是|
+|field|已计算的 ddSketch。|是|
+|fraction|要计算的分位数，为 0 到 1 之间的 double|是|
 
 
-### Example
+### 示例 {#example}
 
-As an example of a query with sketches pre-aggregated at ingestion time, one could set up the following aggregator at ingest:
+作为在摄取时预聚合 sketch 的查询示例，可以在摄取时设置如下聚合器：
 
 ```json
 {
@@ -117,7 +116,7 @@ As an example of a query with sketches pre-aggregated at ingestion time, one cou
 }
 ```
 
-Compute quantiles from the pre-aggregated sketches using the following aggregator and post-aggregator.
+使用以下聚合器和后聚合器，从预聚合的 sketch 中计算分位数。
 
 ```json
 {

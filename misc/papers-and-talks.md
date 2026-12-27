@@ -1,6 +1,5 @@
 ---
-title: "Papers"
-untranslated: true
+title: "论文"
 ---
 
 <!--
@@ -22,24 +21,24 @@ untranslated: true
   ~ under the License.
   -->
 
-# Papers
+# 论文
 
-## Papers
+## 论文 {#papers-1}
 
-* [Druid: A Real-time Analytical Data Store](http://static.druid.io/docs/druid.pdf) - Discusses the Druid architecture in detail.
+* [Druid: A Real-time Analytical Data Store](http://static.druid.io/docs/druid.pdf) - 详细讨论 Druid 的架构。
 
-* [The RADStack: Open Source Lambda Architecture for Interactive Analytics](http://static.druid.io/docs/radstack.pdf) - Discusses how Druid supports real-time and batch workflows.
+* [The RADStack: Open Source Lambda Architecture for Interactive Analytics](http://static.druid.io/docs/radstack.pdf) - 讨论 Druid 如何支持实时和批量工作流。
 
-## Presentations
+## 演讲 {#presentations}
 
-* [Introduction to Druid](https://www.youtube.com/watch?v=hgmxVPx4vVw) - Discusses the motivations behind Druid and the architecture of the system.
+* [Introduction to Druid](https://www.youtube.com/watch?v=hgmxVPx4vVw) - 讨论 Druid 的设计动机以及系统架构。
 
-* [Druid: Interactive Queries Meet Real-Time Data](https://www.youtube.com/watch?v=Dlqj34l2upk) - Discusses how real-time ingestion in Druid works and use cases at Netflix.
+* [Druid: Interactive Queries Meet Real-Time Data](https://www.youtube.com/watch?v=Dlqj34l2upk) - 讨论 Druid 中实时摄取的工作原理，以及在 Netflix 的使用场景。
 
-* [Not Exactly! Fast Queries via Approximation Algorithms](https://www.youtube.com/watch?v=Hpd3f_MLdXo) - Discusses how approximate algorithms work in Druid.
+* [Not Exactly! Fast Queries via Approximation Algorithms](https://www.youtube.com/watch?v=Hpd3f_MLdXo) - 讨论近似算法在 Druid 中的工作原理。
 
-* [Real-time Analytics with Open Source Technologies](https://www.youtube.com/watch?v=3Qb_2GGRz24) - Discusses Lambda architectures with Druid.
+* [Real-time Analytics with Open Source Technologies](https://www.youtube.com/watch?v=3Qb_2GGRz24) - 讨论基于 Druid 的 Lambda 架构。
 
-* [Stories from the Trenches - The Challenges of Building an Analytics Stack](https://www.youtube.com/watch?v=yuSLeIzG98w&t=55s) - Discusses features that were added to scale Druid.
+* [Stories from the Trenches - The Challenges of Building an Analytics Stack](https://www.youtube.com/watch?v=yuSLeIzG98w&t=55s) - 讨论为扩展 Druid 而新增的功能。
 
-* [Building Interactive Applications at Scale](https://www.youtube.com/watch?v=bZ3LqG3iHbM) - Discusses building applications on top of Druid.
+* [Building Interactive Applications at Scale](https://www.youtube.com/watch?v=bZ3LqG3iHbM) - 讨论在 Druid 之上构建应用程序。

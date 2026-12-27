@@ -1,7 +1,6 @@
 ---
-title: "Migration guide: MVDs to arrays"
-sidebar_label: "MVDs to arrays"
-untranslated: true
+title: "迁移指南：从 MVD 迁移到数组"
+sidebar_label: "从 MVD 迁移到数组"
 ---
 
 <!--
@@ -23,57 +22,57 @@ untranslated: true
   ~ under the License.
 -->
 
-# Migration guide: MVDs to arrays
+# 迁移指南：从 MVD 迁移到数组
 
-Druid now supports SQL-compliant [arrays](../querying/arrays.md). We recommend using arrays over [multi-value dimensions](../querying/multi-value-dimensions.md) (MVDs) whenever possible.
-For new projects and complex use cases involving multiple data types, use arrays. Use MVDs for specific use cases, such as operating directly on individual elements like regular strings. If your operations involve entire arrays of values, including the ordering of values within a row, use arrays over MVDs.
+Druid 现在支持符合 SQL 标准的[数组](../querying/arrays.md)。只要有可能，我们都建议使用数组而不是[多值维度](../querying/multi-value-dimensions.md)（MVD）。
+对于新项目以及涉及多种数据类型的复杂用例，请使用数组。MVD 适用于特定用例，例如像普通字符串那样直接对单个元素进行操作。如果你的操作涉及整个数组的值（包括行内值的顺序），请使用数组而不是 MVD。
 
-## Comparison between arrays and MVDs
+## 数组与 MVD 的对比 {#comparison-between-arrays-and-mvds}
 
-The following table compares the general behavior between arrays and MVDs.
-For specific query differences between arrays and MVDs, see [Querying arrays and MVDs](#querying-arrays-and-mvds).
+下表比较了数组与 MVD 的一般行为。
+关于数组与 MVD 在具体查询上的差异，请参阅[查询数组和 MVD](#querying-arrays-and-mvds)。
 
-|  | Array| MVD |
+|  | 数组| MVD |
 |---|---|---|
-| Data types | Supports VARCHAR, BIGINT, and DOUBLE types (ARRAY\&lt;STRING\&gt;, ARRAY\&lt;LONG\&gt;, ARRAY\&lt;DOUBLE\&gt;) | Only supports arrays of strings (VARCHAR) |
-| SQL compliance | Behaves like standard SQL arrays with SQL-compliant behavior | Behaves like SQL VARCHAR rather than standard SQL arrays and requires special SQL functions to achieve array-like behavior. See the [examples](#examples). |
-| Ingestion | <ul><li>JSON arrays are ingested as Druid arrays</li><li>Managed through the query context parameter `arrayIngestMode` in SQL-based ingestion. Supported options are `array`, `mvd`, and `none`. Note that if you set this mode to `none`, Druid raises an exception if you try to store any type of array.</li></ul> | <ul><li>JSON arrays are ingested as MVDs</li><li>Managed using functions like [ARRAY_TO_MV](../querying/sql-functions.md#array_to_mv) in SQL-based ingestion</li></ul> |
-| Filtering and grouping | <ul><li>Filters and groupings match the entire array value</li><li>Can be used as GROUP BY keys, grouping based on the entire array value</li><li>Use the [UNNEST operator](#group-by-array-elements) to group based on individual array elements</li></ul> | <ul><li>Filters match any value within the array</li><li>Grouping generates a group for each individual value, similar to an implicit UNNEST</li></ul> |
-| Conversion | Convert an MVD to an array using [MV_TO_ARRAY](../querying/sql-functions.md#mv_to_array) | Convert an array to an MVD using [ARRAY_TO_MV](../querying/sql-functions.md#array_to_mv) |
+| 数据类型 | 支持 VARCHAR、BIGINT 和 DOUBLE 类型（ARRAY\&lt;STRING\&gt;、ARRAY\&lt;LONG\&gt;、ARRAY\&lt;DOUBLE\&gt;） | 仅支持字符串（VARCHAR）数组 |
+| SQL 兼容性 | 表现与标准 SQL 数组一致，符合 SQL 标准行为 | 表现为 SQL 的 VARCHAR，而非标准 SQL 数组，需要使用特殊的 SQL 函数才能实现类似数组的行为。参见[示例](#examples)。 |
+| 摄取 | <ul><li>JSON 数组会被摄取为 Druid 数组</li><li>在基于 SQL 的摄取中，通过查询上下文参数 `arrayIngestMode` 进行管理。支持的选项为 `array`、`mvd` 和 `none`。注意，如果将此模式设置为 `none`，那么当你尝试存储任何类型的数组时，Druid 都会抛出异常。</li></ul> | <ul><li>JSON 数组会被摄取为 MVD</li><li>在基于 SQL 的摄取中，使用 [ARRAY_TO_MV](../querying/sql-functions.md#array_to_mv) 等函数进行管理</li></ul> |
+| 过滤与分组 | <ul><li>过滤器和分组匹配整个数组值</li><li>可以用作 GROUP BY 键，基于整个数组值进行分组</li><li>使用 [UNNEST 运算符](#group-by-array-elements)可以基于单个数组元素进行分组</li></ul> | <ul><li>过滤器匹配数组中的任意值</li><li>分组会为每个单独的值生成一个分组，类似于隐式的 UNNEST</li></ul> |
+| 转换 | 使用 [MV_TO_ARRAY](../querying/sql-functions.md#mv_to_array) 将 MVD 转换为数组 | 使用 [ARRAY_TO_MV](../querying/sql-functions.md#array_to_mv) 将数组转换为 MVD |
 
-## Querying arrays and MVDs
+## 查询数组和 MVD {#querying-arrays-and-mvds}
 
-In SQL queries, Druid operates on arrays differently than MVDs.
-A value in an array column is treated as a single array entity (SQL ARRAY), whereas a value in an MVD column is treated as individual strings (SQL VARCHAR).
-This behavior applies even though multiple string values within the same MVD are still stored as a single field in the MVD column.
+在 SQL 查询中，Druid 对数组的处理方式与 MVD 不同。
+数组列中的一个值被视为单个数组实体（SQL ARRAY），而 MVD 列中的一个值则被视为各个字符串（SQL VARCHAR）。
+即使同一 MVD 中的多个字符串值仍然作为 MVD 列中的单个字段存储，这种行为依然成立。
 
-For example, consider the same value, `['a', 'b', 'c']` ingested into an array column and an MVD column.
-In your query, you want to filter results by comparing some value with `['a', 'b', 'c']`.
+例如，假设将相同的值 `['a', 'b', 'c']` 分别摄取到一个数组列和一个 MVD 列中。
+在查询中，你想通过将某个值与 `['a', 'b', 'c']` 进行比较来过滤结果。
 
-* For array columns, Druid only returns the row when an equality filter matches the entire array.  
-For example: `WHERE "array_column" = ARRAY['a', 'b', 'c']`.
+* 对于数组列，只有当等值过滤器匹配整个数组时，Druid 才会返回该行。  
+例如：`WHERE "array_column" = ARRAY['a', 'b', 'c']`。
 
-* For MVD columns, Druid returns the row when an equality filter matches any value of the MVD.  
-For example, any of the following filters return the row for the query:  
+* 对于 MVD 列，只要等值过滤器匹配 MVD 中的任意值，Druid 就会返回该行。  
+例如，以下任意一个过滤器都会使查询返回该行：  
 `WHERE "mvd_column" = 'a'`  
 `WHERE "mvd_column" = 'b'`  
 `WHERE "mvd_column" = 'c'`
 
-Note this difference between arrays and MVDs when you write queries that involve filtering or grouping.
+在编写涉及过滤或分组的查询时，请注意数组与 MVD 之间的这一差异。
 
-When your query applies both filters and grouping, MVDs may return rows that don't seem to match the filter,
-since the grouping occurs after Druid applies the filter. For an example, see [Filter and group by array elements](#filter-and-group-by-array-elements).
+当查询同时应用过滤和分组时，MVD 可能会返回看起来与过滤条件不匹配的行，
+因为分组是在 Druid 应用过滤之后进行的。示例请参见[过滤并按数组元素分组](#filter-and-group-by-array-elements)。
 
-## Examples
+## 示例 {#examples}
 
-The following examples highlight a few analogous queries between arrays and MVDs.
-For more information and examples, see [Querying arrays](../querying/arrays.md#querying-arrays) and [Querying multi-value dimensions](../querying/multi-value-dimensions.md#querying-multi-value-dimensions).
+以下示例展示了数组与 MVD 之间几组对应的查询。
+更多信息和示例，请参阅[查询数组](../querying/arrays.md#querying-arrays)和[查询多值维度](../querying/multi-value-dimensions.md#querying-multi-value-dimensions)。
 
-### Filter by an array element
+### 按数组元素过滤 {#filter-by-an-array-element}
 
-Filter rows that have a certain value in the array or MVD.
+过滤出数组或 MVD 中包含某个特定值的行。
 
-#### Array
+#### 数组 {#array}
 
 ```sql
 SELECT label, tags
@@ -81,7 +80,7 @@ FROM "array_example"
 WHERE ARRAY_CONTAINS(tags, 't3')
 ```
 
-#### MVD
+#### MVD {#mvd}
 
 ```sql
 SELECT label, tags
@@ -89,12 +88,12 @@ FROM "mvd_example"
 WHERE tags = 't3'
 ```
 
-### Filter by one or more elements
+### 按一个或多个元素过滤 {#filter-by-one-or-more-elements}
 
-Filter rows for which the array or MVD contains one or more elements.
-Notice that [ARRAY_OVERLAP](../querying/sql-functions.md#array_overlap) checks for any overlapping elements, whereas [ARRAY_CONTAINS](../querying/sql-functions.md#array_contains) in the previous example checks that all elements are included.
+过滤出数组或 MVD 包含一个或多个元素的行。
+注意，[ARRAY_OVERLAP](../querying/sql-functions.md#array_overlap) 检查的是是否存在任意重叠的元素，而上一个示例中的 [ARRAY_CONTAINS](../querying/sql-functions.md#array_contains) 检查的是是否包含所有元素。
 
-#### Array
+#### 数组 {#array-1}
 
 ```sql
 SELECT *
@@ -102,7 +101,7 @@ FROM "array_example"
 WHERE ARRAY_OVERLAP(tags, ARRAY['t1', 't7'])
 ```
 
-#### MVD
+#### MVD {#mvd-1}
 
 ```sql
 SELECT *
@@ -110,11 +109,11 @@ FROM "mvd_example"
 WHERE tags = 't1' OR tags = 't7'
 ```
 
-### Filter using array equality
+### 使用数组相等性过滤 {#filter-using-array-equality}
 
-Filter rows for which the array or MVD is equivalent to a reference array.
+过滤出数组或 MVD 与参考数组相等的行。
 
-#### Array
+#### 数组 {#array-2}
 
 ```sql
 SELECT *
@@ -122,7 +121,7 @@ FROM "array_example"
 WHERE tags = ARRAY['t1', 't2', 't3']
 ```
 
-#### MVD
+#### MVD {#mvd-2}
 
 ```sql
 SELECT *
@@ -130,11 +129,11 @@ FROM "mvd_example"
 WHERE MV_TO_ARRAY(tags) = ARRAY['t1', 't2', 't3']
 ```
 
-### Group results by array
+### 按数组分组结果 {#group-results-by-array}
 
-Group results by the array or MVD.
+按数组或 MVD 对结果进行分组。
 
-#### Array
+#### 数组 {#array-3}
 
 ```sql
 SELECT label, tags
@@ -142,7 +141,7 @@ FROM "array_example"
 GROUP BY 1, 2
 ```
 
-#### MVD
+#### MVD {#mvd-3}
 
 ```sql
 SELECT label, MV_TO_ARRAY(tags)
@@ -150,11 +149,11 @@ FROM "mvd_example"
 GROUP BY 1, 2
 ```
 
-### Group by array elements
+### 按数组元素分组 {#group-by-array-elements}
 
-Group results by individual array or MVD elements.
+按数组或 MVD 中的单个元素对结果进行分组。
 
-#### Array
+#### 数组 {#array-4}
 
 ```sql
 SELECT label, strings
@@ -162,7 +161,7 @@ FROM "array_example" CROSS JOIN UNNEST(tags) as u(strings)
 GROUP BY 1, 2
 ```
 
-#### MVD
+#### MVD {#mvd-4}
 
 ```sql
 SELECT label, tags
@@ -170,22 +169,21 @@ FROM "mvd_example"
 GROUP BY 1, 2
 ```
 
-### Filter and group by array elements
+### 过滤并按数组元素分组 {#filter-and-group-by-array-elements}
 
-Filter rows that have a certain value, then group by elements in the array or MVD.
-This example illustrates that while the results of filtering may match between arrays and MVDs,
-be aware that MVDs implicitly unnest their values so that results differ when you also apply a GROUP BY.
+先过滤出包含某个特定值的行，然后按数组或 MVD 中的元素进行分组。
+此示例说明：虽然数组与 MVD 的过滤结果可能相同，但 MVD 会隐式地展开其值，因此在同时应用 GROUP BY 时结果会有所不同。
 
-For example, consider the queries from [Filter by an array element](#filter-by-an-array-element).
-Both queries return the following rows:
+例如，考虑[按数组元素过滤](#filter-by-an-array-element)中的查询。
+两个查询都会返回以下行：
 
 ```json
 {"label":"row1","tags":["t1","t2","t3"]}
 {"label":"row2","tags":["t3","t4","t5"]}
 ```
 
-However, adding `GROUP BY 1, 2` to both queries changes the output.
-The two queries are now:
+然而，在两个查询中都添加 `GROUP BY 1, 2` 后，输出会发生变化。
+现在两个查询如下：
 
 ```sql
 -- Array
@@ -201,14 +199,14 @@ WHERE tags = 't3'
 GROUP BY 1, 2
 ```
 
-The array query returns the following:
+数组查询返回以下结果：
 
 ```json
 {"label":"row1","tags":["t1","t2","t3"]}
 {"label":"row2","tags":["t3","t4","t5"]}
 ```
 
-The MVD query returns the following:
+MVD 查询返回以下结果：
 
 ```json
 {"label":"row1","tags":"t1"}
@@ -219,10 +217,10 @@ The MVD query returns the following:
 {"label":"row2","tags":"t5"}
 ```
 
-The MVD results appear to show four extra rows for which `tags` does not equal `t3`.
-However, the rows match the filter based on how Druid evaluates equalities for MVDs.
+MVD 的结果中似乎多出了四行，其 `tags` 不等于 `t3`。
+然而，根据 Druid 对 MVD 等值比较的计算方式，这些行确实符合过滤条件。
 
-For the equivalent query on MVDs, use the [MV_FILTER_ONLY](../querying/sql-functions.md#mv_filter_only) function:
+对于 MVD 上的等价查询，请使用 [MV_FILTER_ONLY](../querying/sql-functions.md#mv_filter_only) 函数：
 
 ```sql
 SELECT label, MV_FILTER_ONLY(tags, ARRAY['t3'])
@@ -232,30 +230,30 @@ GROUP BY 1, 2
 ```
 
 
-## How to ingest arrays
+## 如何摄取数组 {#how-to-ingest-arrays}
 
 :::tip
-As a best practice, store data as arrays rather than MVDs.
+最佳实践是将数据存储为数组，而不是 MVD。
 :::
 
-You can ingest arrays in Druid as follows:
+你可以通过以下方式在 Druid 中摄取数组：
 
-* For native batch and streaming ingestion, configure the dimensions in [`dimensionsSpec`](../ingestion/ingestion-spec.md#dimensionsspec).
-Within `dimensionsSpec`, set `"useSchemaDiscovery": true`, and use `dimensions` to list the array inputs with type `auto`.  
-For an example, see [Ingesting arrays: Native batch and streaming ingestion](../querying/arrays.md#native-batch-and-streaming-ingestion).
+* 对于原生批量摄取和流式摄取，请在 [`dimensionsSpec`](../ingestion/ingestion-spec.md#dimensionsspec) 中配置维度。
+在 `dimensionsSpec` 中设置 `"useSchemaDiscovery": true`，并使用 `dimensions` 列出数组输入，类型为 `auto`。  
+示例请参见[摄取数组：原生批量摄取和流式摄取](../querying/arrays.md#native-batch-and-streaming-ingestion)。
 
-* For SQL-based batch ingestion, include the [query context parameter](../multi-stage-query/reference.md#context-parameters) `"arrayIngestMode": "array"` and reference the relevant array type (`VARCHAR ARRAY`, `BIGINT ARRAY`, or `DOUBLE ARRAY`) in the [EXTEND clause](../multi-stage-query/reference.md#extern-function) that lists the column names and data types.
-For examples, see [Ingesting arrays: SQL-based ingestion](../querying/arrays.md#sql-based-ingestion).
+* 对于基于 SQL 的批量摄取，请添加[查询上下文参数](../multi-stage-query/reference.md#context-parameters) `"arrayIngestMode": "array"`，并在列出列名和数据类型的 [EXTEND 子句](../multi-stage-query/reference.md#extern-function)中引用相应的数组类型（`VARCHAR ARRAY`、`BIGINT ARRAY` 或 `DOUBLE ARRAY`）。
+示例请参见[摄取数组：基于 SQL 的摄取](../querying/arrays.md#sql-based-ingestion)。
 
-## How to ingest MVDs
+## 如何摄取 MVD {#how-to-ingest-mvds}
 
-You can't mix arrays and MVDs in the same column.
-If you need to continue to use MVDs, use the [ARRAY_TO_MV](../querying/sql-functions.md#array_to_mv) function when you ingest data.
-This ensures that VARCHAR ARRAYS are stored as MVDs rather than arrays of strings.
-To continue using MVDs in your existing queries, you need to ingest MVDs explicitly since arrays and MVDs behave differently.
+同一列中不能混用数组和 MVD。
+如果你仍需要使用 MVD，请在摄取数据时使用 [ARRAY_TO_MV](../querying/sql-functions.md#array_to_mv) 函数。
+这可以确保 VARCHAR ARRAY 被存储为 MVD，而不是字符串数组。
+由于数组和 MVD 的行为不同，若要在现有查询中继续使用 MVD，你需要显式地摄取 MVD。
 
-For an example using ARRAY_TO_MV, see [Multi-value dimensions: SQL-based ingestion](../querying/multi-value-dimensions.md#sql-based-ingestion).
+关于使用 ARRAY_TO_MV 的示例，请参阅[多值维度：基于 SQL 的摄取](../querying/multi-value-dimensions.md#sql-based-ingestion)。
 
-If you have MVD columns and want to migrate to array columns, [reindex](../data-management/update.md#reindex) your data to update its schema.
-Reindexing overwrites existing data where the source of new data is the existing data itself.
-Follow the same guidance on [How to ingest arrays](#how-to-ingest-arrays).
+如果你有 MVD 列并希望迁移到数组列，请[重新索引](../data-management/update.md#reindex)数据以更新其 schema。
+重新索引会覆盖现有数据，其新数据的来源正是现有数据本身。
+请遵循[如何摄取数组](#how-to-ingest-arrays)中的相同指导。

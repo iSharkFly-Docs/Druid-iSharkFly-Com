@@ -1,6 +1,5 @@
 ---
-title: "Compressed Big Decimal"
-untranslated: true
+title: "压缩大十进制数"
 ---
 
 <!--
@@ -22,59 +21,59 @@ untranslated: true
   ~ under the License.
   -->
 
-# Compressed Big Decimal
+# 压缩大十进制数
 
-## Overview
-**Compressed Big Decimal** is an extension which provides support for Mutable big decimal value that can be used to accumulate values without losing precision or reallocating memory. This type helps in absolute precision arithmetic on large numbers in applications, where  greater level of accuracy is required, such as financial applications, currency based transactions.  This helps avoid rounding issues where in potentially large amount of money can be lost.
+## 概述 {#overview}
+**Compressed Big Decimal** 是一个扩展，提供可变的大十进制数值，可用于累加数值，且不会损失精度，也无需重新分配内存。该类型适用于对精度要求更高的应用场景，例如金融应用和基于货币的交易，有助于进行绝对精度的大数运算。它可以避免舍入误差，否则大额资金可能因此而损失。
 
-Accumulation requires that the two numbers have the same scale, but does not require that they are  of the same size. If the value being accumulated has a larger underlying array than this value (the result), then the higher order bits are dropped, similar to  what happens when adding a long to an int and storing the result in an int. A compressed big decimal that holds its data with an embedded array.
+累加要求两个数具有相同的小数位数（scale），但不要求它们的大小相同。如果被累加的值底层数组比当前值（即结果）更大，则高位会被丢弃，这与将 long 加到 int 上并将结果存入 int 时的情况类似。压缩大十进制数使用内嵌数组来保存其数据。
 
-Compressed big decimal is an absolute number based complex type based on big decimal in Java. This supports all the functionalities supported by Java Big Decimal.  Java Big Decimal is not mutable in order to avoid big garbage collection issues.   Compressed big decimal is needed to mutate the value in the accumulator.
+压缩大十进制数是一种基于 Java 中 BigDecimal 的绝对数值复合类型。它支持 Java BigDecimal 所支持的全部功能。Java BigDecimal 是不可变的，以避免大量垃圾回收问题。而压缩大十进制数需要能够在累加器中修改其值。
 
-#### Main enhancements provided by this extension:
-1. Functionality: Mutating Big decimal type with greater precision 
-2. Accuracy: Provides greater level of accuracy in decimal arithmetic
+#### 该扩展提供的主要增强功能： {#main-enhancements-provided-by-this-extension}
+1. 功能：支持以更高精度修改大十进制类型的值
+2. 精度：在十进制运算中提供更高的精确度
 
-## Operations
-To use this extension, make sure to [load](../../configuration/extensions.md#loading-extensions) `druid-compressed-bigdecimal` to your config file.
+## 运维 {#operations}
+要使用该扩展，请确保在配置文件中[加载](../../configuration/extensions.md#loading-extensions) `druid-compressed-bigdecimal`。
 
-## Configuration
-There are currently no configuration properties specific to Compressed Big Decimal
+## 配置 {#configuration}
+目前没有专属于 Compressed Big Decimal 的配置属性。
 
-## Limitations
-* Compressed Big Decimal does not provide correct result when the value being accumulated has a larger underlying array than this value (the result), then the higher order bits are dropped, similar to  what happens when adding a long to an int and storing the result in an int.
-
-
-### Ingestion Spec:
-* Most properties in the Ingest spec derived from  [Ingestion Spec](../../ingestion/index.md) / [Data Formats](../../ingestion/data-formats.md)
+## 限制 {#limitations}
+* 当被累加的值底层数组比当前值（即结果）更大时，Compressed Big Decimal 无法给出正确的结果，高位会被丢弃，这与将 long 加到 int 上并将结果存入 int 时的情况类似。
 
 
-|property|description|required?|
+### 摄取规范： {#ingestion-spec}
+* 摄取规范中的大多数属性源自 [摄取规范](../../ingestion/index.md) / [数据格式](../../ingestion/data-formats.md)
+
+
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|metricsSpec|Metrics Specification, In metrics specification while specifying metrics details such as name, type should be specified as compressedBigDecimal|Yes|
+|metricsSpec|指标规范。在指标规范中指定指标的详细信息（例如名称）时，类型应指定为 compressedBigDecimal|是|
 
-### Query spec:
-* Most properties in the query spec derived from  [groupBy query](../../querying/groupbyquery.md) / [timeseries](../../querying/timeseriesquery.md), see documentation for these query types.
+### 查询规范： {#query-spec}
+* 查询规范中的大多数属性源自 [groupBy 查询](../../querying/groupbyquery.md) / [timeseries](../../querying/timeseriesquery.md)，具体请参阅这些查询类型的文档。
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|queryType|This String should always be either "groupBy" OR "timeseries"; this is the first thing Druid looks at to figure out how to interpret the query.|yes|
-|dataSource|A String or Object defining the data source to query, very similar to a table in a relational database. See [DataSource](../../querying/datasource.md) for more information.|yes|
-|dimensions|A JSON list of [DimensionSpec](../../querying/dimensionspecs.md) (Notice that property is optional)|no|
-|limitSpec|See [LimitSpec](../../querying/limitspec.md)|no|
-|having|See [Having](../../querying/having.md)|no|
-|granularity|A period granularity; See [Period Granularities](../../querying/granularities.md#period-granularities)|yes|
-|filter|See [Filters](../../querying/filters.md)|no|
-|aggregations|Aggregations forms the input to Averagers; See [Aggregations](../../querying/aggregations.md). The Aggregations must specify type, scale and size as follows for compressedBigDecimal Type ```"aggregations": [{"type": "compressedBigDecimal","name": "..","fieldName": "..","scale": [Numeric],"size": [Numeric]}```.  Please refer query example in Examples section.  |Yes|
-|postAggregations|Supports only aggregations as input; See [Post Aggregations](../../querying/post-aggregations.md)|no|
-|intervals|A JSON Object representing ISO-8601 Intervals. This defines the time ranges to run the query over.|yes|
-|context|An additional JSON Object which can be used to specify certain flags.|no|
+|queryType|该字符串应始终为 "groupBy" 或 "timeseries"；这是 Druid 判断如何解释查询时首先查看的属性。|是|
+|dataSource|定义要查询的数据源的字符串或对象，与关系数据库中的表非常相似。更多信息请参阅 [DataSource](../../querying/datasource.md)。|是|
+|dimensions|[DimensionSpec](../../querying/dimensionspecs.md) 的 JSON 列表（注意，该属性是可选的）|否|
+|limitSpec|参见 [LimitSpec](../../querying/limitspec.md)|否|
+|having|参见 [Having](../../querying/having.md)|否|
+|granularity|周期粒度；参见[周期粒度](../../querying/granularities.md#period-granularities)|是|
+|filter|参见[过滤器](../../querying/filters.md)|否|
+|aggregations|聚合构成平均器的输入；参见[聚合](../../querying/aggregations.md)。对于 compressedBigDecimal 类型，聚合必须按如下方式指定类型、小数位数（scale）和大小（size）：```"aggregations": [{"type": "compressedBigDecimal","name": "..","fieldName": "..","scale": [Numeric],"size": [Numeric]}```。示例请参阅“示例”部分的查询示例。|是|
+|postAggregations|仅支持以聚合作为输入；参见[后聚合](../../querying/post-aggregations.md)|否|
+|intervals|表示 ISO-8601 时间间隔的 JSON 对象。它定义了查询运行的时间范围。|是|
+|context|可用于指定某些标志的附加 JSON 对象。|否|
 
-## Examples
+## 示例 {#examples}
 
-Consider the data as
+假设数据如下：
 
-|Date|Item|SaleAmount|
+|日期|商品|销售金额|
 |--------|-----------|---------|
 
 ```
@@ -87,7 +86,7 @@ Consider the data as
 20201208,ItemD,0.0
 ```
 
-IngestionSpec syntax:
+摄取规范语法：
 
 ```json
 {
@@ -147,7 +146,7 @@ IngestionSpec syntax:
 }
 ```
 
-SQL-based ingestion sample query:
+基于 SQL 的摄取示例查询：
 ```sql
 
 REPLACE INTO "bigdecimal" OVERWRITE ALL
@@ -171,11 +170,11 @@ PARTITIONED BY DAY
 ```
 
 
-### Group By Query  example
+### Group By 查询示例 {#group-by-query-example}
 
-Calculating sales groupBy all.
+按全部数据对销售额进行 groupBy 计算。
 
-Query syntax:
+查询语法：
 
 ```json
 {
@@ -200,7 +199,7 @@ Query syntax:
 }
 ```
 
-Result:
+结果：
 
 ```json
 [ {
@@ -212,7 +211,7 @@ Result:
 } ]
 ```
 
-Had you used *doubleSum* instead of *compressedBigDecimalSum* the result would be 
+如果使用 *doubleSum* 代替 *compressedBigDecimalSum*，结果将是：
 
 ```json
 [ {
@@ -222,11 +221,11 @@ Had you used *doubleSum* instead of *compressedBigDecimalSum* the result would b
   }
 } ]
 ```
-As shown above the precision is lost and could lead to loss in money.
+如上所示，精度丢失了，并可能导致资金损失。
 
-### TimeSeries Query Example 
+### TimeSeries 查询示例 {#timeseries-query-example}
 
-Query syntax:
+查询语法：
 
 ```json
 {
@@ -256,7 +255,7 @@ Query syntax:
 }
 ```
 
-Result:
+结果：
 
 ```json
 [ {
@@ -267,15 +266,15 @@ Result:
 } ]
 ```
 
-### Supported Query Functions 
+### 支持的查询函数 {#supported-query-functions}
 
-Native aggregation functions:
+原生聚合函数：
 
  * `compressedBigDecimalSum`
  * `compressedBigDecimalMin`
  * `compressedBigDecimalMax`
 
-SQL aggregation functions:
+SQL 聚合函数：
  * `big_sum()`
  * `big_min()`
  * `big_max()`

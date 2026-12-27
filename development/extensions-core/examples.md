@@ -1,6 +1,5 @@
 ---
-title: "Extension Examples"
-untranslated: true
+title: "扩展示例"
 ---
 
 <!--
@@ -22,6 +21,6 @@ untranslated: true
   ~ under the License.
   -->
 
-# Extension Examples
+# 扩展示例
 
-This extension was removed in Apache&circledR; Druid 0.16.0. In prior versions, the extension provided obsolete facilities to ingest data from the Twitter 'Spritzer' data stream as well as the Wikipedia changes IRC channel.
+该扩展已在 Apache&circledR; Druid 0.16.0 中移除。在之前的版本中，该扩展提供了一些已过时的功能，用于摄取来自 Twitter "Spritzer" 数据流以及 Wikipedia 变更 IRC 频道的数据。

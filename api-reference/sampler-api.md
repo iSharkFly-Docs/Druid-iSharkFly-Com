@@ -1,7 +1,6 @@
 ---
 title: "Sampler API"
 sidebar_label: "Sampler"
-untranslated: true
 ---
 
 <!--
@@ -25,27 +24,25 @@ untranslated: true
 
 # Sampler API
 
-Use the sampler to preview how Druid parses input rows before submitting an ingestion task.
-Sampling returns the preview in the response. It does not publish segments or create a datasource.
+在提交摄取任务之前，可以使用 Sampler 预览 Druid 如何解析输入行。
+采样结果在响应中返回。它不会发布段，也不会创建数据源。
 
-## Sample input rows
+## 采样输入行 {#sample-input-rows}
 
 `POST` `/druid/indexer/v1/sampler`
 
-Send a JSON [ingestion spec](../ingestion/ingestion-spec.md) inside the `spec` field.
-For batch input, set the top-level `type` to `index`.
-You can set `samplerConfig.numRows` to limit the size of the sample.
-The default is 200 rows and the maximum is 5,000. The sampler can return fewer rows if the input ends
-or the sampling timeout expires. To allow more time for sampling, increase
-`samplerConfig.timeoutMs` from its default of 10,000 milliseconds.
+在 `spec` 字段中发送 JSON 格式的[摄取规范](../ingestion/ingestion-spec.md)。
+对于批量输入，将顶层的 `type` 设置为 `index`。
+可以设置 `samplerConfig.numRows` 来限制样本大小。
+默认为 200 行，最大为 5,000 行。如果输入已结束或采样超时，Sampler 返回的行数可能少于指定值。
+如需为采样留出更多时间，可以将 `samplerConfig.timeoutMs` 从默认的 10,000 毫秒调大。
 
-On clusters with authorization enabled, the request requires `STATE WRITE` permission. If input
-source security is enabled, it also requires read access to the input source type.
+在启用了授权的集群上，请求需要 `STATE WRITE` 权限。如果启用了输入源安全，还需要对输入源类型具有读取权限。
 
-### Example
+### 示例 {#example}
 
-This request previews one JSON row with an [inline input source](../ingestion/input-sources.md#inline-input-source).
-Run it against the Router in a local quickstart:
+此请求使用[内联输入源](../ingestion/input-sources.md#inline-input-source)预览一行 JSON 数据。
+在本地快速入门环境中，将其发送到 Router：
 
 ```bash
 curl -X POST 'http://localhost:8888/druid/indexer/v1/sampler' \
@@ -73,8 +70,7 @@ curl -X POST 'http://localhost:8888/druid/indexer/v1/sampler' \
 JSON
 ```
 
-Compare `data[0].input` with `data[0].parsed` in the response. For this row, the input contains
-the original `observed` string. The parsed row contains `city` and a `__time` value in milliseconds
-since the Unix epoch. If a row cannot be parsed, check its `unparseable` and `error` fields instead.
+将响应中的 `data[0].input` 与 `data[0].parsed` 进行比较。对于这一行，input 包含原始的 `observed` 字符串。
+解析后的行包含 `city` 以及以 Unix 纪元以来的毫秒数表示的 `__time` 值。如果某行无法解析，请改为检查其 `unparseable` 和 `error` 字段。
 
-The top-level `numRowsRead` and `numRowsIndexed` counts refer to the sample, not to rows stored in Druid.
+顶层的 `numRowsRead` 和 `numRowsIndexed` 计数指的是样本，而不是存储在 Druid 中的行。

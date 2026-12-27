@@ -1,6 +1,5 @@
 ---
-title: "Simple SSLContext Provider Module"
-untranslated: true
+title: "简单 SSLContext 提供者模块"
 ---
 
 <!--
@@ -22,32 +21,29 @@ untranslated: true
   ~ under the License.
   -->
 
-# Simple SSLContext Provider Module
+# 简单 SSLContext 提供者模块
 
-This Apache&circledR; Druid module contains a simple implementation of [SSLContext](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/net/ssl/SSLContext.html)
-that will be injected to be used with HttpClient that Druid processes use internally to communicate with each other. To learn more about
-Java's SSL support, please refer to [this](https://docs.oracle.com/en/java/javase/17/security/java-secure-socket-extension-jsse-reference-guide.html) guide.
+这个 Apache&circledR; Druid 模块包含一个简单的 [SSLContext](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/javax/net/ssl/SSLContext.html) 实现，它会被注入，供 Druid 进程内部相互通信所使用的 HttpClient 使用。要进一步了解 Java 的 SSL 支持，请参阅[这份](https://docs.oracle.com/en/java/javase/17/security/java-secure-socket-extension-jsse-reference-guide.html)指南。
 
 
-|Property|Description|Default|Required|
+|属性|描述|默认值|是否必需|
 |--------|-----------|-------|--------|
-|`druid.client.https.protocol`|SSL protocol to use.|`TLSv1.2`|no|
-|`druid.client.https.trustStoreType`|The type of the key store where trusted root certificates are stored.|`java.security.KeyStore.getDefaultType()`|no|
-|`druid.client.https.trustStorePath`|The file path or URL of the TLS/SSL Key store where trusted root certificates are stored.|none|yes|
-|`druid.client.https.trustStoreAlgorithm`|Algorithm to be used by TrustManager to validate certificate chains|`javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm()`|no|
-|`druid.client.https.trustStorePassword`|The [Password Provider](../../operations/password-provider.md) or String password for the Trust Store.|none|yes|
+|`druid.client.https.protocol`|要使用的 SSL 协议。|`TLSv1.2`|否|
+|`druid.client.https.trustStoreType`|存储受信任根证书的密钥库类型。|`java.security.KeyStore.getDefaultType()`|否|
+|`druid.client.https.trustStorePath`|存储受信任根证书的 TLS/SSL 密钥库的文件路径或 URL。|无|是|
+|`druid.client.https.trustStoreAlgorithm`|TrustManager 用于验证证书链的算法|`javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm()`|否|
+|`druid.client.https.trustStorePassword`|信任库的[密码提供者](../../operations/password-provider.md)或字符串密码。|无|是|
 
-The following table contains optional parameters for supporting client certificate authentication:
+以下表格包含用于支持客户端证书认证的可选参数：
 
-|Property|Description|Default|Required|
+|属性|描述|默认值|是否必需|
 |--------|-----------|-------|--------|
-|`druid.client.https.keyStorePath`|The file path or URL of the TLS/SSL Key store containing the client certificate that Druid will use when communicating with other Druid services. If this is null, the other properties in this table are ignored.|none|yes|
-|`druid.client.https.keyStoreType`|The type of the key store.|none|yes|
-|`druid.client.https.certAlias`|Alias of TLS client certificate in the keystore.|none|yes|
-|`druid.client.https.keyStorePassword`|The [Password Provider](../../operations/password-provider.md) or String password for the Key Store.|none|no|
-|`druid.client.https.keyManagerFactoryAlgorithm`|Algorithm to use for creating KeyManager, more details [here](https://docs.oracle.com/javase/7/docs/technotes/guides/security/jsse/JSSERefGuide.html#KeyManager).|`javax.net.ssl.KeyManagerFactory.getDefaultAlgorithm()`|no|
-|`druid.client.https.keyManagerPassword`|The [Password Provider](../../operations/password-provider.md) or String password for the Key Manager.|none|no|
-|`druid.client.https.validateHostnames`|Validate the hostname of the server. This should not be disabled unless you are using [custom TLS certificate checks](../../operations/tls-support.md) and know that standard hostname validation is not needed.|true|no|
+|`druid.client.https.keyStorePath`|包含客户端证书的 TLS/SSL 密钥库的文件路径或 URL，Druid 在与其他 Druid 服务通信时使用该证书。如果此项为空，则本表中的其他属性都会被忽略。|无|是|
+|`druid.client.https.keyStoreType`|密钥库的类型。|无|是|
+|`druid.client.https.certAlias`|密钥库中 TLS 客户端证书的别名。|无|是|
+|`druid.client.https.keyStorePassword`|密钥库的[密码提供者](../../operations/password-provider.md)或字符串密码。|无|否|
+|`druid.client.https.keyManagerFactoryAlgorithm`|用于创建 KeyManager 的算法，更多详情见[这里](https://docs.oracle.com/javase/7/docs/technotes/guides/security/jsse/JSSERefGuide.html#KeyManager)。|`javax.net.ssl.KeyManagerFactory.getDefaultAlgorithm()`|否|
+|`druid.client.https.keyManagerPassword`|KeyManager 的[密码提供者](../../operations/password-provider.md)或字符串密码。|无|否|
+|`druid.client.https.validateHostnames`|校验服务器的主机名。除非你使用了[自定义 TLS 证书检查](../../operations/tls-support.md)，并且确定不需要标准的主机名校验，否则不应禁用此项。|true|否|
 
-This [document](https://docs.oracle.com/en/java/javase/17/docs/specs/security/standard-names.html) lists all the possible
-values for the above mentioned configs among others provided by Java implementation.
+[这份文档](https://docs.oracle.com/en/java/javase/17/docs/specs/security/standard-names.html)列出了上述配置以及 Java 实现提供的其他配置所有可能的取值。

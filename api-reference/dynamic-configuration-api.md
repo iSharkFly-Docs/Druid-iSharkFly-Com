@@ -1,7 +1,6 @@
 ---
-title: "Dynamic configuration API"
-sidebar_label: "Dynamic configuration"
-untranslated: true
+title: "动态配置 API"
+sidebar_label: "动态配置"
 ---
 
 
@@ -27,42 +26,42 @@ untranslated: true
   ~ under the License.
   -->
 
-# Dynamic configuration API
+# 动态配置 API
 
-This document describes the API endpoints to retrieve and manage dynamic configurations for the [Coordinator](../design/coordinator.md) and [Overlord](../design/overlord.md) in Apache&circledR; Druid.
+本文档介绍用于获取和管理 Apache&circledR; Druid 中 [Coordinator](../design/coordinator.md) 和 [Overlord](../design/overlord.md) 动态配置的 API 端点。
 
-In this topic, `http://ROUTER_IP:ROUTER_PORT` is a placeholder for your Router service address and port.
-Replace it with the information for your deployment.
-For example, use `http://localhost:8888` for quickstart deployments.
+本文中，`http://ROUTER_IP:ROUTER_PORT` 是 Router 服务地址和端口的占位符。
+请替换为你的部署信息。
+例如，快速入门部署可使用 `http://localhost:8888`。
 
-## Coordinator dynamic configuration
+## Coordinator 动态配置 {#coordinator-dynamic-configuration}
 
-The Coordinator has dynamic configurations to tune certain behavior on the fly, without requiring a service restart.
-For information on the supported properties, see [Coordinator dynamic configuration](../configuration/index.md#dynamic-configuration).
+Coordinator 提供动态配置，可在不重启服务的情况下实时调整某些行为。
+有关支持的属性，请参见 [Coordinator 动态配置](../configuration/index.md#dynamic-configuration)。
 
-### Get dynamic configuration
+### 获取动态配置 {#get-dynamic-configuration}
 
-Retrieves the current Coordinator dynamic configuration. Returns a JSON object with the dynamic configuration properties.
+获取当前的 Coordinator 动态配置。返回一个包含动态配置属性的 JSON 对象。
 
-#### URL
+#### URL {#url}
 
 `GET` `/druid/coordinator/v1/config`
 
-#### Responses
+#### 响应 {#responses}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"1"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"1"}]'>
 
 <TabItem value="1">
 
 
-*Successfully retrieved dynamic configuration*
+*成功获取动态配置*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request}
 
 <Tabs :tabs='[{"label":"cURL","value":"2"},{"label":"HTTP","value":"3"}]'>
 
@@ -85,10 +84,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response}
 
 <details>
-<summary>View the response</summary>
+<summary>查看响应</summary>
 
 ```json
 {
@@ -120,41 +119,41 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Update dynamic configuration
+### 更新动态配置 {#update-dynamic-configuration}
 
-Submits a JSON-based dynamic configuration spec to the Coordinator.
-For information on the supported properties, see [Dynamic configuration](../configuration/index.md#dynamic-configuration).
+向 Coordinator 提交基于 JSON 的动态配置规范。
+有关支持的属性，请参见[动态配置](../configuration/index.md#dynamic-configuration)。
 
-#### URL
+#### URL {#url-1}
 
 `POST` `/druid/coordinator/v1/config`
 
-#### Header parameters
+#### 请求头参数 {#header-parameters}
 
-The endpoint supports a set of optional header parameters to populate the `author` and `comment` fields in the configuration history.
+该端点支持一组可选的请求头参数，用于填充配置历史中的 `author` 和 `comment` 字段。
 
 * `X-Druid-Author`
-  * Type: String
-  * Author of the configuration change.
+  * 类型：String
+  * 配置变更的作者。
 * `X-Druid-Comment`
-  * Type: String
-  * Description for the update.
+  * 类型：String
+  * 本次更新的描述。
 
-#### Responses
+#### 响应 {#responses-1}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"4"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"4"}]'>
 
 <TabItem value="4">
 
 
-*Successfully updated dynamic configuration*
+*成功更新动态配置*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-1}
 
 <Tabs :tabs='[{"label":"cURL","value":"5"},{"label":"HTTP","value":"6"}]'>
 
@@ -223,38 +222,38 @@ Content-Length: 683
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-1}
 
-A successful request returns an HTTP `200 OK` message code and an empty response body.
+成功的请求会返回 HTTP `200 OK` 状态码和空的响应体。
 
-### Get dynamic configuration history
+### 获取动态配置历史 {#get-dynamic-configuration-history}
 
-Retrieves the history of changes to Coordinator dynamic configuration over an interval of time. Returns an empty array if there are no history records available.
+获取一段时间内 Coordinator 动态配置的变更历史。如果没有可用的历史记录，则返回空数组。
 
-#### URL
+#### URL {#url-2}
 
 `GET` `/druid/coordinator/v1/config/history`
 
-#### Query parameters
+#### 查询参数 {#query-parameters}
 
-The endpoint supports a set of optional query parameters to filter results.
+该端点支持一组可选的查询参数，用于过滤结果。
 
 * `interval`
-  * Type: String
-  * Limit the results to the specified time interval in ISO 8601 format delimited with `/`. For example, `2023-07-13/2023-07-19`. The default interval is one week. You can change this period by setting `druid.audit.manager.auditHistoryMillis` in the `runtime.properties` file for the Coordinator.
+  * 类型：String
+  * 将结果限制在指定的时间间隔内，间隔使用 ISO 8601 格式并以 `/` 分隔。例如，`2023-07-13/2023-07-19`。默认间隔为一周。你可以在 Coordinator 的 `runtime.properties` 文件中设置 `druid.audit.manager.auditHistoryMillis` 来更改此时长。
 
 * `count`
-  * Type: Integer
-  * Limit the number of results to the last `n` entries.
+  * 类型：Integer
+  * 将结果数量限制为最后 `n` 条记录。
 
-#### Responses
+#### 响应 {#responses-2}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"7"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"7"}]'>
 
 <TabItem value="7">
 
 
-*Successfully retrieved history*
+*成功获取历史记录*
 
 
 </TabItem>
@@ -262,9 +261,9 @@ The endpoint supports a set of optional query parameters to filter results.
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-2}
 
-The following example retrieves the dynamic configuration history between `2022-07-13` and `2024-07-19`. The response is limited to 10 entries.
+以下示例获取 `2022-07-13` 至 `2024-07-19` 之间的动态配置历史。响应限制为 10 条记录。
 
 <Tabs :tabs='[{"label":"cURL","value":"8"},{"label":"HTTP","value":"9"}]'>
 
@@ -287,10 +286,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-2}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 [
@@ -309,40 +308,36 @@ Host: http://ROUTER_IP:ROUTER_PORT
 ```
 </details>
 
-## Broker dynamic configuration
+## Broker 动态配置 {#broker-dynamic-configuration}
 
-Broker dynamic configuration is managed through the Coordinator but consumed by Brokers.
-These settings control broker behavior such as query blocking rules and default query context values.
+Broker 动态配置由 Coordinator 管理，但由 Broker 使用。
+这些设置控制 Broker 的行为，例如查询阻止规则和默认查询上下文值。
 
-> **Note:** Broker dynamic configuration is best-effort. Settings may not be applied in certain
-> cases, such as when a Broker has recently started and hasn't received the config yet, or if the
-> Broker cannot contact the Coordinator. Brokers poll the configuration periodically (default every
-> 1 minute) and also receive push updates from the Coordinator for immediate propagation. If a
-> setting is critical and must always be applied, use the equivalent static runtime property instead.
+> **注意：** Broker 动态配置采用尽力而为的方式。在某些情况下设置可能不会生效，例如 Broker 刚启动、尚未收到配置，或者 Broker 无法联系 Coordinator。Broker 会定期轮询配置（默认每 1 分钟一次），同时也会接收 Coordinator 的推送更新，以便立即生效。如果某项设置至关重要且必须始终生效，请改用等效的静态运行时属性。
 
-### Get broker dynamic configuration
+### 获取 Broker 动态配置 {#get-broker-dynamic-configuration}
 
-Retrieves the current Broker dynamic configuration. Returns a JSON object with the dynamic configuration properties.
+获取当前的 Broker 动态配置。返回一个包含动态配置属性的 JSON 对象。
 
-#### URL
+#### URL {#url-3}
 
 `GET` `/druid/coordinator/v1/broker/config`
 
-#### Responses
+#### 响应 {#responses-3}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"25"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"25"}]'>
 
 <TabItem value="25">
 
 
-*Successfully retrieved broker dynamic configuration*
+*成功获取 Broker 动态配置*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-3}
 
 <Tabs :tabs='[{"label":"cURL","value":"26"},{"label":"HTTP","value":"27"}]'>
 
@@ -365,10 +360,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-3}
 
 <details>
-<summary>View the response</summary>
+<summary>查看响应</summary>
 
 ```json
 {
@@ -395,41 +390,41 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Update broker dynamic configuration
+### 更新 Broker 动态配置 {#update-broker-dynamic-configuration}
 
-Updates the Broker dynamic configuration.
+更新 Broker 动态配置。
 
-#### URL
+#### URL {#url-4}
 
 `POST` `/druid/coordinator/v1/broker/config`
 
-#### Header parameters
+#### 请求头参数 {#header-parameters-1}
 
-The endpoint supports a set of optional header parameters to populate the audit log information.
+该端点支持一组可选的请求头参数，用于填充审计日志信息。
 
 * `X-Druid-Author`
-  * Type: String
-  * Author making the config change.
+  * 类型：String
+  * 进行配置变更的作者。
 
 * `X-Druid-Comment`
-  * Type: String
-  * Comment describing the change.
+  * 类型：String
+  * 描述此次变更的注释。
 
-#### Responses
+#### 响应 {#responses-4}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"28"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"28"}]'>
 
 <TabItem value="28">
 
 
-*Successfully updated configuration*
+*成功更新配置*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-4}
 
 <Tabs :tabs='[{"label":"cURL","value":"29"},{"label":"HTTP","value":"30"}]'>
 
@@ -519,50 +514,50 @@ X-Druid-Comment: Add query blocklist rules and set default context
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-4}
 
-A successful request returns an HTTP `200 OK` message code and an empty response body.
+成功的请求会返回 HTTP `200 OK` 状态码和空的响应体。
 
-### Broker dynamic configuration properties
+### Broker 动态配置属性 {#broker-dynamic-configuration-properties}
 
-The following table shows the dynamic configuration properties for the Broker.
+下表列出了 Broker 的动态配置属性。
 
-|Property|Description|Default|
+|属性|描述|默认值|
 |--------|-----------|-------|
-|`queryBlocklist`| List of rules to block queries based on datasource, query type, and/or query context parameters. Each rule defines criteria that are combined with AND logic. Blocked queries return an HTTP 403 error. See [Query blocklist rules](#query-blocklist-rules) for details.|none|
-|`queryContext`| Map of default query context key-value pairs applied to all queries on this broker. These values override static defaults set via runtime properties (`druid.query.default.context.*`) but are overridden by context values supplied in individual query payloads. Useful for setting cluster-wide defaults such as `priority` or `timeout` without restarting. See [Query context reference](../querying/query-context-reference.md) for available keys.|none|
-|`perSegmentTimeoutConfig`| Map of datasource names to per-segment timeout configurations. When a query targets a datasource in this map, the Broker injects the configured `perSegmentTimeout` into the query context before forwarding to Historicals. See [Per-segment timeout configuration](#per-segment-timeout-configuration) for details.|none|
+|`queryBlocklist`| 基于数据源、查询类型和/或查询上下文参数阻止查询的规则列表。每条规则定义的条件之间使用 AND 逻辑组合。被阻止的查询会返回 HTTP 403 错误。详情请参见[查询阻止规则](#query-blocklist-rules)。|无|
+|`queryContext`| 默认查询上下文键值对的映射，应用于该 Broker 上的所有查询。这些值会覆盖通过运行时属性（`druid.query.default.context.*`）设置的静态默认值，但会被各个查询负载中提供的上下文值覆盖。适用于在不重启的情况下设置集群范围的默认值，例如 `priority` 或 `timeout`。可用的键请参见[查询上下文参考](../querying/query-context-reference.md)。|无|
+|`perSegmentTimeoutConfig`| 数据源名称到每段超时配置的映射。当查询的目标数据源在此映射中时，Broker 会在将查询转发给 Historical 之前，将已配置的 `perSegmentTimeout` 注入查询上下文。详情请参见[每段超时配置](#per-segment-timeout-configuration)。|无|
 
-#### Query blocklist rules
+#### 查询阻止规则 {#query-blocklist-rules}
 
-Query blocklist rules allow you to block specific queries based on datasource, query type, and/or query context parameters. This feature is useful for preventing expensive or problematic queries from impacting cluster performance.
+查询阻止规则允许你基于数据源、查询类型和/或查询上下文参数阻止特定查询。此功能有助于防止开销高昂或存在问题的查询影响集群性能。
 
-Each rule in the `queryBlocklist` array is a JSON object. The `type` field selects the rule implementation. If omitted, it defaults to `"default"`. A query is blocked if it matches ANY rule in the blocklist (OR logic between rules).
+`queryBlocklist` 数组中的每条规则都是一个 JSON 对象。`type` 字段用于选择规则实现。如果省略，则默认为 `"default"`。只要查询匹配阻止列表中的任意一条规则，就会被阻止（规则之间为 OR 逻辑）。
 
-> **Note:** The `"type"` field is not required for `"default"` rules (existing configs without it continue to work), but including it explicitly is recommended for clarity.
+> **注意：** 对于 `"default"` 规则，`"type"` 字段不是必需的（不包含该字段的现有配置仍可正常工作），但建议显式包含该字段以提高可读性。
 
-##### `default` type
+##### `default` 类型 {#default-type}
 
-The built-in rule type. Blocks queries by matching on datasource, query type, and/or query context parameters.
+内置的规则类型。通过匹配数据源、查询类型和/或查询上下文参数来阻止查询。
 
-|Property|Description|Required|Default|
+|属性|描述|是否必需|默认值|
 |--------|-----------|--------|-------|
-|`type`|Rule type identifier. Not required — rules without a `"type"` field are treated as `"default"` for backwards compatibility with existing configurations.|No|`"default"`|
-|`ruleName`|Unique name identifying this blocklist rule. Used in error messages when queries are blocked.|Yes|N/A|
-|`dataSources`|List of datasource names to match. A query matches if it references any datasource in this list.|No|Matches all datasources|
-|`queryTypes`|List of query types to match (e.g., `scan`, `timeseries`, `groupBy`, `topN`). A query matches if its type is in this list.|No|Matches all query types|
-|`contextMatches`|Map of query context parameter key-value pairs to match. A query matches if all specified context parameters match the provided values (case-sensitive string comparison).|No|Matches all contexts|
+|`type`|规则类型标识符。非必需，没有 `"type"` 字段的规则会被视为 `"default"`，以兼容现有配置。|否|`"default"`|
+|`ruleName`|标识此阻止规则的唯一名称。查询被阻止时会在错误信息中使用。|是|不适用|
+|`dataSources`|要匹配的数据源名称列表。只要查询引用了此列表中的任意数据源，即视为匹配。|否|匹配所有数据源|
+|`queryTypes`|要匹配的查询类型列表（例如 `scan`、`timeseries`、`groupBy`、`topN`）。如果查询的类型在此列表中，即视为匹配。|否|匹配所有查询类型|
+|`contextMatches`|要匹配的查询上下文参数键值对映射。只有当所有指定的上下文参数与给定值匹配时，查询才视为匹配（区分大小写的字符串比较）。|否|匹配所有上下文|
 
-**Matching behavior:**
+**匹配行为：**
 
-- A query must match ALL specified criteria within a rule (AND logic) to be blocked by that rule
-- If any criterion is omitted, empty, or null, it matches everything (e.g., omitting `queryTypes` or setting it to null matches all query types)
-- For context matching: if a rule specifies context parameters, queries with missing or null values for those keys will not match
-- At least one criterion must be specified per rule to prevent accidentally blocking all queries
+- 查询必须匹配某条规则中指定的所有条件（AND 逻辑）才会被该规则阻止
+- 如果某个条件被省略、为空或为 null，则它匹配所有情况（例如，省略 `queryTypes` 或将其设置为 null 会匹配所有查询类型）
+- 对于上下文匹配：如果规则指定了上下文参数，则缺少这些键或其值为 null 的查询不会匹配
+- 每条规则必须至少指定一个条件，以防止意外阻止所有查询
 
-##### Custom types (extensions)
+##### 自定义类型（扩展） {#custom-types-extensions}
 
-Extensions can register additional rule types by adding Jackson subtypes to the `QueryBlocklistRule` interface. A custom rule is selected by setting `"type"` to its registered name:
+扩展可以通过向 `QueryBlocklistRule` 接口添加 Jackson 子类型来注册其他规则类型。将 `"type"` 设置为已注册的名称即可选择自定义规则：
 
 ```json
 {
@@ -572,11 +567,11 @@ Extensions can register additional rule types by adding Jackson subtypes to the 
 }
 ```
 
-Custom types define their own matching semantics — they may use different criteria and logic than the `default` type described above. If a rule references a type whose extension is not loaded, deserialization fails with an error rather than silently falling back to the default type.
+自定义类型定义了自己的匹配语义，它们可以使用与上述 `default` 类型不同的条件和逻辑。如果规则引用的类型所属的扩展未加载，反序列化会失败并报错，而不会静默回退到 default 类型。
 
-**Error response:**
+**错误响应：**
 
-When a query is blocked, the Broker returns an HTTP 403 error with a message indicating the query ID and the rule that blocked it:
+查询被阻止时，Broker 会返回 HTTP 403 错误，并附带说明查询 ID 和阻止该查询的规则的消息：
 
 ```json
 {
@@ -587,28 +582,27 @@ When a query is blocked, the Broker returns an HTTP 403 error with a message ind
 }
 ```
 
-#### Per-segment timeout configuration
+#### 每段超时配置 {#per-segment-timeout-configuration}
 
-Per-segment timeout configuration allows operators to set per-datasource segment processing timeouts without restarting the cluster. This is useful when different datasources have different performance characteristics — for example, allowing longer timeouts for larger datasets.
+每段超时配置允许运维人员在不重启集群的情况下，为每个数据源设置段处理超时。当不同数据源具有不同的性能特征时这很有用，例如为较大的数据集允许更长的超时时间。
 
-Each entry in the `perSegmentTimeoutConfig` map is keyed by datasource name and has the following properties:
+`perSegmentTimeoutConfig` 映射中的每个条目都以数据源名称为键，并包含以下属性：
 
-|Property|Description|Required|Default|
+|属性|描述|是否必需|默认值|
 |--------|-----------|--------|-------|
-|`perSegmentTimeoutMs`|Per-segment processing timeout in milliseconds. Must be greater than 0.|Yes|N/A|
-|`monitorOnly`|When `true`, the timeout value is logged but not enforced. Useful for observing the impact of a timeout before enabling enforcement.|No|`false`|
+|`perSegmentTimeoutMs`|每段处理超时时间，单位为毫秒。必须大于 0。|是|不适用|
+|`monitorOnly`|为 `true` 时，超时值会被记录但不会强制执行。适用于在启用强制执行之前观察超时的影响。|否|`false`|
 
-**Precedence order** (highest to lowest):
+**优先级顺序**（从高到低）：
 
-1. User-supplied `perSegmentTimeout` in the query context
-2. Per-datasource value from `perSegmentTimeoutConfig`
-3. Cluster-wide default from `druid.query.default.context.perSegmentTimeout`
+1. 查询上下文中用户提供的 `perSegmentTimeout`
+2. `perSegmentTimeoutConfig` 中的每数据源值
+3. 来自 `druid.query.default.context.perSegmentTimeout` 的集群范围默认值
 
-> **Note:** For queries involving multiple datasources (e.g. joins or unions), the timeout from the
-> first matching datasource is applied. The match order is non-deterministic.
-> To avoid this, configure the same timeout for all datasources involved in such queries, or set `perSegmentTimeout` explicitly in the query context.
+> **注意：** 对于涉及多个数据源的查询（例如 join 或 union），将应用第一个匹配数据源的超时时间。匹配顺序是不确定的。
+> 为避免这种情况，请为此类查询涉及的所有数据源配置相同的超时时间，或在查询上下文中显式设置 `perSegmentTimeout`。
 
-**Example configuration:**
+**配置示例：**
 
 ```json
 {
@@ -624,7 +618,7 @@ Each entry in the `perSegmentTimeoutConfig` map is keyed by datasource name and 
 }
 ```
 
-To clear all per-datasource timeouts, POST an empty map:
+要清除所有每数据源超时配置，请 POST 一个空映射：
 
 ```json
 {
@@ -632,41 +626,41 @@ To clear all per-datasource timeouts, POST an empty map:
 }
 ```
 
-### Get broker dynamic configuration history
+### 获取 Broker 动态配置历史 {#get-broker-dynamic-configuration-history}
 
-Retrieves the history of changes to Broker dynamic configuration over an interval of time. Returns an empty array if there are no history records available.
+获取一段时间内 Broker 动态配置的变更历史。如果没有可用的历史记录，则返回空数组。
 
-#### URL
+#### URL {#url-5}
 
 `GET` `/druid/coordinator/v1/broker/config/history`
 
-#### Query parameters
+#### 查询参数 {#query-parameters-1}
 
-The endpoint supports a set of optional query parameters to filter results.
+该端点支持一组可选的查询参数，用于过滤结果。
 
 * `interval`
-  * Type: String
-  * Limit the results to the specified time interval in ISO 8601 format delimited with `/`. For example, `2023-07-13/2023-07-19`. The default interval is one week. You can change this period by setting `druid.audit.manager.auditHistoryMillis` in the `runtime.properties` file for the Coordinator.
+  * 类型：String
+  * 将结果限制在指定的时间间隔内，间隔使用 ISO 8601 格式并以 `/` 分隔。例如，`2023-07-13/2023-07-19`。默认间隔为一周。你可以在 Coordinator 的 `runtime.properties` 文件中设置 `druid.audit.manager.auditHistoryMillis` 来更改此时长。
 
 * `count`
-  * Type: Integer
-  * Limit the number of results to the last `n` entries.
+  * 类型：Integer
+  * 将结果数量限制为最后 `n` 条记录。
 
-#### Responses
+#### 响应 {#responses-5}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"31"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"31"}]'>
 
 <TabItem value="31">
 
 
-*Successfully retrieved history*
+*成功获取历史记录*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-5}
 
 <Tabs :tabs='[{"label":"cURL","value":"32"},{"label":"HTTP","value":"33"}]'>
 
@@ -689,10 +683,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-5}
 
 <details>
-<summary>View the response</summary>
+<summary>查看响应</summary>
 
 ```json
 [
@@ -712,34 +706,34 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-## Overlord dynamic configuration
+## Overlord 动态配置 {#overlord-dynamic-configuration}
 
-The Overlord has dynamic configurations to tune how Druid assigns tasks to workers.
-For information on the supported properties, see [Overlord dynamic configuration](../configuration/index.md#overlord-dynamic-configuration).
+Overlord 提供动态配置，用于调整 Druid 如何将任务分配给 worker。
+有关支持的属性，请参见[Overlord 动态配置](../configuration/index.md#overlord-dynamic-configuration)。
 
-### Get dynamic configuration
+### 获取动态配置 {#get-dynamic-configuration-1}
 
-Retrieves the current Overlord dynamic configuration.
-Returns a JSON object with the dynamic configuration properties.
-Returns an empty response body if there is no current Overlord dynamic configuration.
+获取当前的 Overlord 动态配置。
+返回一个包含动态配置属性的 JSON 对象。
+如果当前没有 Overlord 动态配置，则返回空的响应体。
 
-#### URL
+#### URL {#url-6}
 
 `GET` `/druid/indexer/v1/worker`
 
-#### Responses
+#### 响应 {#responses-6}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"10"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"10"}]'>
 
 <TabItem value="10">
 
 
-*Successfully retrieved dynamic configuration*
+*成功获取动态配置*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-6}
 
 <Tabs :tabs='[{"label":"cURL","value":"11"},{"label":"HTTP","value":"12"}]'>
 
@@ -762,10 +756,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-6}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -783,41 +777,41 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Update dynamic configuration
+### 更新动态配置 {#update-dynamic-configuration-1}
 
-Submits a JSON-based dynamic configuration spec to the Overlord.
-For information on the supported properties, see [Overlord dynamic configuration](../configuration/index.md#overlord-dynamic-configuration).
+向 Overlord 提交基于 JSON 的动态配置规范。
+有关支持的属性，请参见[Overlord 动态配置](../configuration/index.md#overlord-dynamic-configuration)。
 
-#### URL
+#### URL {#url-7}
 
 `POST` `/druid/indexer/v1/worker`
 
-#### Header parameters
+#### 请求头参数 {#header-parameters-2}
 
-The endpoint supports a set of optional header parameters to populate the `author` and `comment` fields in the configuration history.
+该端点支持一组可选的请求头参数，用于填充配置历史中的 `author` 和 `comment` 字段。
 
 * `X-Druid-Author`
-  * Type: String
-  * Author of the configuration change.
+  * 类型：String
+  * 配置变更的作者。
 * `X-Druid-Comment`
-  * Type: String
-  * Description for the update.
+  * 类型：String
+  * 本次更新的描述。
 
-#### Responses
+#### 响应 {#responses-7}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"13"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"13"}]'>
 
 <TabItem value="13">
 
 
-*Successfully updated dynamic configuration*
+*成功更新动态配置*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-7}
 
 <Tabs :tabs='[{"label":"cURL","value":"14"},{"label":"HTTP","value":"15"}]'>
 
@@ -866,47 +860,47 @@ Content-Length: 196
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-7}
 
-A successful request returns an HTTP `200 OK` message code and an empty response body.
+成功的请求会返回 HTTP `200 OK` 状态码和空的响应体。
 
-### Get dynamic configuration history
+### 获取动态配置历史 {#get-dynamic-configuration-history-1}
 
-Retrieves the history of changes to Overlord dynamic configuration over an interval of time. Returns an empty array if there are no history records available.
+获取一段时间内 Overlord 动态配置的变更历史。如果没有可用的历史记录，则返回空数组。
 
-#### URL
+#### URL {#url-8}
 
 `GET` `/druid/indexer/v1/worker/history`
 
-#### Query parameters
+#### 查询参数 {#query-parameters-2}
 
-The endpoint supports a set of optional query parameters to filter results.
+该端点支持一组可选的查询参数，用于过滤结果。
 
 * `interval`
-  * Type: String
-  * Limit the results to the specified time interval in ISO 8601 format delimited with `/`. For example, `2023-07-13/2023-07-19`. The default interval is one week. You can change this period by setting `druid.audit.manager.auditHistoryMillis` in the `runtime.properties` file for the Overlord.
+  * 类型：String
+  * 将结果限制在指定的时间间隔内，间隔使用 ISO 8601 格式并以 `/` 分隔。例如，`2023-07-13/2023-07-19`。默认间隔为一周。你可以在 Overlord 的 `runtime.properties` 文件中设置 `druid.audit.manager.auditHistoryMillis` 来更改此时长。
 
 * `count`
-  * Type: Integer
-  * Limit the number of results to the last `n` entries.
+  * 类型：Integer
+  * 将结果数量限制为最后 `n` 条记录。
 
-#### Responses
+#### 响应 {#responses-8}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"16"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"16"}]'>
 
 <TabItem value="16">
 
 
-*Successfully retrieved history*
+*成功获取历史记录*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-8}
 
-The following example retrieves the dynamic configuration history between `2022-07-13` and `2024-07-19`. The response is limited to 10 entries.
+以下示例获取 `2022-07-13` 至 `2024-07-19` 之间的动态配置历史。响应限制为 10 条记录。
 
 <Tabs :tabs='[{"label":"cURL","value":"17"},{"label":"HTTP","value":"18"}]'>
 
@@ -929,10 +923,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-8}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 [
@@ -952,27 +946,27 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get an array of worker nodes in the cluster
+### 获取集群中的 worker 节点数组 {#get-an-array-of-worker-nodes-in-the-cluster}
 
-Returns an array of all the worker nodes in the cluster along with its corresponding metadata.
+返回集群中所有 worker 节点及其对应元数据组成的数组。
 
 `GET` `/druid/indexer/v1/workers`
 
-#### Responses
+#### 响应 {#responses-9}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"19"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"19"}]'>
 
 <TabItem value="19">
 
 
-*Successfully retrieved worker nodes*
+*成功获取 worker 节点*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-9}
 
 <Tabs :tabs='[{"label":"cURL","value":"20"},{"label":"HTTP","value":"21"}]'>
 
@@ -995,10 +989,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-9}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 [
@@ -1023,30 +1017,30 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get scaling events
+### 获取扩缩容事件 {#get-scaling-events}
 
-Returns Overlord scaling events if autoscaling runners are in use.
-Returns an empty response body if there are no Overlord scaling events.
+如果使用了自动扩缩容 runner，则返回 Overlord 的扩缩容事件。
+如果没有 Overlord 扩缩容事件，则返回空的响应体。
 
-#### URL
+#### URL {#url-9}
 
 `GET` `/druid/indexer/v1/scaling`
 
-#### Responses
+#### 响应 {#responses-10}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"22"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"22"}]'>
 
 <TabItem value="22">
 
 
-*Successfully retrieved scaling events*
+*成功获取扩缩容事件*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-10}
 
 <Tabs :tabs='[{"label":"cURL","value":"23"},{"label":"HTTP","value":"24"}]'>
 
@@ -1069,6 +1063,6 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-10}
 
-A successful request returns a `200 OK` response and an array of scaling events.
+成功的请求会返回 `200 OK` 响应和一个扩缩容事件数组。

@@ -1,6 +1,5 @@
 ---
-title: "ORC Extension"
-untranslated: true
+title: "ORC 扩展"
 ---
 
 <!--
@@ -22,14 +21,12 @@ untranslated: true
   ~ under the License.
   -->
 
-# ORC Extension
+# ORC 扩展
 
-## ORC extension
+## ORC 扩展 {#orc-extension-1}
 
-This Apache&circledR; Druid extension enables Druid to ingest and understand the Apache ORC data format.
+这个 Apache&circledR; Druid 扩展使 Druid 能够摄取并解析 Apache ORC 数据格式。
 
-The extension provides the [ORC input format](../../ingestion/data-formats.md#orc) 
-for [native batch ingestion](../../ingestion/native-batch.md).
+该扩展提供了用于[原生批量摄取](../../ingestion/native-batch.md)的 [ORC 输入格式](../../ingestion/data-formats.md#orc)。
 
-To use this extension, make sure to [include](../../configuration/extensions.md#loading-extensions) `druid-orc-extensions` in the extensions load list.
-
+要使用此扩展，请确保在扩展加载列表中[加入](../../configuration/extensions.md#loading-extensions) `druid-orc-extensions`。

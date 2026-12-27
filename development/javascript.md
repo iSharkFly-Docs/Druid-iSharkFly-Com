@@ -1,7 +1,6 @@
 ---
-title: "JavaScript programming guide"
-sidebar_label: "JavaScript functionality"
-untranslated: true
+title: "JavaScript 编程指南"
+sidebar_label: "JavaScript 功能"
 ---
 
 <!--
@@ -23,53 +22,41 @@ untranslated: true
   ~ under the License.
   -->
 
-# JavaScript programming guide
+# JavaScript 编程指南
 
-This page discusses how to use JavaScript to extend Apache&circledR; Druid.
+本页介绍如何使用 JavaScript 扩展 Apache&circledR; Druid。
 
-## Examples
+## 示例 {#examples}
 
-JavaScript can be used to extend Druid in a variety of ways:
+JavaScript 可以通过多种方式扩展 Druid：
 
-- [Aggregators](../querying/aggregations.md#javascript-aggregator)
-- [Extraction functions](../querying/dimensionspecs.md#javascript-extraction-function)
-- [Filters](../querying/filters.md#javascript-filter)
-- [Post-aggregators](../querying/post-aggregations.md#javascript-post-aggregator)
-- [Router strategy](../design/router.md#javascript)
-- [Worker select strategy](../configuration/index.md#javascript-1)
+- [聚合器](../querying/aggregations.md#javascript-aggregator)
+- [提取函数](../querying/dimensionspecs.md#javascript-extraction-function)
+- [过滤器](../querying/filters.md#javascript-filter)
+- [后聚合器](../querying/post-aggregations.md#javascript-post-aggregator)
+- [Router 策略](../design/router.md#javascript)
+- [Worker 选择策略](../configuration/index.md#javascript-1)
 
-JavaScript can be injected dynamically at runtime, making it convenient to rapidly prototype new functionality
-without needing to write and deploy Druid extensions.
+JavaScript 可以在运行时动态注入，便于快速原型化新功能，而无需编写和部署 Druid 扩展。
 
-Druid uses the Mozilla Rhino engine at optimization level 9 to compile and execute JavaScript.
+Druid 使用优化级别为 9 的 Mozilla Rhino 引擎来编译和执行 JavaScript。
 
-## Security
+## 安全 {#security}
 
-Druid does not execute JavaScript functions in a sandbox, so they have full access to the machine. So JavaScript
-functions allow users to execute arbitrary code inside druid process. So, by default, JavaScript is disabled.
-However, on dev/staging environments or secured production environments you can enable those by setting
-the [configuration property](../configuration/index.md#javascript)
-`druid.javascript.enabled = true`.
+Druid 不会在沙箱中执行 JavaScript 函数，因此它们可以完全访问机器。这意味着 JavaScript 函数允许用户在 Druid 进程内执行任意代码。因此，JavaScript 默认是禁用的。但是，在开发/预发布环境或受保护的生产环境中，你可以通过设置[配置属性](../configuration/index.md#javascript)`druid.javascript.enabled = true` 来启用它。
 
-## Global variables
+## 全局变量 {#global-variables}
 
-Avoid using global variables. Druid may share the global scope between multiple threads, which can lead to
-unpredictable results if global variables are used.
+避免使用全局变量。Druid 可能会在多个线程之间共享全局作用域，如果使用全局变量，可能会导致不可预测的结果。
 
-## Performance
+## 性能 {#performance}
 
-Simple JavaScript functions typically have a slight performance penalty to native speed. More complex JavaScript
-functions can have steeper performance penalties. Druid compiles JavaScript functions once on each data process per query.
+简单的 JavaScript 函数通常比原生速度有轻微的性能损耗，更复杂的 JavaScript 函数的性能损耗可能更大。Druid 会在每个查询的每个数据进程上编译一次 JavaScript 函数。
 
-You may need to pay special attention to garbage collection when making heavy use of JavaScript functions, especially
-garbage collection of the compiled classes themselves. Be sure to use a garbage collector configuration that supports
-timely collection of unused classes (this is generally easier on JDK8 with the Metaspace than it is on JDK7).
+在大量使用 JavaScript 函数时，需要特别注意垃圾回收，尤其是编译后的类本身的垃圾回收。请务必使用支持及时回收未使用类的垃圾回收器配置（在 JDK8 上使用 Metaspace 通常比在 JDK7 上更容易做到这一点）。
 
-## JavaScript vs. Native Extensions
+## JavaScript 与原生扩展对比 {#javascript-vs-native-extensions}
 
-Generally we recommend using JavaScript when security is not an issue, and when speed of development is more important
-than performance or memory use. If security is an issue, or if performance and memory use are of the utmost importance,
-we recommend developing a native Druid extension.
+一般而言，当安全不是问题，并且开发速度比性能或内存占用更重要时，我们建议使用 JavaScript。如果安全是个问题，或者性能和内存占用至关重要，我们建议开发原生 Druid 扩展。
 
-In addition, native Druid extensions are more flexible than JavaScript functions. There are some kinds of extensions
-(like sketches) that must be written as native Druid extensions due to their need for custom data formats.
+此外，原生 Druid 扩展比 JavaScript 函数更加灵活。某些类型的扩展（例如 sketch）因需要自定义数据格式，必须以原生 Druid 扩展的形式编写。

@@ -1,6 +1,5 @@
 ---
 title: "GCE Extensions"
-untranslated: true
 ---
 
 <!--
@@ -22,43 +21,40 @@ untranslated: true
   ~ under the License.
   -->
 
-# GCE Extensions
+# GCE 扩展
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `gce-extensions` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `gce-extensions`。
 
-At the moment, this extension enables only Druid to autoscale instances in GCE.
+目前，此扩展仅使 Druid 能够在 GCE 中自动扩缩实例。
 
-The extension manages the instances to be scaled up and down through the use of the [Managed Instance Groups](https://cloud.google.com/compute/docs/instance-groups/creating-groups-of-managed-instances#resize_managed_group)
-of GCE (MIG from now on). This choice has been made to ease the configuration of the machines and simplify their
-management.
+此扩展通过 GCE 的[托管实例组](https://cloud.google.com/compute/docs/instance-groups/creating-groups-of-managed-instances#resize_managed_group)（以下简称 MIG）来管理需要扩容和缩容的实例。选择这种方式是为了简化机器配置并简化其管理。
 
-For this reason, in order to use this extension, the user must have created
-1. An instance template with the right machine type and image to bu used to run the Middle Manager
-2. A MIG that has been configured to use the instance template created in the point above
+因此，要使用此扩展，用户必须先创建以下内容：
+1. 一个实例模板，其中包含用于运行 Middle Manager 的合适机器类型和镜像
+2. 一个 MIG，并配置为使用上一步创建的实例模板
 
-Moreover, in order to be able to rescale the machines in the MIG, the Overlord must run with a service account
-guaranteeing the following two scopes from the [Compute Engine API](https://developers.google.com/identity/protocols/googlescopes#computev1)
+此外，为了能够在 MIG 中重新调整机器规模，Overlord 必须使用一个服务账号运行，该账号需要保证以下两个来自 [Compute Engine API](https://developers.google.com/identity/protocols/googlescopes#computev1) 的范围：
 - `https://www.googleapis.com/auth/cloud-platform`
 - `https://www.googleapis.com/auth/compute`
 
-## Overlord Dynamic Configuration
+## Overlord 动态配置 {#overlord-dynamic-configuration}
 
-The Overlord can dynamically change worker behavior.
+Overlord 可以动态更改 worker 的行为。
 
-The JSON object can be submitted to the Overlord via a POST request at:
+可以通过 POST 请求将 JSON 对象提交到 Overlord，地址为：
 
 ```
 http://<OVERLORD_IP>:<port>/druid/indexer/v1/worker
 ```
 
-Optional Header Parameters for auditing the config change can also be specified.
+还可以指定可选的请求头参数，用于对配置变更进行审计。
 
-|Header Param Name| Description | Default |
+|请求头参数名称| 描述 | 默认值 |
 |----------|-------------|---------|
-|`X-Druid-Author`| author making the config change|""|
-|`X-Druid-Comment`| comment describing the change being done|""|
+|`X-Druid-Author`| 进行配置变更的作者|""|
+|`X-Druid-Comment`| 描述所做变更的备注|""|
 
-A sample worker config spec is shown below:
+以下是一个 worker 配置规范示例：
 
 ```json
 {
@@ -76,29 +72,19 @@ A sample worker config spec is shown below:
 }
 ```
 
-The configuration of the autoscaler is quite simple and it is made of two levels only.
+自动扩缩容器的配置非常简单，只有两层。
 
-The external level specifies the `type`—always `gce` in this case— and two numeric values,
-the `maxNumWorkers` and `minNumWorkers` used to define the boundaries in between which the
-number of instances must be at any time.
+外层指定 `type`（在此情况下始终为 `gce`）以及两个数值，即 `maxNumWorkers` 和 `minNumWorkers`，用于定义实例数量在任何时候都必须位于其间的上下限。
 
-The internal level is the `envConfig` and it is used to specify
+内层为 `envConfig`，用于指定：
 
-- The `numInstances` used to specify how many workers will be spawned at each 
-request to provision more workers.  This is safe to be left to `1`
-- The `projectId` used to specify the name of the project in which the MIG resides
-- The `zoneName` used to identify in which zone of the worlds the MIG is
-- The `managedInstanceGroupName` used to specify the MIG containing the instances created or 
-removed
+- `numInstances`：每次请求扩容 worker 时要生成的 worker 数量。保持为 `1` 即可。
+- `projectId`：MIG 所在项目的名称
+- `zoneName`：MIG 所在的可用区
+- `managedInstanceGroupName`：指定包含被创建或删除实例的 MIG
 
-Please refer to the Overlord Dynamic Configuration section in the main [documentation](../../configuration/index.md)
-for parameters other than the ones specified here, such as `selectStrategy` etc.
+除此处列出的参数外，其他参数（例如 `selectStrategy` 等）请参阅主[文档](../../configuration/index.md)中的 Overlord 动态配置部分。
 
-## Known limitations
+## 已知限制 {#known-limitations}
 
-- The module internally uses the [ListManagedInstances](https://cloud.google.com/compute/docs/reference/rest/v1/instanceGroupManagers/listManagedInstances)
- call from the API and, while the documentation of the API states that the call can be paged through using the
- `pageToken` argument, the responses to such call do not provide any `nextPageToken` to set such parameter. This means
- that the extension can operate safely with a maximum of 500 Middle Managers instances at any time (the maximum number
- of instances to be returned for each call).
- 
+- 该模块内部使用 API 的 [ListManagedInstances](https://cloud.google.com/compute/docs/reference/rest/v1/instanceGroupManagers/listManagedInstances) 调用。虽然 API 文档说明可以使用 `pageToken` 参数分页获取结果，但此类调用的响应不会提供任何 `nextPageToken` 来设置该参数。这意味着该扩展在任何时候都只能安全地支持最多 500 个 Middle Manager 实例（每次调用返回的最大实例数）。

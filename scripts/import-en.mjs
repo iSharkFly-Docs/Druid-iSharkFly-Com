@@ -26,7 +26,7 @@ const generatedDir = path.join(rootDir, '.vitepress', 'generated');
 
 const srcRepo = process.argv[2];
 if (!srcRepo) {
-  console.error('Usage: node scripts/import-en.mjs <druid-repo-dir>');
+  console.error('用法：node scripts/import-en.mjs <druid-repo-dir>');
   process.exit(1);
 }
 const srcDocs = path.resolve(srcRepo, 'docs');
@@ -213,7 +213,7 @@ function convertPage(src, pageRel) {
   for (const [from, to] of KNOWN_FIXES[pageRel] ?? []) {
     const matches = typeof from === 'string' ? src.includes(from) : from.test(src);
     if (!matches) {
-      console.warn(`[known fix skipped] ${pageRel}: ${from}`);
+      console.warn(`[已跳过的已知修正] ${pageRel}：${from}`);
       continue;
     }
     src = src.replace(from, to);
@@ -336,14 +336,14 @@ function loadRedirects() {
   if (!fs.existsSync(file)) return [];
   const m = fs.readFileSync(file, 'utf8').match(/=\s*(\[[\s\S]*\])\s*;?\s*module\.exports/);
   if (!m) {
-    console.warn('[redirects] website/redirects.js has an unexpected format, skipped');
+    console.warn('[重定向] website/redirects.js 格式不符合预期，已跳过');
     return [];
   }
   try {
     // 去掉 JS 数组/对象中的尾逗号后按 JSON 解析
     return JSON.parse(m[1].replace(/,(\s*[\]}])/g, '$1'));
   } catch (e) {
-    console.warn(`[redirects] cannot parse website/redirects.js, skipped: ${e.message}`);
+    console.warn(`[重定向] 无法解析 website/redirects.js，已跳过：${e.message}`);
     return [];
   }
 }
@@ -392,6 +392,6 @@ fs.mkdirSync(generatedDir, { recursive: true });
 fs.writeFileSync(path.join(generatedDir, 'en-sidebar.json'), JSON.stringify(sidebar, null, 2) + '\n');
 fs.writeFileSync(movedFile, JSON.stringify(Object.fromEntries(Object.entries(moved).sort()), null, 2) + '\n');
 
-console.log(`Imported ${pages.length} pages to ${toPosix(path.relative(rootDir, outDir))}/ (Druid ${DRUID_VERSION})`);
-console.log(`Assets: ${reused} reused from assets/, ${copied} copied to en/`);
-console.log(`Moved pages mapped for the language switcher: ${Object.keys(moved).length}`);
+console.log(`已导入 ${pages.length} 个页面到 ${toPosix(path.relative(rootDir, outDir))}/（Druid ${DRUID_VERSION}）`);
+console.log(`资源：${reused} 个复用自 assets/，${copied} 个复制到 en/`);
+console.log(`为语言切换器映射的已移动页面：${Object.keys(moved).length}`);

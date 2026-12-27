@@ -1,6 +1,5 @@
 ---
 title: "Apache Cassandra"
-untranslated: true
 ---
 
 <!--
@@ -24,8 +23,6 @@ untranslated: true
 
 # Apache Cassandra
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `druid-cassandra-storage` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `druid-cassandra-storage`。
 
-[Apache Cassandra](http://www.datastax.com/what-we-offer/products-services/datastax-enterprise/apache-cassandra) can also
-be leveraged for deep storage.  This requires some additional Druid configuration as well as setting up the necessary
-schema within a Cassandra keystore.
+[Apache Cassandra](http://www.datastax.com/what-we-offer/products-services/datastax-enterprise/apache-cassandra) 也可以用作深度存储。这需要一些额外的 Druid 配置，并且需要在 Cassandra 的 keystore 中设置必要的 schema。

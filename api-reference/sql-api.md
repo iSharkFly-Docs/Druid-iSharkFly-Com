@@ -1,7 +1,6 @@
 ---
 title: "Druid SQL API"
 sidebar_label: "Druid SQL"
-untranslated: true
 ---
 
 
@@ -30,69 +29,69 @@ untranslated: true
 # Druid SQL API
 
 :::info
- Apache&circledR; Druid supports two query languages: Druid SQL and [native queries](../querying/querying.md).
- This document describes the SQL language.
+ Apache&circledR; Druid 支持两种查询语言：Druid SQL 和[原生查询](../querying/querying.md)。
+ 本文档介绍 SQL 语言。
 :::
 
-In this topic, `http://ROUTER_IP:ROUTER_PORT` is a placeholder for your Router service address and port. Replace it with the information for your deployment. For example, use `http://localhost:8888` for quickstart deployments.
+本文中，`http://ROUTER_IP:ROUTER_PORT` 是 Router 服务地址和端口的占位符。请将其替换为你的部署信息。例如，快速入门部署请使用 `http://localhost:8888`。
 
-## Query from Historicals
+## 从 Historical 进程查询 {#query-from-historicals}
 
-### Submit a query
+### 提交查询 {#submit-a-query}
 
-Submits a SQL-based query in the JSON or text format request body. 
-Returns a JSON object with the query results and optional metadata for the results. You can also use this endpoint to query [metadata tables](../querying/sql-metadata-tables.md).
+以 JSON 或文本格式的请求体提交基于 SQL 的查询。
+返回一个 JSON 对象，包含查询结果以及结果的可选元数据。你还可以使用此端点查询[元数据表](../querying/sql-metadata-tables.md)。
 
-Each query has an associated SQL query ID. You can set this ID manually using the SQL context parameter `sqlQueryId`. If not set, Druid automatically generates `sqlQueryId` and returns it in the response header for `X-Druid-SQL-Query-Id`. Note that you need the `sqlQueryId` to [cancel a query](#cancel-a-query).
+每个查询都有一个关联的 SQL 查询 ID。你可以通过 SQL 上下文参数 `sqlQueryId` 手动设置此 ID。如果未设置，Druid 会自动生成 `sqlQueryId`，并在响应头 `X-Druid-SQL-Query-Id` 中返回。注意，你需要 `sqlQueryId` 才能[取消查询](#cancel-a-query)。
 
-#### URL
+#### URL {#url}
 
 `POST` `/druid/v2/sql`
 
-#### JSON Format Request body
+#### JSON 格式的请求体 {#json-format-request-body}
 
-To send queries in JSON format, the `Content-Type` in the HTTP request MUST be `application/json`.
-If there are multiple `Content-Type` headers, the **first** one is used.
+要以 JSON 格式发送查询，HTTP 请求的 `Content-Type` 必须为 `application/json`。
+如果存在多个 `Content-Type` 头，则使用**第一个**。
 
-The request body takes the following properties:
+请求体支持以下属性：
 
-* `query`: SQL query string. HTTP requests are permitted to include multiple `SET` statements to assign [SQL query context parameter](../querying/sql-query-context.md) values to apply to the query statement, see [SET](../querying/sql.md#set) for details. Context parameters set by `SET` statements take priority over values set in `context`.
-* `resultFormat`: String that indicates the format to return query results. Select one of the following formats:
-  * `object`: Returns a JSON array of JSON objects with the HTTP response header `Content-Type: application/json`.  
-     Object field names match the columns returned by the SQL query in the same order as the SQL query.
+* `query`：SQL 查询字符串。HTTP 请求允许包含多个 `SET` 语句，以便为查询语句分配 [SQL 查询上下文参数](../querying/sql-query-context.md)的值，详见 [SET](../querying/sql.md#set)。通过 `SET` 语句设置的上下文参数优先于 `context` 中设置的值。
+* `resultFormat`：指定查询结果返回格式的字符串。请选择以下格式之一：
+  * `object`：返回 JSON 对象数组，HTTP 响应头为 `Content-Type: application/json`。
+     对象的字段名与 SQL 查询返回的列名一致，顺序也相同。
 
-  * `array`: Returns a JSON array of JSON arrays with the HTTP response header `Content-Type: application/json`.  
-     Each inner array has elements matching the columns returned by the SQL query, in order.
+  * `array`：返回 JSON 数组的数组，HTTP 响应头为 `Content-Type: application/json`。
+     每个内层数组的元素与 SQL 查询返回的列一一对应，顺序相同。
 
-  * `objectLines`: Returns newline-delimited JSON objects with the HTTP response header `Content-Type: text/plain`.  
-     Newline separation facilitates parsing the entire response set as a stream if you don't have a streaming JSON parser.
-     This format includes a single trailing newline character so you can detect a truncated response.
+  * `objectLines`：返回以换行符分隔的 JSON 对象，HTTP 响应头为 `Content-Type: text/plain`。
+     如果没有流式 JSON 解析器，换行分隔便于将整个响应集作为流进行解析。
+     此格式在末尾包含一个换行符，便于你检测响应是否被截断。
 
-  * `arrayLines`: Returns newline-delimited JSON arrays with the HTTP response header `Content-Type: text/plain`.  
-     Newline separation facilitates parsing the entire response set as a stream if you don't have a streaming JSON parser.
-     This format includes a single trailing newline character so you can detect a truncated response.
+  * `arrayLines`：返回以换行符分隔的 JSON 数组，HTTP 响应头为 `Content-Type: text/plain`。
+     如果没有流式 JSON 解析器，换行分隔便于将整个响应集作为流进行解析。
+     此格式在末尾包含一个换行符，便于你检测响应是否被截断。
 
-  * `csv`: Returns comma-separated values with one row per line. Sent with the HTTP response header `Content-Type: text/csv`.  
-     Druid uses double quotes to escape individual field values. For example, a value with a comma returns `"A,B"`.
-     If the field value contains a double quote character, Druid escapes it with a second double quote character.
-     For example, `foo"bar` becomes `foo""bar`.
-      This format includes a single trailing newline character so you can detect a truncated response.
+  * `csv`：返回逗号分隔值，每行一条记录。随 HTTP 响应头 `Content-Type: text/csv` 发送。
+     Druid 使用双引号转义各个字段值。例如，包含逗号的值会返回为 `"A,B"`。
+     如果字段值包含双引号字符，Druid 会用第二个双引号对其进行转义。
+     例如，`foo"bar` 会变为 `foo""bar`。
+      此格式在末尾包含一个换行符，便于你检测响应是否被截断。
 
-* `header`: Boolean value that determines whether to return information on column names. When set to `true`, Druid returns the column names as the first row of the results. To also get information on the column types, set `typesHeader` or `sqlTypesHeader` to `true`. For a comparative overview of data formats and configurations for the header, see the [Query output format](#query-output-format) table.
+* `header`：布尔值，决定是否返回列名信息。设置为 `true` 时，Druid 会将列名作为结果的第一行返回。如果还要获取列类型信息，请将 `typesHeader` 或 `sqlTypesHeader` 设置为 `true`。有关表头的数据格式和配置对比概览，请参阅 [查询输出格式](#query-output-format) 表。
 
-* `typesHeader`: Adds Druid runtime type information in the header. Requires `header` to be set to `true`. Complex types, like sketches, will be reported as `COMPLEX<typeName>` if a particular complex type name is known for that field, or as `COMPLEX` if the particular type name is unknown or mixed.
+* `typesHeader`：在表头中添加 Druid 运行时类型信息。需要将 `header` 设置为 `true`。对于复杂类型（如 sketch），如果已知该字段的具体复杂类型名称，则报告为 `COMPLEX<typeName>`；如果具体类型名称未知或混合，则报告为 `COMPLEX`。
 
-* `sqlTypesHeader`: Adds SQL type information in the header. Requires `header` to be set to `true`.
+* `sqlTypesHeader`：在表头中添加 SQL 类型信息。需要将 `header` 设置为 `true`。
 
-   For compatibility, Druid returns the HTTP header `X-Druid-SQL-Header-Included: yes` when all of the following conditions are met:
-   * The `header` property is set to true.
-   * The version of Druid supports `typesHeader` and `sqlTypesHeader`, regardless of whether either property is set.
+   为了兼容性，当以下所有条件都满足时，Druid 会返回 HTTP 响应头 `X-Druid-SQL-Header-Included: yes`：
+   * `header` 属性设置为 true。
+   * 当前 Druid 版本支持 `typesHeader` 和 `sqlTypesHeader`，无论是否设置了其中任一属性。
 
-* `context`: JSON object containing optional [SQL query context parameters](../querying/sql-query-context.md), such as to set the query ID, time zone, and whether to use an approximation algorithm for distinct count. You can also set the context through the SQL SET command. For more information, see [Druid SQL overview](../querying/sql.md#set).
+* `context`：包含可选 [SQL 查询上下文参数](../querying/sql-query-context.md)的 JSON 对象，例如用于设置查询 ID、时区，以及是否对 distinct count 使用近似算法。你也可以通过 SQL 的 SET 命令设置上下文。更多信息请参阅 [Druid SQL 概览](../querying/sql.md#set)。
 
-* `parameters`: List of query parameters for parameterized queries. Each parameter in the array should be a JSON object containing the parameter's SQL data type and parameter value. For more information on using dynamic parameters, see [Dynamic parameters](../querying/sql.md#dynamic-parameters). For a list of supported SQL types, see [Data types](../querying/sql-data-types.md).
+* `parameters`：参数化查询的查询参数列表。数组中的每个参数都应为一个 JSON 对象，包含该参数的 SQL 数据类型和参数值。有关使用动态参数的更多信息，请参阅[动态参数](../querying/sql.md#dynamic-parameters)。有关支持的 SQL 类型列表，请参阅[数据类型](../querying/sql-data-types.md)。
 
-    For example:
+    例如：
 
     ```json
     {
@@ -104,50 +103,50 @@ The request body takes the following properties:
     }
     ```
 
-##### Text Format Request body
+##### 文本格式的请求体 {#text-format-request-body}
 
-Druid also allows you to submit SQL queries in text format which is simpler than above JSON format. 
-To do this, just set the `Content-Type` request header to `text/plain` or `application/x-www-form-urlencoded`, and pass SQL via the HTTP Body. 
+Druid 还允许以文本格式提交 SQL 查询，这比上述 JSON 格式更简单。
+为此，只需将请求头 `Content-Type` 设置为 `text/plain` 或 `application/x-www-form-urlencoded`，并通过 HTTP 请求体传递 SQL。
 
-If `application/x-www-form-urlencoded` is used, make sure the SQL query is URL-encoded.
+如果使用 `application/x-www-form-urlencoded`，请确保 SQL 查询已进行 URL 编码。
 
-If there are multiple `Content-Type` headers, the **first** one is used.
+如果存在多个 `Content-Type` 头，则使用**第一个**。
 
-For response, the `resultFormat` is always `object` with the HTTP response header `Content-Type: application/json`.
-If you want more control over the query context or response format, use the above JSON format request body instead.
+对于响应，`resultFormat` 始终为 `object`，HTTP 响应头为 `Content-Type: application/json`。
+如果你需要更多地控制查询上下文或响应格式，请使用上述 JSON 格式的请求体。
 
-The following example demonstrates how to submit a SQL query in text format:
+以下示例演示如何以文本格式提交 SQL 查询：
 
 ```commandline
 echo 'SELECT 1' | curl -H 'Content-Type: text/plain' http://ROUTER_IP:ROUTER_PORT/druid/v2/sql --data @- 
 ```
 
-We can also use `application/x-www-form-urlencoded` to submit URL-encoded SQL queries as shown by the following examples:
+我们也可以使用 `application/x-www-form-urlencoded` 提交 URL 编码的 SQL 查询，如以下示例所示：
 
 ```commandline
 echo 'SELECT%20%31' | curl http://ROUTER_IP:ROUTER_PORT/druid/v2/sql --data @-
 echo 'SELECT 1' | curl http://ROUTER_IP:ROUTER_PORT/druid/v2/sql --data-urlencode @-
 ```
 
-The `curl` tool uses `application/x-www-form-urlencoded` as Content-Type header if the header is not given.
+如果未指定请求头，`curl` 工具会使用 `application/x-www-form-urlencoded` 作为 Content-Type 请求头。
 
-The first example pass the URL-encoded query `SELECT%20%31`, which is `SELECT 1`, to the `curl` and `curl` will directly sends it to the server.
-While the second example passes the raw query `SELECT 1` to `curl` and the `curl` encodes the query to `SELECT%20%31` because of `--data-urlencode` option and sends the encoded text to the server.
+第一个示例将 URL 编码后的查询 `SELECT%20%31`（即 `SELECT 1`）传给 `curl`，`curl` 会直接将其发送到服务器。
+而第二个示例将原始查询 `SELECT 1` 传给 `curl`，由于使用了 `--data-urlencode` 选项，`curl` 会将查询编码为 `SELECT%20%31`，然后将编码后的文本发送到服务器。
 
-#### Responses
+#### 响应 {#responses}
 
 <Tabs :tabs='[{"label":"200 SUCCESS","value":"1"},{"label":"400 BAD REQUEST","value":"2"},{"label":"500 INTERNAL SERVER ERROR","value":"3"}]'>
 
 <TabItem value="1">
 
 
-*Successfully submitted query*
+*查询提交成功*
 
 </TabItem>
 <TabItem value="2">
 
 
-*Error thrown due to bad query. Returns a JSON object detailing the error with the following format:*
+*由于查询有误而抛出错误。返回一个 JSON 对象，格式如下，详细描述错误：*
 
 ```json
 {
@@ -161,7 +160,7 @@ While the second example passes the raw query `SELECT 1` to `curl` and the `curl
 <TabItem value="3">
 
 
-*Request not sent due to unexpected conditions. Returns a JSON object detailing the error with the following format:*
+*由于意外情况，请求未发送。返回一个 JSON 对象，格式如下，详细描述错误：*
 
 ```json
 {
@@ -175,26 +174,26 @@ While the second example passes the raw query `SELECT 1` to `curl` and the `curl
 </TabItem>
 </Tabs>
 
-#### Client-side error handling and truncated responses
+#### 客户端错误处理与截断的响应 {#client-side-error-handling-and-truncated-responses}
 
-Druid reports errors that occur before the response body is sent as JSON with an HTTP 500 status code. The errors are reported using the same format as [native Druid query errors](../querying/querying.md#query-errors).
-If an error occurs while Druid is sending the response body, the server handling the request stops the response midstream and logs an error.
+如果错误发生在响应体发送之前，Druid 会以 JSON 格式返回错误，HTTP 状态码为 500。错误格式与[原生 Druid 查询错误](../querying/querying.md#query-errors)相同。
+如果错误发生在 Druid 发送响应体的过程中，处理请求的服务器会中途停止响应，并记录一条错误日志。
 
-This means that when you call the SQL API, you must properly handle response truncation.
-For  `object` and `array` formats, truncated responses are invalid JSON.
-For line-oriented formats, Druid includes a newline character as the final character of every complete response. Absence of a final newline character indicates a truncated response.
+这意味着调用 SQL API 时，你必须正确处理响应被截断的情况。
+对于 `object` 和 `array` 格式，被截断的响应不是有效的 JSON。
+对于按行组织的格式，Druid 会在每个完整响应的最后一个字符处包含一个换行符。缺少末尾换行符表示响应被截断。
 
-If you detect a truncated response, treat it as an error.
+如果检测到响应被截断，请将其视为错误。
 
 ---
 
-#### Sample request
+#### 请求示例 {#sample-request}
 
-In the following example, this query demonstrates the following actions:
-- Retrieves all rows from the `wikipedia` datasource.
-- Filters the results where the `user` value is `BlueMoon2662`.
-- Applies the `sqlTimeZone` context parameter to set the time zone of results to `America/Los_Angeles`.
-- Returns descriptors for `header`, `typesHeader`, and `sqlTypesHeader`.
+在以下示例中，该查询演示了以下操作：
+- 检索 `wikipedia` 数据源中的所有行。
+- 过滤结果，仅保留 `user` 值为 `BlueMoon2662` 的记录。
+- 应用 `sqlTimeZone` 上下文参数，将结果的时区设置为 `America/Los_Angeles`。
+- 返回 `header`、`typesHeader` 和 `sqlTypesHeader` 的描述信息。
 
 
 <Tabs :tabs='[{"label":"cURL","value":"4"},{"label":"HTTP","value":"5"}]'>
@@ -236,9 +235,9 @@ Content-Length: 201
 </TabItem>
 </Tabs>
 
-You can also specify query-level context parameters directly within the SQL query string using the `SET` command. For more details, see [SET](../querying/sql.md#set).
+你也可以使用 `SET` 命令，直接在 SQL 查询字符串中指定查询级别的上下文参数。更多详情请参阅 [SET](../querying/sql.md#set)。
 
-The following request body is functionally equivalent to the previous example and uses SET instead of the `context` parameter:
+以下请求体在功能上与前面的示例等价，但使用 SET 代替了 `context` 参数：
 
 ```JSON
 {
@@ -250,10 +249,10 @@ The following request body is functionally equivalent to the previous example an
 ```
 
 
-#### Sample response
+#### 响应示例 {#sample-response}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 [
@@ -365,47 +364,47 @@ The following request body is functionally equivalent to the previous example an
 ```
 </details>
 
-### Cancel a query
+### 取消查询 {#cancel-a-query}
 
-Cancels a query on the Router or the Broker with the associated `sqlQueryId`. The `sqlQueryId` can be manually set when the query is submitted in the query context parameter, or if not set, Druid will generate one and return it in the response header when the query is successfully submitted. Note that Druid does not enforce a unique `sqlQueryId` in the query context. If you've set the same `sqlQueryId` for multiple queries, Druid cancels all requests with that query ID.
+通过关联的 `sqlQueryId`，取消 Router 或 Broker 上的查询。`sqlQueryId` 可以在提交查询时通过查询上下文参数手动设置；如果未设置，Druid 会在查询成功提交后自动生成一个，并在响应头中返回。注意，Druid 不会强制查询上下文中的 `sqlQueryId` 唯一。如果你为多个查询设置了相同的 `sqlQueryId`，Druid 会取消该查询 ID 对应的所有请求。
 
-When you cancel a query, Druid handles the cancellation in a best-effort manner. Druid immediately marks the query as canceled and aborts the query execution as soon as possible. However, the query may continue running for a short time after you make the cancellation request.
+取消查询时，Druid 以尽力而为的方式处理取消操作。Druid 会立即将查询标记为已取消，并尽快中止查询执行。但是，在你发出取消请求后，查询可能仍会继续运行一小段时间。
 
-You can cancel queries that you submitted. If there are several running queries sharing a `sqlQueryId`, you must have submitted all of them. To cancel another user's query, you need WRITE permission on the `STATE` resource.
+你可以取消自己提交的查询。如果有多个正在运行的查询共享同一个 `sqlQueryId`，你必须是提交所有这些查询的用户。若要取消其他用户的查询，你需要对 `STATE` 资源具有 WRITE 权限。
 
-#### URL
+#### URL {#url-1}
 
 `DELETE` `/druid/v2/sql/{sqlQueryId}`
 
-#### Responses
+#### 响应 {#responses-1}
 
 <Tabs :tabs='[{"label":"202 SUCCESS","value":"6"},{"label":"403 FORBIDDEN","value":"7"},{"label":"404 NOT FOUND","value":"8"}]'>
 
 <TabItem value="6">
 
 
-*Successfully deleted query*
+*成功删除查询*
 
 </TabItem>
 <TabItem value="7">
 
 
-*Authorization failure*
+*授权失败*
 
 </TabItem>
 <TabItem value="8">
 
 
-*Invalid `sqlQueryId` or query was completed before cancellation request*
+*`sqlQueryId` 无效，或查询在取消请求发出之前已完成*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 请求示例 {#sample-request-1}
 
-The following example cancels a request with the set query ID `request01`.
+以下示例取消查询 ID 为 `request01` 的请求。
 
 <Tabs :tabs='[{"label":"cURL","value":"9"},{"label":"HTTP","value":"10"}]'>
 
@@ -428,57 +427,42 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 响应示例 {#sample-response-1}
 
-A successful response results in an `HTTP 202` message code and an empty response body.
+成功的响应返回 `HTTP 202` 状态码，响应体为空。
 
-### List running queries
+### 列出正在运行的查询 {#list-running-queries}
 
-Returns the queries that are currently running on the server, for each query engine that supports listing its queries.
-The native engine and the Dart engine support this API.
+返回服务器上当前正在运行的查询，按支持列出查询的每个查询引擎分别返回。
+原生引擎和 Dart 引擎支持此 API。
 
-Although this API is served under `/druid/v2/sql/`, it is not limited to queries that were submitted with SQL. The
-native engine entry includes native queries that were submitted directly to `/druid/v2`, as well as the native queries
-that execute SQL statements. Use the `engine` field of each entry to tell which engine reported the query.
+尽管此 API 位于 `/druid/v2/sql/` 下，但它并不限于通过 SQL 提交的查询。原生引擎的条目既包括直接提交到 `/druid/v2` 的原生查询，也包括执行 SQL 语句的原生查询。请使用每个条目的 `engine` 字段来区分报告该查询的引擎。
 
-For the native engine, the list contains the queries that are running on the server that receives the request. The
-native engine runs a single native query per SQL statement, so each SQL query appears as a single entry. The list also
-includes native queries that were submitted directly to the native query endpoint, `/druid/v2/`, and queries that the
-server runs internally, such as segment metadata queries.
+对于原生引擎，列表包含在接收请求的服务器上正在运行的查询。原生引擎对每条 SQL 语句只运行一个原生查询，因此每个 SQL 查询只显示为一个条目。列表还包括直接提交到原生查询端点 `/druid/v2/` 的原生查询，以及服务器内部运行的查询，例如段元数据查询。
 
-Users with READ permission on the `STATE` resource see all running queries. Other users see only their own queries.
+对 `STATE` 资源具有 READ 权限的用户可以看到所有正在运行的查询。其他用户只能看到自己的查询。
 
-#### URL
+#### URL {#url-2}
 
 `GET` `/druid/v2/sql/queries`
 
-#### Query parameters
+#### 查询参数 {#query-parameters}
 
-* `engine`: Comma-separated names of the engines to include, such as `native` or `msq-dart`. If absent, includes all
-engines. Brokers use this parameter when they ask other Brokers for their running queries, so that a Broker running an
-older version only receives entries for the engine it knows about.
-* `selfOnly`: If present, returns only queries that are running on this server. If absent, each engine may contact other
-servers to build a complete list. The native engine always returns queries that are local to the server. When `selfOnly`
-is set without `engine`, only the Dart engine is queried, so that Brokers running an older version can still read the
-listing.
-* `includeComplete`: If present, includes completed queries in the response. The number of completed queries returned is
-determined by engine-specific retention settings. The native engine does not retain completed queries.
+* `engine`：要包含的引擎名称，以逗号分隔，例如 `native` 或 `msq-dart`。如果省略，则包含所有引擎。Broker 在向其他 Broker 请求其正在运行的查询时会使用此参数，以便运行旧版本的 Broker 只接收它所识别的引擎的条目。
+* `selfOnly`：如果存在，则仅返回在此服务器上运行的查询。如果省略，每个引擎可能会联系其他服务器以生成完整列表。原生引擎始终只返回服务器本地的查询。在设置了 `selfOnly` 但未设置 `engine` 时，只查询 Dart 引擎，以便运行旧版本的 Broker 仍能读取列表。
+* `includeComplete`：如果存在，则在响应中包含已完成的查询。返回的已完成查询数量由各引擎特定的保留设置决定。原生引擎不保留已完成的查询。
 
-For the native engine, the response does not include query text. To get the text of a running native query, use its
-`sqlQueryId` or `queryId` with the [get running query details](#get-running-query-details) API. Entries from the Dart
-engine include the masked SQL text of the query.
+对于原生引擎，响应不包含查询文本。若要获取正在运行的原生查询的文本，请将其 `sqlQueryId` 或 `queryId` 与[获取正在运行查询的详细信息](#get-running-query-details) API 一起使用。来自 Dart 引擎的条目包含查询的脱敏 SQL 文本。
 
-#### Sample request
+#### 请求示例 {#sample-request-2}
 
 ```shell
 curl "http://ROUTER_IP:ROUTER_PORT/druid/v2/sql/queries"
 ```
 
-#### Sample response
+#### 响应示例 {#sample-response-2}
 
-The response contains one entry per running query. Engine-specific fields are included for each engine. For the native
-engine, `queryId` is the ID to use with the cancel API for native queries, and `sqlQueryId` is the ID to use with the
-cancel API for SQL queries.
+响应为每个正在运行的查询包含一个条目。每个引擎都会包含其特定字段。对于原生引擎，`queryId` 是用于原生查询取消 API 的 ID，`sqlQueryId` 是用于 SQL 查询取消 API 的 ID。
 
 ```json
 {
@@ -498,46 +482,34 @@ cancel API for SQL queries.
 }
 ```
 
-### Get running query details
+### 获取正在运行查询的详细信息 {#get-running-query-details}
 
-Returns the details of a single query, including its query text, for each SQL engine that supports query reports. The
-native engine and the Dart engine support this API.
+返回单个查询的详细信息，包括查询文本，适用于每个支持查询报告的 SQL 引擎。原生引擎和 Dart 引擎支持此 API。
 
-For the native engine, the query can be looked up by its `sqlQueryId` or by its `queryId`, as returned by the
-[list running queries](#list-running-queries) API. This also works for native queries that were submitted directly to
-`/druid/v2`, which have a `queryId` but no `sqlQueryId`. The query text is only returned to callers that are allowed to
-see the query. Queries that are no longer running cannot be looked up with this API.
+对于原生引擎，可以通过 `sqlQueryId` 或 `queryId` 查找查询，这两个 ID 由[列出正在运行的查询](#list-running-queries) API 返回。这也适用于直接提交到 `/druid/v2` 的原生查询，这些查询有 `queryId` 但没有 `sqlQueryId`。只有被允许查看该查询的调用方才会返回查询文本。已不再运行的查询无法通过此 API 查找。
 
-Query IDs are not unique across engines, so this API only looks in the Dart engine when the request does not name an
-engine. To get the report of a native query, pass `engine=native`, as in the sample request below. This keeps the
-behavior for callers that predate the `engine` parameter, and prevents a query with a duplicated ID from being answered
-by the wrong engine.
+查询 ID 在不同引擎之间并不唯一，因此当请求未指定引擎时，此 API 只会在 Dart 引擎中查找。若要获取原生查询的报告，请如下面的请求示例所示传入 `engine=native`。这样既能保持旧版调用方（早于 `engine` 参数）的行为，也能防止重复 ID 的查询被错误的引擎响应。
 
-Users with READ permission on the `STATE` resource see any query. Other users can only look up their own queries, and
-get `404` for other users' queries.
+对 `STATE` 资源具有 READ 权限的用户可以查看任何查询。其他用户只能查找自己的查询，查找其他用户的查询时会返回 `404`。
 
-#### URL
+#### URL {#url-3}
 
 `GET` `/druid/v2/sql/queries/{queryId}/reports`
 
-#### Query parameters
+#### 查询参数 {#query-parameters-1}
 
-* `engine`: Comma-separated names of the engines to check, such as `native` or `msq-dart`. If absent, checks the Dart
-engine only. Brokers use this parameter when they ask other Brokers for a query report, so that a Broker running an
-older version only receives entries for the engine it knows about.
-* `selfOnly`: If present, checks this server only. When `selfOnly` is set without `engine`, only the Dart engine is
-checked, so that Brokers running an older version can still read the report.
+* `engine`：要检查的引擎名称，以逗号分隔，例如 `native` 或 `msq-dart`。如果省略，则仅检查 Dart 引擎。Broker 在向其他 Broker 请求查询报告时会使用此参数，以便运行旧版本的 Broker 只接收它所识别的引擎的条目。
+* `selfOnly`：如果存在，则仅检查此服务器。在设置了 `selfOnly` 但未设置 `engine` 时，只检查 Dart 引擎，以便运行旧版本的 Broker 仍能读取报告。
 
-#### Sample request
+#### 请求示例 {#sample-request-3}
 
 ```shell
 curl "http://ROUTER_IP:ROUTER_PORT/druid/v2/sql/queries/b3a4a4a1-4e39-4a01-a4d7-66f5e2f49c54/reports?engine=native"
 ```
 
-#### Sample response
+#### 响应示例 {#sample-response-3}
 
-For the native engine, the response contains the query details in `query`, including `sql` when the query came in
-through the SQL layer, the JSON-serialized `nativeQuery`, and an empty `report`.
+对于原生引擎，响应在 `query` 中包含查询详细信息：当查询通过 SQL 层进入时包含 `sql`，同时包含 JSON 序列化后的 `nativeQuery`，以及一个空的 `report`。
 
 ```json
 {
@@ -558,11 +530,11 @@ through the SQL layer, the JSON-serialized `nativeQuery`, and an empty `report`.
 }
 ```
 
-### Query output format
+### 查询输出格式 {#query-output-format}
 
-The following table shows examples of how Druid returns the column names and data types based on the result format and the type request.
-In all cases, `header` is true.
-The examples includes the first row of results, where the value of `user` is `BlueMoon2662`.
+下表展示了 Druid 如何根据结果格式和类型请求返回列名和数据类型的示例。
+在所有情况下，`header` 均为 true。
+示例包含结果的第一行，其中 `user` 的值为 `BlueMoon2662`。
 
 ```
 | Format | typesHeader | sqlTypesHeader | Example output                                                                             |
@@ -581,50 +553,50 @@ The examples includes the first row of results, where the value of `user` is `Bl
 | csv    | false       | false          | user BlueMoon2662                                                                          |
 ```
 
-## Query from deep storage
+## 从深度存储查询 {#query-from-deep-storage}
 
-You can use the `sql/statements` endpoint to query segments that exist only in deep storage and are not loaded onto your Historical processes as determined by your load rules.
+你可以使用 `sql/statements` 端点查询仅存在于深度存储中的段。这些段未被加载到 Historical 进程上（由你的加载规则决定）。
 
-Note that at least one segment of a datasource must be available on a Historical process so that the Broker can plan your query. A quick way to check if this is true is whether or not a datasource is visible in the Druid console.
+请注意，数据源至少要有一个段在 Historical 进程上可用，Broker 才能为你的查询制定计划。快速检查方法是查看数据源是否在 Druid 控制台中可见。
 
 
-For more information, see [Query from deep storage](../querying/query-from-deep-storage.md).
+更多信息请参阅[从深度存储查询](../querying/query-from-deep-storage.md)。
 
-### Submit a query
+### 提交查询 {#submit-a-query-1}
 
-Submit a query for data stored in deep storage. Any data ingested into Druid is placed into deep storage. The query is contained in the "query" field in the JSON object within the request payload.
+提交针对深度存储中数据的查询。所有摄取到 Druid 的数据都存放在深度存储中。查询内容位于请求负载 JSON 对象的 "query" 字段中。
 
-Note that at least part of a datasource must be available on a Historical process so that Druid can plan your query and only the user who submits a query can see the results.
+请注意，数据源至少有一部分需要在 Historical 进程上可用，以便 Druid 能够为你的查询制定计划，并且只有提交查询的用户才能看到结果。
 
-#### URL
+#### URL {#url-4}
 
 `POST` `/druid/v2/sql/statements`
 
-#### Request body
+#### 请求体 {#request-body}
 
-Generally, the `sql` and `sql/statements` endpoints support the same response body fields with minor differences. For general information about the available fields, see [Submit a query to the `sql` endpoint](#submit-a-query).
+通常，`sql` 和 `sql/statements` 端点支持相同的响应体字段，只有细微差别。有关可用字段的一般信息，请参阅[向 `sql` 端点提交查询](#submit-a-query)。
 
-Keep the following in mind when submitting queries to the `sql/statements` endpoint:
+向 `sql/statements` 端点提交查询时，请注意以下事项：
 
-- Apart from the context parameters mentioned [here](../multi-stage-query/reference.md#context-parameters) there are additional context parameters for `sql/statements` specifically:
+- 除了[此处](../multi-stage-query/reference.md#context-parameters)提到的上下文参数外，`sql/statements` 还有以下专用上下文参数：
 
-   - `executionMode`  determines how query results are fetched. Druid currently only supports `ASYNC`. You must manually retrieve your results after the query completes.
-   - `selectDestination` determines where final results get written. By default, results are written to task reports. Set this parameter to `durableStorage` to instruct Druid to write the results from SELECT queries to durable storage, which allows you to fetch larger result sets. For result sets with more than 3000 rows, it is highly recommended to use `durableStorage`. Note that this requires you to have [durable storage for MSQ](../operations/durable-storage.md) enabled.
+   - `executionMode` 决定如何获取查询结果。Druid 目前仅支持 `ASYNC`。查询完成后，你必须手动获取结果。
+   - `selectDestination` 决定最终结果写入的位置。默认情况下，结果写入任务报告。将此参数设置为 `durableStorage`，可指示 Druid 将 SELECT 查询的结果写入持久存储，从而可以获取更大的结果集。对于超过 3000 行的结果集，强烈建议使用 `durableStorage`。注意，这要求你已启用 [MSQ 的持久存储](../operations/durable-storage.md)。
 
-#### Responses
+#### 响应 {#responses-2}
 
 <Tabs :tabs='[{"label":"200 SUCCESS","value":"1"},{"label":"400 BAD REQUEST","value":"2"}]'>
 
 <TabItem value="1">
 
 
-*Successfully queried from deep storage*
+*成功从深度存储查询*
 
 </TabItem>
 <TabItem value="2">
 
 
-*Error thrown due to bad query. Returns a JSON object detailing the error with the following format:*
+*由于查询有误而抛出错误。返回一个 JSON 对象，格式如下，详细描述错误：*
 
 ```json
 {
@@ -644,7 +616,7 @@ Keep the following in mind when submitting queries to the `sql/statements` endpo
 
 ---
 
-#### Sample request
+#### 请求示例 {#sample-request-4}
 
 <Tabs :tabs='[{"label":"cURL","value":"3"},{"label":"HTTP","value":"4"}]'>
 
@@ -683,10 +655,10 @@ Content-Length: 134
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 响应示例 {#sample-response-4}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -800,45 +772,45 @@ Content-Length: 134
   ```
 </details>
 
-### Get query status
+### 获取查询状态 {#get-query-status}
 
-Retrieves information about the query associated with the given query ID. The response matches the response from the POST API if the query is accepted or running and the execution mode is  `ASYNC`. In addition to the fields that this endpoint shares with `POST /sql/statements`, a completed query's status includes the following:
+获取与给定查询 ID 关联的查询信息。如果查询已被接受或正在运行，且执行模式为 `ASYNC`，则响应与 POST API 的响应一致。除了与 `POST /sql/statements` 共享的字段外，已完成查询的状态还包括以下内容：
 
-- A `result` object that summarizes information about your results, such as the total number of rows and sample records.
-- A `pages` object that includes the following information for each page of results:
-  -  `numRows`: the number of rows in that page of results.
-  - `sizeInBytes`: the size of the page.
-  - `id`: the page number that you can use to reference a specific page when you get query results.
+- `result` 对象，汇总结果的信息，例如总行数和示例记录。
+- `pages` 对象，包含每页结果的以下信息：
+  -  `numRows`：该页结果中的行数。
+  - `sizeInBytes`：该页的大小。
+  - `id`：页码，可在获取查询结果时用于引用特定页。
 
-If the optional query parameter `detail` is supplied, then the response also includes the following:
-- A `stages` object that summarizes information about the different stages being used for query execution, such as stage number, phase, start time, duration, input and output information, processing methods, and partitioning.
-- A `counters` object that provides details on the rows, bytes, and files processed at various stages for each worker across different channels, along with sort progress.
-- A `warnings` object that provides details about any warnings.
+如果提供了可选查询参数 `detail`，响应还将包括以下内容：
+- `stages` 对象，汇总查询执行所使用的各个阶段的信息，例如阶段编号、阶段、开始时间、持续时间、输入和输出信息、处理方法以及分区。
+- `counters` 对象，提供各个 worker 在不同通道上各阶段处理的行数、字节数和文件数的详细信息，以及排序进度。
+- `warnings` 对象，提供任何警告的详细信息。
 
-#### URL
+#### URL {#url-5}
 
 `GET` `/druid/v2/sql/statements/{queryId}`
 
-#### Query parameters
-* `detail` (optional)
-    * Type: Boolean
-    * Default: false
-    * Fetch additional details about the query, which includes the information about different stages, counters for each stage, and any warnings.
+#### 查询参数 {#query-parameters-2}
+* `detail`（可选）
+    * 类型：Boolean
+    * 默认值：false
+    * 获取查询的附加详细信息，包括各阶段的信息、每个阶段的计数器以及任何警告。
 
-#### Responses
+#### 响应 {#responses-3}
 
 <Tabs :tabs='[{"label":"200 SUCCESS","value":"5"},{"label":"400 BAD REQUEST","value":"6"}]'>
 
 <TabItem value="5">
 
 
-*Successfully retrieved query status*
+*成功获取查询状态*
 
 </TabItem>
 <TabItem value="6">
 
 
-*Error thrown due to bad query. Returns a JSON object detailing the error with the following format:*
+*由于查询有误而抛出错误。返回一个 JSON 对象，格式如下，详细描述错误：*
 
 ```json
 {
@@ -854,9 +826,9 @@ If the optional query parameter `detail` is supplied, then the response also inc
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 请求示例 {#sample-request-5}
 
-The following example retrieves the status of a query with specified ID `query-9b93f6f7-ab0e-48f5-986a-3520f84f0804`.
+以下示例获取指定 ID 为 `query-9b93f6f7-ab0e-48f5-986a-3520f84f0804` 的查询的状态。
 
 <Tabs :tabs='[{"label":"cURL","value":"7"},{"label":"HTTP","value":"8"}]'>
 
@@ -879,10 +851,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 响应示例 {#sample-response-5}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -1438,43 +1410,43 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </details>
 
 
-### Get query results
+### 获取查询结果 {#get-query-results}
 
-Retrieves results for completed queries. Results are separated into pages, so you can use the optional `page` parameter to refine the results you get. Druid returns information about the composition of each page and its page number (`id`). For information about pages, see [Get query status](#get-query-status).
+获取已完成查询的结果。结果被分成多个页面，因此你可以使用可选的 `page` 参数来筛选获取的结果。Druid 会返回每个页面的组成信息及其页码（`id`）。关于页面的信息，请参阅[获取查询状态](#get-query-status)。
 
-If a page number isn't passed, all results are returned sequentially in the same response. If you have large result sets, you may encounter timeouts based on the value configured for `druid.router.http.readTimeout`.
+如果未传入页码，所有结果会在同一个响应中按顺序返回。如果结果集很大，可能会因 `druid.router.http.readTimeout` 的配置值而超时。
 
-Getting the query results for an ingestion query returns an empty response.
+获取摄取查询的查询结果时，返回空响应。
 
-#### URL
+#### URL {#url-6}
 
 `GET` `/druid/v2/sql/statements/{queryId}/results`
 
-#### Query parameters
-* `page` (optional)
-    * Type: Int
-    * Fetch results based on page numbers. If not specified, all results are returned sequentially starting from page 0 to N in the same response.
-* `resultFormat` (optional)
-    * Type: String
-    * Defines the format in which the results are presented. The following options are supported `arrayLines`,`objectLines`,`array`,`object`, and `csv`. The default is `object`.
-* `filename` (optional)
-    * Type: String  
-    * If set, attaches a `Content-Disposition` header to the response with the value of `attachment; filename={filename}`. The filename must not be longer than 255 characters and must not contain the characters `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|`, `\0`, `\n`, or `\r`.
+#### 查询参数 {#query-parameters-3}
+* `page`（可选）
+    * 类型：Int
+    * 按页码获取结果。如果未指定，则在同一个响应中从第 0 页到第 N 页按顺序返回所有结果。
+* `resultFormat`（可选）
+    * 类型：String
+    * 定义结果的呈现格式。支持以下选项：`arrayLines`、`objectLines`、`array`、`object` 和 `csv`。默认为 `object`。
+* `filename`（可选）
+    * 类型：String  
+    * 如果设置，则在响应中添加 `Content-Disposition` 头，其值为 `attachment; filename={filename}`。文件名长度不得超过 255 个字符，且不得包含字符 `/`、`\`、`:`、`*`、`?`、`"`、`<`、`>`、`|`、`\0`、`\n` 或 `\r`。
 
-#### Responses
+#### 响应 {#responses-4}
 
 <Tabs :tabs='[{"label":"200 SUCCESS","value":"9"},{"label":"400 BAD REQUEST","value":"10"},{"label":"404 NOT FOUND","value":"11"},{"label":"500 SERVER ERROR","value":"12"}]'>
 
 <TabItem value="9">
 
 
-*Successfully retrieved query results*
+*成功获取查询结果*
 
 </TabItem>
 <TabItem value="10">
 
 
-*Query in progress. Returns a JSON object detailing the error with the following format:*
+*查询仍在进行中。返回一个 JSON 对象，格式如下，详细描述错误：*
 
 ```json
 {
@@ -1491,13 +1463,13 @@ Getting the query results for an ingestion query returns an empty response.
 <TabItem value="11">
 
 
-*Query not found, failed or canceled*
+*查询不存在、失败或已取消*
 
 </TabItem>
 <TabItem value="12">
 
 
-*Error thrown due to bad query. Returns a JSON object detailing the error with the following format:*
+*由于查询有误而抛出错误。返回一个 JSON 对象，格式如下，详细描述错误：*
 
 ```json
 {
@@ -1515,9 +1487,9 @@ Getting the query results for an ingestion query returns an empty response.
 
 ---
 
-#### Sample request
+#### 请求示例 {#sample-request-6}
 
-The following example retrieves the status of a query with specified ID `query-f3bca219-173d-44d4-bdc7-5002e910352f`.
+以下示例获取指定 ID 为 `query-f3bca219-173d-44d4-bdc7-5002e910352f` 的查询的结果。
 
 <Tabs :tabs='[{"label":"cURL","value":"13"},{"label":"HTTP","value":"14"}]'>
 
@@ -1540,10 +1512,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 响应示例 {#sample-response-6}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 [
@@ -1771,34 +1743,34 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Cancel a query
+### 取消查询 {#cancel-a-query-1}
 
-Cancels a running or accepted query.
+取消正在运行或已被接受的查询。
 
-#### URL
+#### URL {#url-7}
 
 `DELETE` `/druid/v2/sql/statements/{queryId}`
 
-#### Responses
+#### 响应 {#responses-5}
 
 <Tabs :tabs='[{"label":"200 OK","value":"15"},{"label":"202 ACCEPTED","value":"16"},{"label":"404 SERVER ERROR","value":"17"}]'>
 
 <TabItem value="15">
 
 
-*A no op operation since the query is not in a state to be cancelled*
+*无操作，因为查询当前状态不允许取消*
 
 </TabItem>
 <TabItem value="16">
 
 
-*Successfully accepted query for cancellation*
+*成功接受取消查询的请求*
 
 </TabItem>
 <TabItem value="17">
 
 
-*Invalid query ID. Returns a JSON object detailing the error with the following format:*
+*查询 ID 无效。返回一个 JSON 对象，格式如下，详细描述错误：*
 
 ```json
 {
@@ -1816,9 +1788,9 @@ Cancels a running or accepted query.
 
 ---
 
-#### Sample request
+#### 请求示例 {#sample-request-7}
 
-The following example cancels a query with specified ID `query-945c9633-2fa2-49ab-80ae-8221c38c024da`.
+以下示例取消指定 ID 为 `query-945c9633-2fa2-49ab-80ae-8221c38c024da` 的查询。
 
 <Tabs :tabs='[{"label":"cURL","value":"18"},{"label":"HTTP","value":"19"}]'>
 
@@ -1841,6 +1813,6 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 响应示例 {#sample-response-7}
 
-A successful request returns an HTTP `202 ACCEPTED` message code and an empty response body.
+成功的请求返回 HTTP `202 ACCEPTED` 状态码，响应体为空。

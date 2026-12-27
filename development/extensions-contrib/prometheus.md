@@ -1,6 +1,5 @@
 ---
 title: "Prometheus Emitter"
-untranslated: true
 ---
 
 <!--
@@ -24,42 +23,42 @@ untranslated: true
 
 # Prometheus Emitter
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `prometheus-emitter` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `prometheus-emitter`。
 
-## Introduction
+## 简介 {#introduction}
 
-This extension exposes [Druid metrics](https://druid.apache.org/docs/latest/operations/metrics.html) for collection by a Prometheus server (https://prometheus.io/).
+此扩展暴露 [Druid 指标](https://druid.apache.org/docs/latest/operations/metrics.html)，以供 Prometheus 服务器（https://prometheus.io/）采集。
 
-Emitter is enabled by setting `druid.emitter=prometheus` [configs](https://druid.apache.org/docs/latest/configuration/index.html#enabling-metrics) or include `prometheus` in the composing emitter list.
+通过设置 `druid.emitter=prometheus` [配置](https://druid.apache.org/docs/latest/configuration/index.html#enabling-metrics)，或在 composing emitter 列表中包含 `prometheus`，即可启用此 emitter。
 
-## Configuration
+## 配置 {#configuration}
 
-All the configuration parameters for the Prometheus emitter are under `druid.emitter.prometheus`.
+Prometheus emitter 的所有配置参数都位于 `druid.emitter.prometheus` 下。
 
-| property                                      | description                                                                                                                                                                                                                            | required? | default                              |
+| 属性 | 描述 | 是否必需 | 默认值 |
 |-----------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------|--------------------------------------|
-| `druid.emitter.prometheus.strategy`           | The strategy to expose prometheus metrics. <br/>Should be one of `exporter` and `pushgateway`. Default strategy `exporter` would expose metrics for scraping purpose. Peon tasks (short-lived jobs) should use `pushgateway` strategy. | yes       | exporter                             |
-| `druid.emitter.prometheus.port`               | The port on which to expose the prometheus HTTPServer. Required if using `exporter` strategy.                                                                                                                                          | no        | none                                 |
-| `druid.emitter.prometheus.namespace`          | Optional metric namespace. Must match the regex `[a-zA-Z_:][a-zA-Z0-9_:]*`                                                                                                                                                             | no        | druid                                |
-| `druid.emitter.prometheus.dimensionMapPath`   | JSON file defining the Prometheus metric type, desired dimensions, conversionFactor, histogram buckets and help text for every Druid metric.                                                                                                             | no        | Default mapping provided. See below. |
-| `druid.emitter.prometheus.addHostAsLabel`     | Flag to include the hostname as a prometheus label.                                                                                                                                                                                    | no        | false                                |
-| `druid.emitter.prometheus.addServiceAsLabel`  | Flag to include the druid service name (e.g. `druid/broker`, `druid/coordinator`, etc.) as a prometheus label.                                                                                                                         | no        | false                                |
-| `druid.emitter.prometheus.pushGatewayAddress` | Pushgateway address. Required if using `pushgateway` strategy.                                                                                                                                                                         | no        | none                                 |
-| `druid.emitter.prometheus.flushPeriod`        | When using the `pushgateway` strategy metrics are emitted every `flushPeriod` seconds. <br/>When using the `exporter` strategy this configures the metric TTL such that if the metric value is not updated within `flushPeriod` seconds then it will stop being emitted. Note that the TTL applies for each unique label combination per metric. It is recommended to set this to at least 3 * `scrape_interval`. | Required if `pushgateway` strategy is used, optional otherwise. | 15 seconds for `pushgateway` strategy. <br/>None for `exporter` strategy. |
-| `druid.emitter.prometheus.extraLabels`        | JSON key-value pairs for additional labels on all metrics. Keys (label names) must match the regex `[a-zA-Z_:][a-zA-Z0-9_:]*`. Example: `{"cluster_name": "druid_cluster1", "env": "staging"}`.                                        | no        | none                                 |
-| `druid.emitter.prometheus.deletePushGatewayMetricsOnShutdown` | Flag to delete metrics from Pushgateway on task shutdown. Works only if `pushgateway` strategy is used. This feature allows to delete a stale metrics from batch executed tasks. Otherwise, the Pushgateway will store these stale metrics indefinitely as there is [no time to live mechanism](https://github.com/prometheus/pushgateway/issues/117), using the memory to hold data that was already scraped by Prometheus. | no | false |
-| `druid.emitter.prometheus.waitForShutdownDelay` | Time in milliseconds to wait for peon tasks to delete metrics from the Pushgateway on shutdown (e.g. 60_000). Applicable only when `pushgateway` strategy is used and `deletePushGatewayMetricsOnShutdown` is set to true. There is no guarantee that a peon task will delete metrics from the gateway if the configured delay is more than the [Peon's `druid.indexer.task.gracefulShutdownTimeout`](https://druid.apache.org/docs/latest/configuration/#additional-peon-configuration) value. For best results, set this value is 1.2 times the configured Prometheus `scrape_interval` of Pushgateway to ensure that  Druid scrapes the metrics before cleanup. | no | none |
+| `druid.emitter.prometheus.strategy`           | 暴露 Prometheus 指标的策略。<br/>应为 `exporter` 和 `pushgateway` 之一。默认策略 `exporter` 会暴露指标以供抓取。Peon 任务（短生命周期作业）应使用 `pushgateway` 策略。 | 是       | exporter                             |
+| `druid.emitter.prometheus.port`               | 暴露 Prometheus HTTPServer 的端口。使用 `exporter` 策略时必需。                                                                                                                                          | 否        | 无                                 |
+| `druid.emitter.prometheus.namespace`          | 可选的指标命名空间。必须匹配正则表达式 `[a-zA-Z_:][a-zA-Z0-9_:]*`                                                                                                                                                             | 否        | druid                                |
+| `druid.emitter.prometheus.dimensionMapPath`   | 定义每个 Druid 指标的 Prometheus 指标类型、所需维度、conversionFactor、直方图分桶及帮助文本的 JSON 文件。                                                                                                             | 否        | 提供默认映射。见下文。 |
+| `druid.emitter.prometheus.addHostAsLabel`     | 是否将主机名作为 Prometheus 标签包含的标志。                                                                                                                                                                                    | 否        | false                                |
+| `druid.emitter.prometheus.addServiceAsLabel`  | 是否将 Druid 服务名称（例如 `druid/broker`、`druid/coordinator` 等）作为 Prometheus 标签包含的标志。                                                                                                                         | 否        | false                                |
+| `druid.emitter.prometheus.pushGatewayAddress` | Pushgateway 地址。使用 `pushgateway` 策略时必需。                                                                                                                                                                         | 否        | 无                                 |
+| `druid.emitter.prometheus.flushPeriod`        | 使用 `pushgateway` 策略时，指标每隔 `flushPeriod` 秒发送一次。<br/>使用 `exporter` 策略时，此项用于配置指标的 TTL：如果指标值在 `flushPeriod` 秒内未更新，则将停止发送。请注意，TTL 适用于每个指标的每种唯一标签组合。建议将其设置为至少 3 * `scrape_interval`。 | 使用 `pushgateway` 策略时必需，否则可选。 | `pushgateway` 策略默认为 15 秒。<br/>`exporter` 策略无默认值。 |
+| `druid.emitter.prometheus.extraLabels`        | 为所有指标添加额外标签的 JSON 键值对。键（标签名称）必须匹配正则表达式 `[a-zA-Z_:][a-zA-Z0-9_:]*`。示例：`{"cluster_name": "druid_cluster1", "env": "staging"}`。                                        | 否        | 无                                 |
+| `druid.emitter.prometheus.deletePushGatewayMetricsOnShutdown` | 是否在任务关闭时从 Pushgateway 删除指标的标志。仅在使用 `pushgateway` 策略时生效。此功能可删除批处理任务遗留的过期指标。否则，由于 [没有生存时间机制](https://github.com/prometheus/pushgateway/issues/117)，Pushgateway 会无限期保存这些过期指标，占用本已被 Prometheus 抓取过的数据所占用的内存。 | 否 | false |
+| `druid.emitter.prometheus.waitForShutdownDelay` | 关闭时等待 peon 任务从 Pushgateway 删除指标的时间（毫秒，例如 60_000）。仅在使用 `pushgateway` 策略且 `deletePushGatewayMetricsOnShutdown` 设置为 true 时适用。如果配置的延迟超过 [Peon 的 `druid.indexer.task.gracefulShutdownTimeout`](https://druid.apache.org/docs/latest/configuration/#additional-peon-configuration) 值，则无法保证 peon 任务能从网关删除指标。为获得最佳效果，建议将此值设置为 Pushgateway 配置的 Prometheus `scrape_interval` 的 1.2 倍，以确保 Druid 在清理前已抓取指标。 | 否 | 无 |
 
-### Ports for colocated Druid processes
+### 同一主机上共存的 Druid 进程的端口 {#ports-for-colocated-druid-processes}
 
-In certain instances, Druid processes may be colocated on the same host. For example, the Broker and Router may share the same server. Other colocated processes include the Historical and Middle Manager or the Coordinator and Overlord. When you have colocated processes, specify `druid.emitter.prometheus.port` separately for each process on each host. For example, even if the Broker and Router share the same host, the Broker runtime properties and the Router runtime properties each need to list `druid.emitter.prometheus.port`, and the port value for both must be different.
+在某些情况下，Druid 进程可能部署在同一主机上。例如，Broker 和 Router 可能共享同一台服务器。其他共存的进程包括 Historical 和 Middle Manager，或 Coordinator 和 Overlord。当进程共存时，请为每台主机上的每个进程分别指定 `druid.emitter.prometheus.port`。例如，即使 Broker 和 Router 共享同一主机，Broker 的运行时属性和 Router 的运行时属性也都需要列出 `druid.emitter.prometheus.port`，并且两者的端口值必须不同。
 
-### Override properties for Peon Tasks
+### Peon 任务的覆盖属性 {#override-properties-for-peon-tasks}
 
-Peon tasks are created dynamically by middle managers and have dynamic host and port addresses. Since the `exporter` strategy allows Prometheus to read only from a fixed address, it cannot be used for peon tasks.
-So, these tasks need to be configured to use `pushgateway` strategy to push metrics from Druid to prometheus gateway.
+Peon 任务由 middle manager 动态创建，其主机和端口地址是动态的。由于 `exporter` 策略只允许 Prometheus 从固定地址读取，因此无法用于 peon 任务。
+因此，需要将这些任务配置为使用 `pushgateway` 策略，将 Druid 的指标推送到 Prometheus gateway。
 
-If this emitter is configured to use `exporter` strategy globally, some of the above configurations need to be overridden in the middle manager so that spawned peon tasks can still use the `pushgateway` strategy.
+如果此 emitter 全局配置为使用 `exporter` 策略，则需要在 middle manager 中覆盖上述部分配置，以便衍生的 peon 任务仍可使用 `pushgateway` 策略。
 
 ```
 #
@@ -70,21 +69,17 @@ druid.indexer.fork.property.druid.emitter.prometheus.strategy=pushgateway
 druid.indexer.fork.property.druid.emitter.prometheus.pushGatewayAddress=http://<push-gateway-address>
 ```
 
-### Metric names
+### 指标名称 {#metric-names}
 
-All metric names and labels are reformatted to match Prometheus standards.
-- For names: all characters which are not alphanumeric, underscores, or colons (matching `[^a-zA-Z_:][^a-zA-Z0-9_:]*`) are replaced with `_`
-- For labels: all characters which are not alphanumeric or underscores (matching `[^a-zA-Z0-9_][^a-zA-Z0-9_]*`) are replaced with `_`
+所有指标名称和标签都会被重新格式化，以符合 Prometheus 标准。
+- 对于名称：所有非字母数字、下划线或冒号的字符（匹配 `[^a-zA-Z_:][^a-zA-Z0-9_:]*`）都会被替换为 `_`
+- 对于标签：所有非字母数字或下划线的字符（匹配 `[^a-zA-Z0-9_][^a-zA-Z0-9_]*`）都会被替换为 `_`
 
-### Metric mapping
+### 指标映射 {#metric-mapping}
 
-Each metric to be collected by Prometheus must specify a type, one of `[timer, counter, guage]`. Prometheus Emitter expects this mapping to
-be provided as a JSON file.  Additionally, this mapping specifies which dimensions should be included for each metric.  Prometheus expects
-histogram timers to use Seconds as the base unit.  Timers which do not use seconds as a base unit can use the `conversionFactor` to set
-the base time unit. Histogram timers also support custom bucket configurations through the `histogramBuckets` parameter. If no custom buckets are provided, the following default buckets are used: `[0.1, 0.25, 0.5, 0.75, 1.0, 2.5, 5.0, 7.5, 10.0, 30.0, 60.0, 120.0, 300.0]`. If the user does not specify their own JSON file, a default mapping is used.  All
-metrics are expected to be mapped. Metrics which are not mapped will not be tracked.
+每个要由 Prometheus 采集的指标都必须指定类型，类型为 `[timer, counter, guage]` 之一。Prometheus emitter 要求此映射以 JSON 文件的形式提供。此外，该映射还指定了每个指标应包含哪些维度。Prometheus 要求直方图计时器使用秒作为基本单位。不以秒为基本单位的计时器可以使用 `conversionFactor` 来设置基本时间单位。直方图计时器还支持通过 `histogramBuckets` 参数自定义分桶配置。如果未提供自定义分桶，则使用以下默认分桶：`[0.1, 0.25, 0.5, 0.75, 1.0, 2.5, 5.0, 7.5, 10.0, 30.0, 60.0, 120.0, 300.0]`。如果用户没有指定自己的 JSON 文件，则会使用默认映射。所有指标都应该有映射。没有映射的指标将不会被跟踪。
 
-Prometheus metric path is organized using the following schema:
+Prometheus 指标路径使用以下格式组织：
 
 ```json
 <druid metric name> : { 
@@ -96,7 +91,7 @@ Prometheus metric path is organized using the following schema:
 }
 ```
 
-For example:
+例如：
 ```json
 "query/time" : { 
   "dimensions" : ["dataSource", "type"],
@@ -107,12 +102,11 @@ For example:
 }
 ```
 
-For metrics which are emitted from multiple services with different dimensions, the metric name is prefixed with
-the service name. For example:
+对于由多个服务发出且维度不同的指标，指标名称会以服务名称作为前缀。例如：
 
 ```json
 "druid/coordinator-segment/count" : { "dimensions" : ["dataSource"], "type" : "gauge" },
 "druid/historical-segment/count" : { "dimensions" : ["dataSource", "tier", "priority"], "type" : "gauge" }
 ```
 
-For most use cases, the default mapping is sufficient.
+对于大多数使用场景，默认映射已经足够。

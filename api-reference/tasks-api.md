@@ -1,7 +1,6 @@
 ---
-title: "Tasks API"
-sidebar_label: "Tasks"
-untranslated: true
+title: "任务 API"
+sidebar_label: "任务"
 ---
 
 
@@ -27,44 +26,44 @@ untranslated: true
   ~ under the License.
   -->
 
-# Tasks API
+# 任务 API
 
-This document describes the API endpoints for task retrieval, submission, and deletion for Apache&circledR; Druid. Tasks are individual jobs performed by Druid to complete operations such as ingestion, querying, and compaction.
+本文档介绍用于获取、提交和删除 Apache&circledR; Druid 任务的 API 端点。任务是 Druid 为完成摄取、查询和压缩等操作而执行的各个作业。
 
-In this topic, `http://ROUTER_IP:ROUTER_PORT` is a placeholder for the Router service address and port. For example, on the quickstart configuration, use `http://localhost:8888`.
+本文档中，`http://ROUTER_IP:ROUTER_PORT` 是 Router 服务地址和端口的占位符。例如，在快速入门配置中，请使用 `http://localhost:8888`。
 
-## Task information and retrieval
+## 任务信息与检索 {#task-information-and-retrieval}
 
-### Get an array of tasks
+### 获取任务数组 {#get-an-array-of-tasks}
 
-Retrieves an array of all tasks in the Druid cluster. Each task object includes information on its ID, status, associated datasource, and other metadata. For definitions of the response properties, see the [Tasks table](../querying/sql-metadata-tables.md#tasks-table).
+检索 Druid 集群中所有任务的数组。每个任务对象包含其 ID、状态、关联的数据源以及其他元数据。有关响应属性的定义，请参阅 [Tasks 表](../querying/sql-metadata-tables.md#tasks-table)。
 
-#### URL
+#### URL {#url}
 
 `GET` `/druid/indexer/v1/tasks`
 
-#### Query parameters
+#### 查询参数 {#query-parameters}
 
-The endpoint supports a set of optional query parameters to filter results.
+该端点支持一组可选的查询参数，用于过滤结果。
 
-|Parameter|Type|Description|
+|参数|类型|描述|
 |---|---|---|
-|`state`|String|Filter list of tasks by task state, valid options are `running`, `complete`, `waiting`, and `pending`.|
-| `datasource`|String| Return tasks filtered by Druid datasource.|
-| `createdTimeInterval`|String (ISO-8601)| Return tasks created within the specified interval. Applies to tasks in every state. The start of the interval is inclusive and the end is exclusive. If not set, complete tasks are limited to those created within [`druid.indexer.storage.recentlyFinishedThreshold`](../configuration/index.md#overlord-operations) (default 24 hours). Use `_` as the delimiter for the interval string. Do not use `/`. For example, `2023-06-27_2023-06-28`.|
-| `max`|Integer|Maximum number of `complete` tasks to return. Only applies when `state` is set to `complete`.|
-| `type`|String|Filter tasks by task type. See [task documentation](../ingestion/tasks.md) for more details.|
+|`state`|String|按任务状态过滤任务列表，有效选项为 `running`、`complete`、`waiting` 和 `pending`。|
+| `datasource`|String| 按 Druid 数据源过滤返回的任务。|
+| `createdTimeInterval`|String (ISO-8601)| 返回在指定时间间隔内创建的任务。适用于所有状态的任务。时间间隔的起点包含在内，终点不包含在内。如果未设置，已完成的任务将仅限于在 [`druid.indexer.storage.recentlyFinishedThreshold`](../configuration/index.md#overlord-operations)（默认 24 小时）内创建的任务。时间间隔字符串请使用 `_` 作为分隔符，不要使用 `/`。例如，`2023-06-27_2023-06-28`。|
+| `max`|Integer|返回的 `complete` 任务的最大数量。仅当 `state` 设置为 `complete` 时生效。|
+| `type`|String|按任务类型过滤任务。更多详情请参阅[任务文档](../ingestion/tasks.md)。|
 
-#### Responses
+#### 响应 {#responses}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"1"},{"label":"400 BAD REQUEST","value":"2"},{"label":"500 SERVER ERROR","value":"3"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"1"},{"label":"400 请求错误","value":"2"},{"label":"500 服务器错误","value":"3"}]'>
 
 <TabItem value="1">
 
 
 <br/>
 
-*Successfully retrieved list of tasks*
+*成功获取任务列表*
 
 </TabItem>
 <TabItem value="2">
@@ -72,7 +71,7 @@ The endpoint supports a set of optional query parameters to filter results.
 
 <br/>
 
-*Invalid `state` query parameter value*
+*`state` 查询参数的值无效*
 
 </TabItem>
 <TabItem value="3">
@@ -80,21 +79,21 @@ The endpoint supports a set of optional query parameters to filter results.
 
 <br/>
 
-*Invalid query parameter*
+*查询参数无效*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request}
 
-The following example shows how to retrieve a list of tasks filtered with the following query parameters:
-* State: `complete`
-* Datasource: `wikipedia_api`
-* Time interval: between `2015-09-12` and `2015-09-13`
-* Max entries returned: `10`
-* Task type: `query_worker`
+以下示例演示如何使用以下查询参数检索过滤后的任务列表：
+* 状态：`complete`
+* 数据源：`wikipedia_api`
+* 时间间隔：介于 `2015-09-12` 与 `2015-09-13` 之间
+* 返回的最大条目数：`10`
+* 任务类型：`query_worker`
 
 <Tabs :tabs='[{"label":"cURL","value":"4"},{"label":"HTTP","value":"5"}]'>
 
@@ -117,10 +116,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   [
@@ -183,34 +182,34 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get an array of complete tasks
+### 获取已完成任务数组 {#get-an-array-of-complete-tasks}
 
-Retrieves an array of completed tasks in the Druid cluster. This is functionally equivalent to `/druid/indexer/v1/tasks?state=complete`. For definitions of the response properties, see the [Tasks table](../querying/sql-metadata-tables.md#tasks-table).
+检索 Druid 集群中已完成任务的数组。其功能与 `/druid/indexer/v1/tasks?state=complete` 等效。有关响应属性的定义，请参阅 [Tasks 表](../querying/sql-metadata-tables.md#tasks-table)。
 
-#### URL
+#### URL {#url-1}
 
 `GET` `/druid/indexer/v1/completeTasks`
 
-#### Query parameters
+#### 查询参数 {#query-parameters-1}
 
-The endpoint supports the following optional query parameter.
+该端点支持以下可选查询参数。
 
-|Parameter|Type|Description|
+|参数|类型|描述|
 |---|---|---|
-| `n`|Integer|Maximum number of tasks to return.|
+| `n`|Integer|返回任务的最大数量。|
 
-To use other filters, use [`/druid/indexer/v1/tasks?state=complete`](#get-an-array-of-tasks) instead.
+如需使用其他过滤条件，请改用 [`/druid/indexer/v1/tasks?state=complete`](#get-an-array-of-tasks)。
 
-#### Responses
+#### 响应 {#responses-1}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"6"},{"label":"404 NOT FOUND","value":"7"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"6"},{"label":"404 未找到","value":"7"}]'>
 
 <TabItem value="6">
 
 
 <br/>
 
-*Successfully retrieved list of complete tasks*
+*成功获取已完成任务列表*
 
 </TabItem>
 <TabItem value="7">
@@ -218,14 +217,14 @@ To use other filters, use [`/druid/indexer/v1/tasks?state=complete`](#get-an-arr
 
 <br/>
 
-*Request sent to incorrect service*
+*请求发送到了错误的服务*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-1}
 
 <Tabs :tabs='[{"label":"cURL","value":"8"},{"label":"HTTP","value":"9"}]'>
 
@@ -248,10 +247,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-1}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   [
@@ -296,41 +295,41 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get an array of running tasks
+### 获取运行中任务数组 {#get-an-array-of-running-tasks}
 
-Retrieves an array of running task objects in the Druid cluster. It is functionally equivalent to `/druid/indexer/v1/tasks?state=running`. For definitions of the response properties, see the [Tasks table](../querying/sql-metadata-tables.md#tasks-table).
+检索 Druid 集群中正在运行的任务对象数组。其功能与 `/druid/indexer/v1/tasks?state=running` 等效。有关响应属性的定义，请参阅 [Tasks 表](../querying/sql-metadata-tables.md#tasks-table)。
 
-#### URL
+#### URL {#url-2}
 
 `GET` `/druid/indexer/v1/runningTasks`
 
-#### Query parameters
+#### 查询参数 {#query-parameters-2}
 
-The endpoint supports the following optional query parameter.
+该端点支持以下可选查询参数。
 
-|Parameter|Type|Description|
+|参数|类型|描述|
 |---|---|---|
-| `type`|String|Filter tasks by task type. See [task documentation](../ingestion/tasks.md) for more details.|
+| `type`|String|按任务类型过滤任务。更多详情请参阅[任务文档](../ingestion/tasks.md)。|
 
-To use other filters, use [`/druid/indexer/v1/tasks?state=running`](#get-an-array-of-tasks) instead.
+如需使用其他过滤条件，请改用 [`/druid/indexer/v1/tasks?state=running`](#get-an-array-of-tasks)。
 
-#### Responses
+#### 响应 {#responses-2}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"10"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"10"}]'>
 
 <TabItem value="10">
 
 
 <br/>
 
-*Successfully retrieved list of running tasks*
+*成功获取运行中任务列表*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-2}
 
 <Tabs :tabs='[{"label":"cURL","value":"11"},{"label":"HTTP","value":"12"}]'>
 
@@ -354,10 +353,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </Tabs>
 
 
-#### Sample response
+#### 示例响应 {#sample-response-2}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   [
@@ -384,35 +383,35 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get an array of waiting tasks
+### 获取等待中任务数组 {#get-an-array-of-waiting-tasks}
 
-Retrieves an array of waiting tasks in the Druid cluster. It is functionally equivalent to `/druid/indexer/v1/tasks?state=waiting`. For definitions of the response properties, see the [Tasks table](../querying/sql-metadata-tables.md#tasks-table).
+检索 Druid 集群中等待中任务的数组。其功能与 `/druid/indexer/v1/tasks?state=waiting` 等效。有关响应属性的定义，请参阅 [Tasks 表](../querying/sql-metadata-tables.md#tasks-table)。
 
-#### URL
+#### URL {#url-3}
 
 `GET` `/druid/indexer/v1/waitingTasks`
 
-#### Query parameters
+#### 查询参数 {#query-parameters-3}
 
-The endpoint doesn't support any query parameters. To filter the results, use [`/druid/indexer/v1/tasks?state=waiting`](#get-an-array-of-tasks) instead.
+该端点不支持任何查询参数。如需过滤结果，请改用 [`/druid/indexer/v1/tasks?state=waiting`](#get-an-array-of-tasks)。
 
-#### Responses
+#### 响应 {#responses-3}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"13"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"13"}]'>
 
 <TabItem value="13">
 
 
 <br/>
 
-*Successfully retrieved list of waiting tasks*
+*成功获取等待中任务列表*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-3}
 
 <Tabs :tabs='[{"label":"cURL","value":"14"},{"label":"HTTP","value":"15"}]'>
 
@@ -435,10 +434,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-3}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   [
@@ -501,35 +500,35 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get an array of pending tasks
+### 获取待处理任务数组 {#get-an-array-of-pending-tasks}
 
-Retrieves an array of pending tasks in the Druid cluster. It is functionally equivalent to `/druid/indexer/v1/tasks?state=pending`. For definitions of the response properties, see the [Tasks table](../querying/sql-metadata-tables.md#tasks-table).
+检索 Druid 集群中待处理任务的数组。其功能与 `/druid/indexer/v1/tasks?state=pending` 等效。有关响应属性的定义，请参阅 [Tasks 表](../querying/sql-metadata-tables.md#tasks-table)。
 
-#### URL
+#### URL {#url-4}
 
 `GET` `/druid/indexer/v1/pendingTasks`
 
-#### Query parameters
+#### 查询参数 {#query-parameters-4}
 
-The endpoint doesn't support any query parameters. To filter the results, use [`/druid/indexer/v1/tasks?state=pending`](#get-an-array-of-tasks) instead.
+该端点不支持任何查询参数。如需过滤结果，请改用 [`/druid/indexer/v1/tasks?state=pending`](#get-an-array-of-tasks)。
 
-#### Responses
+#### 响应 {#responses-4}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"16"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"16"}]'>
 
 <TabItem value="16">
 
 
 <br/>
 
-*Successfully retrieved list of pending tasks*
+*成功获取待处理任务列表*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-4}
 
 <Tabs :tabs='[{"label":"cURL","value":"17"},{"label":"HTTP","value":"18"}]'>
 
@@ -552,10 +551,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-4}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   [
@@ -600,24 +599,24 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get task payload
+### 获取任务负载 {#get-task-payload}
 
-Retrieves the payload of a task given the task ID. It returns a JSON object with the task ID and payload that includes task configuration details and relevant specifications associated with the execution of the task.
+根据任务 ID 检索任务的负载。返回一个 JSON 对象，其中包含任务 ID 以及负载。负载包含与任务执行相关的配置详情和规范。
 
-#### URL
+#### URL {#url-5}
 
 `GET` `/druid/indexer/v1/task/{taskId}`
 
-#### Responses
+#### 响应 {#responses-5}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"19"},{"label":"404 NOT FOUND","value":"20"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"19"},{"label":"404 未找到","value":"20"}]'>
 
 <TabItem value="19">
 
 
 <br/>
 
-*Successfully retrieved payload of task*
+*成功获取任务负载*
 
 </TabItem>
 <TabItem value="20">
@@ -625,16 +624,16 @@ Retrieves the payload of a task given the task ID. It returns a JSON object with
 
 <br/>
 
-*Cannot find task with ID*
+*找不到该 ID 对应的任务*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-5}
 
-The following examples shows how to retrieve the task payload of a task with the specified ID `index_parallel_wikipedia_short_iajoonnd_2023-07-07T17:53:12.174Z`.
+以下示例演示如何检索 ID 为 `index_parallel_wikipedia_short_iajoonnd_2023-07-07T17:53:12.174Z` 的任务的负载。
 
 <Tabs :tabs='[{"label":"cURL","value":"21"},{"label":"HTTP","value":"22"}]'>
 
@@ -658,10 +657,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </Tabs>
 
 
-#### Sample response
+#### 示例响应 {#sample-response-5}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -812,24 +811,24 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get task status
+### 获取任务状态 {#get-task-status}
 
-Retrieves the status of a task given the task ID. It returns a JSON object with the task's status code, runner status, task type, datasource, and other relevant metadata.
+根据任务 ID 检索任务的状态。返回一个 JSON 对象，其中包含任务的状态码、运行器状态、任务类型、数据源以及其他相关元数据。
 
-#### URL
+#### URL {#url-6}
 
 `GET` `/druid/indexer/v1/task/{taskId}/status`
 
-#### Responses
+#### 响应 {#responses-6}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"23"},{"label":"404 NOT FOUND","value":"24"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"23"},{"label":"404 未找到","value":"24"}]'>
 
 <TabItem value="23">
 
 
 <br/>
 
-*Successfully retrieved task status*
+*成功获取任务状态*
 
 </TabItem>
 <TabItem value="24">
@@ -837,16 +836,16 @@ Retrieves the status of a task given the task ID. It returns a JSON object with 
 
 <br/>
 
-*Cannot find task with ID*
+*找不到该 ID 对应的任务*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-6}
 
-The following examples shows how to retrieve the status of a task with the specified ID `query-223549f8-b993-4483-b028-1b0d54713cad`.
+以下示例演示如何检索 ID 为 `query-223549f8-b993-4483-b028-1b0d54713cad` 的任务的状态。
 
 <Tabs :tabs='[{"label":"cURL","value":"25"},{"label":"HTTP","value":"26"}]'>
 
@@ -870,10 +869,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </Tabs>
 
 
-#### Sample response
+#### 示例响应 {#sample-response-6}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -897,20 +896,20 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get task segments
+### 获取任务段 {#get-task-segments}
 
 :::info
- This API is not supported anymore and always returns a 404 response.
- Use the metric `segment/added/bytes` instead to identify the segment IDs committed by a task.
+ 该 API 已不再支持，始终返回 404 响应。
+ 请改用指标 `segment/added/bytes` 来识别任务提交的段 ID。
 :::
 
-#### URL
+#### URL {#url-7}
 
 `GET` `/druid/indexer/v1/task/{taskId}/segments`
 
-#### Responses
+#### 响应 {#responses-7}
 
-<Tabs :tabs='[{"label":"404 NOT FOUND","value":"27"}]'>
+<Tabs :tabs='[{"label":"404 未找到","value":"27"}]'>
 
 <TabItem value="27">
 
@@ -926,9 +925,9 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-7}
 
-The following examples shows how to retrieve the task segment of the task with the specified ID `query-52a8aafe-7265-4427-89fe-dc51275cc470`.
+以下示例演示如何检索 ID 为 `query-52a8aafe-7265-4427-89fe-dc51275cc470` 的任务的任务段。
 
 <Tabs :tabs='[{"label":"cURL","value":"28"},{"label":"HTTP","value":"29"}]'>
 
@@ -951,45 +950,45 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-7}
 
-A successful request returns a `200 OK` response and an array of the task segments.
+成功的请求将返回 `200 OK` 响应以及任务段数组。
 
-### Get task log
+### 获取任务日志 {#get-task-log}
 
-Retrieves the event log associated with a task. It returns a list of logged events during the lifecycle of the task. The endpoint is useful for providing information about the execution of the task, including any errors or warnings raised.
+检索与任务关联的事件日志。它返回任务生命周期内记录的事件列表。该端点有助于提供任务执行情况的信息，包括引发的任何错误或警告。
 
-Task logs are automatically retrieved from the Middle Manager/Indexer or in long-term storage. For reference, see [Task logs](../ingestion/tasks.md#task-logs).
+任务日志会自动从 Middle Manager/Indexer 或长期存储中检索。参考信息请参阅[任务日志](../ingestion/tasks.md#task-logs)。
 
-#### URL
+#### URL {#url-8}
 
 `GET` `/druid/indexer/v1/task/{taskId}/log`
 
-#### Query parameters
+#### 查询参数 {#query-parameters-5}
 
-* `offset` (optional)
-    * Type: Int
-    * Exclude the first passed in number of entries from the response.
+* `offset`（可选）
+    * 类型：Int
+    * 从响应中排除前面指定数量的条目。
 
-#### Responses
+#### 响应 {#responses-8}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"30"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"30"}]'>
 
 <TabItem value="30">
 
 
 <br/>
 
-*Successfully retrieved task log*
+*成功获取任务日志*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-8}
 
-The following examples shows how to retrieve the task log of a task with the specified ID `index_kafka_social_media_0e905aa31037879_nommnaeg`.
+以下示例演示如何检索 ID 为 `index_kafka_social_media_0e905aa31037879_nommnaeg` 的任务的日志。
 
 <Tabs :tabs='[{"label":"cURL","value":"31"},{"label":"HTTP","value":"32"}]'>
 
@@ -1012,10 +1011,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-8}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
     2023-07-03T22:11:17,891 INFO [qtp1251996697-122] org.apache.druid.indexing.seekablestream.SeekableStreamIndexTaskRunner - Sequence[index_kafka_social_media_0e905aa31037879_0] end offsets updated from [{0=9223372036854775807}] to [{0=230985}].
@@ -1080,33 +1079,33 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get task completion report
+### 获取任务完成报告 {#get-task-completion-report}
 
-Retrieves a [task completion report](../ingestion/tasks.md#task-reports) for a task. It returns a JSON object with information about the number of rows ingested, and any parse exceptions that Druid raised.
+检索任务的[任务完成报告](../ingestion/tasks.md#task-reports)。返回一个 JSON 对象，其中包含摄取的行数以及 Druid 引发的任何解析异常。
 
-#### URL
+#### URL {#url-9}
 
 `GET` `/druid/indexer/v1/task/{taskId}/reports`
 
-#### Responses
+#### 响应 {#responses-9}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"33"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"33"}]'>
 
 <TabItem value="33">
 
 
 <br/>
 
-*Successfully retrieved task report*
+*成功获取任务报告*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-9}
 
-The following examples shows how to retrieve the completion report of a task with the specified ID `query-52a8aafe-7265-4427-89fe-dc51275cc470`.
+以下示例演示如何检索 ID 为 `query-52a8aafe-7265-4427-89fe-dc51275cc470` 的任务的完成报告。
 
 <Tabs :tabs='[{"label":"cURL","value":"34"},{"label":"HTTP","value":"35"}]'>
 
@@ -1129,10 +1128,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-9}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1168,28 +1167,28 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-## Task operations
+## 任务操作 {#task-operations}
 
-### Submit a task
+### 提交任务 {#submit-a-task}
 
-Submits a JSON-based ingestion spec or supervisor spec to the Overlord. It returns the task ID of the submitted task. For information on creating an ingestion spec, refer to the [ingestion spec reference](../ingestion/ingestion-spec.md).
+向 Overlord 提交基于 JSON 的摄取规范或 supervisor 规范。返回所提交任务的任务 ID。有关创建摄取规范的信息，请参阅[摄取规范参考](../ingestion/ingestion-spec.md)。
 
-Note that for most batch ingestion use cases, you should use the [SQL-ingestion API](./sql-ingestion-api.md) instead of JSON-based batch ingestion.
+请注意，对于大多数批量摄取场景，应使用 [SQL 摄取 API](./sql-ingestion-api.md)，而不是基于 JSON 的批量摄取。
 
-#### URL
+#### URL {#url-10}
 
 `POST` `/druid/indexer/v1/task`
 
-#### Responses
+#### 响应 {#responses-10}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"36"},{"label":"400 BAD REQUEST","value":"37"},{"label":"415 UNSUPPORTED MEDIA TYPE","value":"38"},{"label":"500 Server Error","value":"39"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"36"},{"label":"400 请求错误","value":"37"},{"label":"415 不支持的媒体类型","value":"38"},{"label":"500 服务器错误","value":"39"}]'>
 
 <TabItem value="36">
 
 
 <br/>
 
-*Successfully submitted task*
+*成功提交任务*
 
 </TabItem>
 <TabItem value="37">
@@ -1197,7 +1196,7 @@ Note that for most batch ingestion use cases, you should use the [SQL-ingestion 
 
 <br/>
 
-*Missing information in query*
+*查询中缺少信息*
 
 </TabItem>
 <TabItem value="38">
@@ -1205,7 +1204,7 @@ Note that for most batch ingestion use cases, you should use the [SQL-ingestion 
 
 <br/>
 
-*Incorrect request body media type*
+*请求体的媒体类型不正确*
 
 </TabItem>
 <TabItem value="39">
@@ -1213,16 +1212,16 @@ Note that for most batch ingestion use cases, you should use the [SQL-ingestion 
 
 <br/>
 
-*Unexpected token or characters in request body*
+*请求体中包含意外的标记或字符*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-10}
 
-The following request is an example of submitting a task to create a datasource named `"wikipedia auto"`.
+以下请求是提交任务以创建名为 “wikipedia auto” 的数据源的示例。
 
 <Tabs :tabs='[{"label":"cURL","value":"40"},{"label":"HTTP","value":"41"}]'>
 
@@ -1329,10 +1328,10 @@ Content-Length: 952
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-10}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1342,24 +1341,24 @@ Content-Length: 952
 
 </details>
 
-### Shut down a task
+### 关闭任务 {#shut-down-a-task}
 
-Shuts down a task if it not already complete. Returns a JSON object with the ID of the task that was shut down successfully.
+如果任务尚未完成，则关闭该任务。返回一个 JSON 对象，其中包含成功关闭的任务的 ID。
 
-#### URL
+#### URL {#url-11}
 
 `POST` `/druid/indexer/v1/task/{taskId}/shutdown`
 
-#### Responses
+#### 响应 {#responses-11}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"42"},{"label":"404 NOT FOUND","value":"43"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"42"},{"label":"404 未找到","value":"43"}]'>
 
 <TabItem value="42">
 
 
 <br/>
 
-*Successfully shut down task*
+*成功关闭任务*
 
 </TabItem>
 <TabItem value="43">
@@ -1367,16 +1366,16 @@ Shuts down a task if it not already complete. Returns a JSON object with the ID 
 
 <br/>
 
-*Cannot find task with ID or task is no longer running*
+*找不到该 ID 对应的任务，或任务已不再运行*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-11}
 
-The following request shows how to shut down a task with the ID `query-52as 8aafe-7265-4427-89fe-dc51275cc470`.
+以下请求演示如何关闭 ID 为 `query-52as 8aafe-7265-4427-89fe-dc51275cc470` 的任务。
 
 <Tabs :tabs='[{"label":"cURL","value":"44"},{"label":"HTTP","value":"45"}]'>
 
@@ -1399,10 +1398,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-11}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1412,24 +1411,24 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Shut down all tasks for a datasource
+### 关闭数据源的所有任务 {#shut-down-all-tasks-for-a-datasource}
 
-Shuts down all tasks for a specified datasource. If successful, it returns a JSON object with the name of the datasource whose tasks are shut down.
+关闭指定数据源的所有任务。成功时返回一个 JSON 对象，其中包含所关闭任务所属数据源的名称。
 
-#### URL
+#### URL {#url-12}
 
 `POST` `/druid/indexer/v1/datasources/{datasource}/shutdownAllTasks`
 
-#### Responses
+#### 响应 {#responses-12}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"46"},{"label":"404 NOT FOUND","value":"47"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"46"},{"label":"404 未找到","value":"47"}]'>
 
 <TabItem value="46">
 
 
 <br/>
 
-*Successfully shut down tasks*
+*成功关闭任务*
 
 </TabItem>
 <TabItem value="47">
@@ -1437,16 +1436,16 @@ Shuts down all tasks for a specified datasource. If successful, it returns a JSO
 
 <br/>
 
-*Error or datasource does not have a running task*
+*发生错误，或该数据源没有正在运行的任务*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-12}
 
-The following request is an example of shutting down all tasks for datasource `wikipedia_auto`.
+以下请求是关闭数据源 `wikipedia_auto` 的所有任务的示例。
 
 <Tabs :tabs='[{"label":"cURL","value":"48"},{"label":"HTTP","value":"49"}]'>
 
@@ -1469,10 +1468,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-12}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1482,46 +1481,46 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Handoff streaming tasks on a worker early
+### 提前交接 worker 上的流式任务 {#handoff-streaming-tasks-on-a-worker-early}
 
-Queues early handoff for every streaming ingestion task running on one Middle Manager (`index_kafka`, `index_kinesis`, `index_rabbit`). `{host}` is `MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT`, the worker identity registered with the Overlord, the same value used by worker enable and disable. Compact, kill, and batch index tasks are skipped; they have no early-handoff path. To hand off a subset of task groups, use [handoff task groups for a supervisor early](supervisor-api.md#handoff-task-groups-for-a-supervisor-early).
+将某个 Middle Manager（`index_kafka`、`index_kinesis`、`index_rabbit`）上运行的所有流式摄取任务排入提前交接队列。`{host}` 为 `MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT`，即在 Overlord 注册的 worker 标识，与启用和禁用 worker 时使用的值相同。压缩、kill 和批量索引任务会被跳过，因为它们没有提前交接路径。如需交接部分任务组，请使用[提前交接 supervisor 的任务组](supervisor-api.md#handoff-task-groups-for-a-supervisor-early)。
 
-This is a best-effort API. It does not shut down the worker, kill tasks, or terminate supervisors. To move streaming work off this worker, [disable the Middle Manager](service-status-api.md#disable-middle-manager) first; otherwise the supervisor may assign the replacement tasks back to it. Handoff uses the same supervisor notice path as supervisor task-group handoff: pause, persist, publish, then wait for Historicals. Only task groups that have a running task on this worker are queued. Other groups of the same supervisor on other workers are left running. Replicas of a selected task group on another worker still publish, which is existing task-group handoff behavior.
+这是一个尽力而为的 API。它不会关闭 worker、kill 任务或终止 supervisor。如需将流式工作从此 worker 迁移出去，请先[禁用 Middle Manager](service-status-api.md#disable-middle-manager)；否则 supervisor 可能会将替代任务重新分配回该 worker。交接与 supervisor 任务组交接使用相同的 supervisor 通知路径：暂停、持久化、发布，然后等待 Historical 加载。只有在该 worker 上有正在运行任务的任务组才会被排入队列。同一 supervisor 在其他 worker 上的任务组保持运行。选定任务组在另一 worker 上的副本仍会发布，这是现有任务组交接的既有行为。
 
-#### URL
+#### URL {#url-13}
 
 `POST` `/druid/indexer/v1/worker/MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT/handoff`
 
-#### Responses
+#### 响应 {#responses-13}
 
-<Tabs :tabs='[{"label":"202 ACCEPTED","value":"80"},{"label":"404 NOT FOUND","value":"82"},{"label":"503 SERVICE UNAVAILABLE","value":"83"}]'>
+<Tabs :tabs='[{"label":"202 已接受","value":"80"},{"label":"404 未找到","value":"82"},{"label":"503 服务不可用","value":"83"}]'>
 
 <TabItem value="80">
 
 <br/>
 
-*202 means notices were accepted, not that handoff finished. `taskGroups` is the set that was queued (empty if none). `skipped` lists seekable-stream task ids that were not queued. Reasons are `missing_taskGroupId`, `missing_supervisorId`, `supervisor_not_found`, and `handoff_unsupported`. Compact, kill, and batch tasks are omitted from `skipped`.*
+*202 表示通知已被接受，并不代表交接已完成。`taskGroups` 为已排入队列的任务组集合（若无则为空）。`skipped` 列出未排入队列的 seekable-stream 任务 ID。原因包括 `missing_taskGroupId`、`missing_supervisorId`、`supervisor_not_found` 和 `handoff_unsupported`。压缩、kill 和批量任务不会出现在 `skipped` 中。*
 
 </TabItem>
 <TabItem value="82">
 
 <br/>
 
-*No worker is registered with that host.*
+*没有 worker 在该主机上注册。*
 
 </TabItem>
 <TabItem value="83">
 
 <br/>
 
-*This Overlord is not the leader.*
+*此 Overlord 不是 leader。*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-13}
 
-The following example hands off streaming tasks on worker `MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT`.
+以下示例对 worker `MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT` 上的流式任务执行交接。
 
 <Tabs :tabs='[{"label":"cURL","value":"84"},{"label":"HTTP","value":"85"}]'>
 
@@ -1544,10 +1543,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-13}
 
 <details>
-  <summary>202 Accepted</summary>
+  <summary>202 已接受</summary>
 
   ```json
   {
@@ -1564,26 +1563,26 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-## Task management
+## 任务管理 {#task-management}
 
-### Retrieve status objects for tasks
+### 检索任务的状态对象 {#retrieve-status-objects-for-tasks}
 
-Retrieves list of task status objects for list of task ID strings in request body. It returns a set of JSON objects with the status, duration, location of each task, and any error messages.
+根据请求体中的任务 ID 字符串列表，检索任务状态对象的列表。返回一组 JSON 对象，其中包含每个任务的状态、持续时间、位置以及任何错误信息。
 
-#### URL
+#### URL {#url-14}
 
 `POST` `/druid/indexer/v1/taskStatus`
 
-#### Responses
+#### 响应 {#responses-14}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"50"},{"label":"415 UNSUPPORTED MEDIA TYPE","value":"51"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"50"},{"label":"415 不支持的媒体类型","value":"51"}]'>
 
 <TabItem value="50">
 
 
 <br/>
 
-*Successfully retrieved status objects*
+*成功获取状态对象*
 
 </TabItem>
 <TabItem value="51">
@@ -1591,16 +1590,16 @@ Retrieves list of task status objects for list of task ID strings in request bod
 
 <br/>
 
-*Missing request body or incorrect request body type*
+*缺少请求体或请求体类型不正确*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-14}
 
-The following request is an example of retrieving status objects for task ID `index_parallel_wikipedia_auto_jndhkpbo_2023-06-26T17:23:05.308Z` and `index_parallel_wikipedia_auto_jbgiianh_2023-06-26T23:17:56.769Z` .
+以下请求是检索任务 ID 为 `index_parallel_wikipedia_auto_jndhkpbo_2023-06-26T17:23:05.308Z` 和 `index_parallel_wikipedia_auto_jbgiianh_2023-06-26T23:17:56.769Z` 的状态对象的示例。
 
 <Tabs :tabs='[{"label":"cURL","value":"52"},{"label":"HTTP","value":"53"}]'>
 
@@ -1630,10 +1629,10 @@ Content-Length: 134
 </Tabs>
 
 
-#### Sample response
+#### 示例响应 {#sample-response-14}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1664,36 +1663,36 @@ Content-Length: 134
 
 </details>
 
-### Clean up pending segments for a datasource
+### 清理数据源的待处理段 {#clean-up-pending-segments-for-a-datasource}
 
-Manually clean up pending segments table in metadata storage for `datasource`. It returns a JSON object response with
-`numDeleted` for the number of rows deleted from the pending segments table. This API is used by the
-`druid.coordinator.kill.pendingSegments.on` [Coordinator setting](../configuration/index.md#data-management)
-which automates this operation to perform periodically.
+手动清理元数据存储中 `datasource` 的待处理段表。返回一个 JSON 对象响应，其中 
+`numDeleted` 表示从待处理段表中删除的行数。该 API 由 
+`druid.coordinator.kill.pendingSegments.on` [Coordinator 配置项](../configuration/index.md#data-management)使用，
+该配置项会定期自动执行此操作。
 
-#### URL
+#### URL {#url-15}
 
 `DELETE` `/druid/indexer/v1/pendingSegments/{datasource}`
 
-#### Responses
+#### 响应 {#responses-15}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"54"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"54"}]'>
 
 <TabItem value="54">
 
 
 <br/>
 
-*Successfully deleted pending segments*
+*成功删除待处理段*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-15}
 
-The following request is an example of cleaning up pending segments for the `wikipedia_api` datasource.
+以下请求是清理 `wikipedia_api` 数据源待处理段的示例。
 
 <Tabs :tabs='[{"label":"cURL","value":"55"},{"label":"HTTP","value":"56"}]'>
 
@@ -1716,10 +1715,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-15}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {

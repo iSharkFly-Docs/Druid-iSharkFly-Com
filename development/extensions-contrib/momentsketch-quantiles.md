@@ -1,6 +1,5 @@
 ---
 title: "Moment Sketches for Approximate Quantiles module"
-untranslated: true
 ---
 
 <!--
@@ -22,18 +21,18 @@ untranslated: true
   ~ under the License.
   -->
 
-# Moment Sketches for Approximate Quantiles module
+# 用于近似分位数模块的 Moment Sketch
 
-This module provides aggregators for approximate quantile queries using the [momentsketch](https://github.com/stanford-futuredata/momentsketch) library.
-The momentsketch provides coarse quantile estimates with less space and aggregation time overheads than traditional sketches, approaching the performance of counts and sums by reconstructing distributions from computed statistics.
+本模块提供基于 [momentsketch](https://github.com/stanford-futuredata/momentsketch) 库的聚合器，用于近似分位数查询。
+与传统 sketch 相比，momentsketch 以更少的空间和聚合时间开销提供粗略的分位数估计，通过从已计算的统计量重建分布，其性能接近计数和求和。
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions)它。
 
-### Aggregator
+### 聚合器 {#aggregator}
 
-The result of the aggregation is a momentsketch that is the union of all sketches either built from raw data or read from the segments.
+聚合的结果是一个 momentsketch，它是所有从原始数据构建或从段中读取的 sketch 的并集。
 
-The `momentSketch` aggregator operates over raw data while the `momentSketchMerge` aggregator should be used when aggregating precomputed sketches.
+`momentSketch` 聚合器处理原始数据，而在聚合预先计算的 sketch 时应使用 `momentSketchMerge` 聚合器。
 
 ```json
 {
@@ -45,17 +44,17 @@ The `momentSketch` aggregator operates over raw data while the `momentSketchMerg
  }
 ```
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|type|Type of aggregator desired. Either "momentSketch" or "momentSketchMerge" |yes|
-|name|A String for the output (result) name of the calculation.|yes|
-|fieldName|A String for the name of the input field (can contain sketches or raw numeric values).|yes|
-|k|Parameter that determines the accuracy and size of the sketch. Higher k means higher accuracy but more space to store sketches. Usable range is generally [3,15] |no, defaults to 13.|
-|compress|Flag for whether the aggregator compresses numeric values using arcsinh. Can improve robustness to skewed and long-tailed distributions, but reduces accuracy slightly on more uniform distributions.| no, defaults to true
+|type|所需聚合器的类型。可为 "momentSketch" 或 "momentSketchMerge" |是|
+|name|计算结果（输出）名称的字符串。|是|
+|fieldName|输入字段名称的字符串（可以包含 sketch 或原始数值）。|是|
+|k|决定 sketch 精度和大小的参数。k 越大，精度越高，但存储 sketch 所需的空间越多。通常可用范围为 [3,15] |否，默认为 13。|
+|compress|聚合器是否使用 arcsinh 压缩数值的标志。可以提高对偏斜和长尾分布的稳健性，但会略微降低较均匀分布的精度。| 否，默认为 true|
 
-### Post Aggregators
+### 后聚合器 {#post-aggregators}
 
-Users can query for a set of quantiles using the `momentSketchSolveQuantiles` post-aggregator on the sketches created by the `momentSketch` or `momentSketchMerge` aggregators.
+用户可以对 `momentSketch` 或 `momentSketchMerge` 聚合器创建的 sketch 使用 `momentSketchSolveQuantiles` 后聚合器，查询一组分位数。
 
 ```json
 {
@@ -66,7 +65,7 @@ Users can query for a set of quantiles using the `momentSketchSolveQuantiles` po
 }
 ```
 
-Users can also query for the min/max of a distribution:
+用户还可以查询分布的最小值或最大值：
 
 ```json
 {
@@ -76,8 +75,8 @@ Users can also query for the min/max of a distribution:
 }
 ```
 
-### Example
-As an example of a query with sketches pre-aggregated at ingestion time, one could set up the following aggregator at ingest:
+### 示例 {#example}
+作为在摄取时预聚合 sketch 的查询示例，可以在摄取时设置如下聚合器：
 
 ```json
 {
@@ -89,7 +88,7 @@ As an example of a query with sketches pre-aggregated at ingestion time, one cou
 }
 ```
 
-and make queries using the following aggregator + post-aggregator:
+然后使用以下聚合器和后聚合器进行查询：
 
 ```json
 {

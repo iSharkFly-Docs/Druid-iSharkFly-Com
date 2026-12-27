@@ -1,6 +1,5 @@
 ---
 title: "HDFS"
-untranslated: true
 ---
 
 <!--
@@ -24,21 +23,20 @@ untranslated: true
 
 # HDFS
 
-To use this Apache&circledR; Druid extension, [include](../../configuration/extensions.md#loading-extensions) `druid-hdfs-storage` in the extensions load list and run druid processes with `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service_account_keyfile` in the environment.
+要使用该 Apache&circledR; Druid 扩展，请在扩展加载列表中[加载](../../configuration/extensions.md#loading-extensions) `druid-hdfs-storage`，并在环境变量中设置 `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service_account_keyfile` 后再启动 Druid 进程。
 
-## Deep Storage
+## 深度存储 {#deep-storage}
 
-### Configuration for HDFS
+### HDFS 配置 {#configuration-for-hdfs}
 
-|Property|Possible Values|Description|Default|
+|属性|可选值|描述|默认值|
 |--------|---------------|-----------|-------|
-|`druid.storage.type`|hdfs||Must be set.|
-|`druid.storage.storageDirectory`||Directory for storing segments.|Must be set.|
-|`druid.storage.compressionFormat`|`zip`, `lz4`, `none`|The compression format applied to segments in HDFS deep storage. Supported values are `zip` (ZIP-compressed segment archive), `lz4` (LZ4-compressed segment archive), and `none` (store segment files directly as a directory without creating an archive).|`zip`|
-|`druid.hadoop.security.kerberos.principal`|`druid@EXAMPLE.COM`| Principal user name |empty|
-|`druid.hadoop.security.kerberos.keytab`|`/etc/security/keytabs/druid.headlessUser.keytab`|Path to keytab file|empty|
+|`druid.storage.type`|hdfs||必须设置。|
+|`druid.storage.storageDirectory`||用于存储段的目录。|必须设置。|
+|`druid.storage.compressionFormat`|`zip`、`lz4`、`none`|应用于 HDFS 深度存储中段的压缩格式。支持的值为 `zip`（ZIP 压缩的段归档）、`lz4`（LZ4 压缩的段归档）以及 `none`（直接以目录形式存储段文件，不创建归档）。|`zip`|
+|`druid.hadoop.security.kerberos.principal`|`druid@EXAMPLE.COM`| 主体用户名 |空|
+|`druid.hadoop.security.kerberos.keytab`|`/etc/security/keytabs/druid.headlessUser.keytab`|keytab 文件的路径|空|
 
-Besides the above settings, you also need to include all Hadoop configuration files (such as `core-site.xml`, `hdfs-site.xml`)
-in the Druid classpath. One way to do this is copying all those files under `${DRUID_HOME}/conf/_common`.
+除上述设置外，还需要将所有 Hadoop 配置文件（如 `core-site.xml`、`hdfs-site.xml`）包含在 Druid 的类路径中。一种方法是将这些文件全部复制到 `${DRUID_HOME}/conf/_common` 目录下。
 
-If you want to eagerly authenticate against a secured hadoop/hdfs cluster you must set `druid.hadoop.security.kerberos.principal` and `druid.hadoop.security.kerberos.keytab`, this is an alternative to the cron job method that runs `kinit` command periodically.
+如果你希望对受安全保护的 hadoop/hdfs 集群进行主动认证，必须设置 `druid.hadoop.security.kerberos.principal` 和 `druid.hadoop.security.kerberos.keytab`。这是定期运行 `kinit` 命令的 cron 任务方式的替代方案。

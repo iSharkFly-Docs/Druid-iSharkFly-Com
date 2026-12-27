@@ -1,6 +1,5 @@
 ---
 title: "Kafka Emitter"
-untranslated: true
 ---
 
 <!--
@@ -24,37 +23,36 @@ untranslated: true
 
 # Kafka Emitter
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `kafka-emitter` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `kafka-emitter`。
 
-## Introduction
+## 简介 {#introduction}
 
-This extension emits Druid metrics to [Apache Kafka](https://kafka.apache.org) directly with JSON format.<br />
-Currently, Kafka has not only their nice ecosystem but also consumer API readily available.
-So, If you currently use Kafka, It's easy to integrate various tool or UI
-to monitor the status of your Druid cluster with this extension.
+此扩展以 JSON 格式将 Druid 指标直接发送到 [Apache Kafka](https://kafka.apache.org)。<br />
+Kafka 不仅拥有出色的生态系统，还提供了现成的 consumer API。
+因此，如果你目前正在使用 Kafka，就可以借助此扩展轻松集成各种工具或 UI，来监控 Druid 集群的状态。
 
-## Configuration
+## 配置 {#configuration}
 
-All the configuration parameters for the Kafka emitter are under `druid.emitter.kafka`.
+Kafka emitter 的所有配置参数都位于 `druid.emitter.kafka` 下。
 
-| Property                                           | Description                                                                                                                               | Required | Default               |
+| 属性                                           | 描述                                                                                                                                      | 是否必需 | 默认值                  |
 |----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|-----------|-----------------------|
-| `druid.emitter.kafka.bootstrap.servers`            | Comma-separated Kafka broker. (`[hostname:port],[hostname:port]...`)                                                                      | yes       | none                  |
-| `druid.emitter.kafka.event.types`                  | Comma-separated event types. <br/>Supported types are `alerts`, `metrics`, `requests`, and `segment_metadata`.                            | no        | `["metrics", "alerts"]` |
-| `druid.emitter.kafka.metric.topic`                 | Kafka topic name for emitter's target to emit service metrics. If `event.types` contains `metrics`, this field cannot be empty.           | no        | none                  |
-| `druid.emitter.kafka.alert.topic`                  | Kafka topic name for emitter's target to emit alerts. If `event.types` contains `alerts`, this field cannot empty.                        | no        | none                  |
-| `druid.emitter.kafka.request.topic`                | Kafka topic name for emitter's target to emit request logs. If `event.types` contains `requests`, this field cannot be empty.             | no        | none                  |
-| `druid.emitter.kafka.segmentMetadata.topic`        | Kafka topic name for emitter's target to emit segment metadata. If `event.types` contains `segment_metadata`, this field cannot be empty. | no        | none                  |
-| `druid.emitter.kafka.producer.config`              | JSON configuration to set additional properties to Kafka producer.                                                                        | no        | none                  |
-| `druid.emitter.kafka.clusterName`                  | Optional value to specify the name of your Druid cluster. It can help make groups in your monitoring environment.                         | no        | none                  |
-| `druid.emitter.kafka.extra.dimensions` | Optional JSON configuration to specify a map of extra string dimensions for the events emitted. These can help make groups in your monitoring environment. | no | none |
-| `druid.emitter.kafka.producer.hiddenProperties`    | JSON configuration to specify sensitive Kafka producer properties such as username and password.  This property accepts a [DynamicConfigProvider](../../operations/dynamic-config-provider.md) implementation. | no | none |
-| `druid.emitter.kafka.producer.shutdownTimeout`    | Duration in milliseconds the Kafka producer waits for pending requests to finish before shutting down. | no | Long.MAX_VALUE |
-| `druid.emitter.kafka.samplingRate` | Integer from 0 to 100: the percentage of matching metric events to keep. `100` keeps every event; `0` drops every matching event. Decimal values aren't supported. See [Metric sampling](#metric-sampling). | no | 100 |
-| `druid.emitter.kafka.sampledMetrics` | JSON array of metric names to sample, such as `["query/time"]`. Names must match exactly. If empty, sampling applies to all metrics. | no | `[]` |
-| `druid.emitter.kafka.sampledServiceTypes` | JSON array of services to sample, such as `["druid/broker"]`. If empty, sampling applies to all services. | no | `[]` |
+| `druid.emitter.kafka.bootstrap.servers`            | 以逗号分隔的 Kafka broker 列表（`[hostname:port],[hostname:port]...`）。                                                                      | 是       | 无                  |
+| `druid.emitter.kafka.event.types`                  | 以逗号分隔的事件类型。<br/>支持的类型有 `alerts`、`metrics`、`requests` 和 `segment_metadata`。                                            | 否        | `["metrics", "alerts"]` |
+| `druid.emitter.kafka.metric.topic`                 | emitter 发送服务指标的目标 Kafka topic 名称。如果 `event.types` 包含 `metrics`，则此字段不能为空。           | 否        | 无                  |
+| `druid.emitter.kafka.alert.topic`                  | emitter 发送告警的目标 Kafka topic 名称。如果 `event.types` 包含 `alerts`，则此字段不能为空。                        | 否        | 无                  |
+| `druid.emitter.kafka.request.topic`                | emitter 发送请求日志的目标 Kafka topic 名称。如果 `event.types` 包含 `requests`，则此字段不能为空。             | 否        | 无                  |
+| `druid.emitter.kafka.segmentMetadata.topic`        | emitter 发送段元数据的目标 Kafka topic 名称。如果 `event.types` 包含 `segment_metadata`，则此字段不能为空。 | 否        | 无                  |
+| `druid.emitter.kafka.producer.config`              | 用于为 Kafka producer 设置其他属性的 JSON 配置。                                                                        | 否        | 无                  |
+| `druid.emitter.kafka.clusterName`                  | 可选值，用于指定 Druid 集群的名称。有助于在监控环境中对数据进行分组。                         | 否        | 无                  |
+| `druid.emitter.kafka.extra.dimensions` | 可选的 JSON 配置，用于为发送的事件指定额外的字符串维度映射。这些维度有助于在监控环境中对数据进行分组。 | 否 | 无 |
+| `druid.emitter.kafka.producer.hiddenProperties`    | 用于指定敏感 Kafka producer 属性（例如用户名和密码）的 JSON 配置。此属性接受 [DynamicConfigProvider](../../operations/dynamic-config-provider.md) 的实现。 | 否 | 无 |
+| `druid.emitter.kafka.producer.shutdownTimeout`    | Kafka producer 在关闭前等待待处理请求完成的时长（毫秒）。 | 否 | Long.MAX_VALUE |
+| `druid.emitter.kafka.samplingRate` | 0 到 100 之间的整数：要保留的匹配指标事件的百分比。`100` 保留所有事件；`0` 丢弃所有匹配事件。不支持小数值。请参阅[指标采样](#metric-sampling)。 | 否 | 100 |
+| `druid.emitter.kafka.sampledMetrics` | 要采样的指标名称的 JSON 数组，例如 `["query/time"]`。名称必须完全匹配。如果为空，则对所有指标进行采样。 | 否 | `[]` |
+| `druid.emitter.kafka.sampledServiceTypes` | 要采样的服务的 JSON 数组，例如 `["druid/broker"]`。如果为空，则对所有服务进行采样。 | 否 | `[]` |
 
-### Example
+### 示例 {#example}
 
 ```
 druid.emitter.kafka.bootstrap.servers=hostname1:9092,hostname2:9092
@@ -68,20 +66,20 @@ druid.emitter.kafka.extra.dimensions={"region":"us-east-1","environment":"prePro
 druid.emitter.kafka.producer.hiddenProperties={"config":{"sasl.jaas.config": "org.apache.kafka.common.security.plain.PlainLoginModule required username=\\"KV...NI\\" password=\\"gA3...n6a/\\";"}}
 ```
 
-### Metric sampling
+### 指标采样 {#metric-sampling}
 
-High-traffic clusters can emit a large volume of metric events. Metrics such as `query/time` are emitted for every query. To reduce Kafka produce volume, network traffic, and storage, the Kafka emitter can drop a percentage of metric events before they reach the Kafka producer.
+高流量集群可能会发送大量指标事件。例如，每个查询都会发送 `query/time` 等指标。为了减少 Kafka 生产的数据量、网络流量和存储空间，Kafka emitter 可以在指标事件到达 Kafka producer 之前丢弃一定比例的指标事件。
 
-Sampling works as follows:
+采样的工作方式如下：
 
-- Only metric events are sampled. Alerts, request logs, and segment metadata events are always emitted.
-- A metric event is sampled only if its metric name is in `sampledMetrics` and its service is in `sampledServiceTypes`. An empty list matches everything.
-- Metric events that don't match are always emitted.
-- If a matching event has an `id` dimension, such as the query ID, the decision to keep or drop it is based on a hash of that ID. Every metric for the same query is then kept or dropped together. Events without an `id` dimension are kept at random.
+- 只对指标事件进行采样。告警、请求日志和段元数据事件始终会被发送。
+- 只有当指标名称位于 `sampledMetrics` 中且其服务位于 `sampledServiceTypes` 中时，指标事件才会被采样。空列表表示匹配所有。
+- 不匹配的指标事件始终会被发送。
+- 如果匹配的事件具有 `id` 维度（例如查询 ID），则保留或丢弃该事件的决定基于该 ID 的哈希值。这样，同一查询的所有指标要么一起保留，要么一起丢弃。没有 `id` 维度的事件则随机保留。
 
-Every five minutes, the emitter logs how many metric events it emitted and how many it dropped because of sampling.
+每五分钟，emitter 会记录它发送了多少指标事件，以及因采样而丢弃了多少事件。
 
-The following example keeps 10% of query metrics from Brokers:
+以下示例保留来自 Broker 的查询指标中的 10%：
 
 ```
 druid.emitter.kafka.samplingRate=10
@@ -90,5 +88,5 @@ druid.emitter.kafka.sampledServiceTypes=["druid/broker"]
 ```
 
 :::info
-Sampling changes absolute counts. When you count sampled events or sum their values, scale the result by `100 / samplingRate` to estimate the totals. Distributions such as percentiles don't need scaling.
+采样会改变绝对计数。统计采样事件的数量或对其值求和时，请将结果乘以 `100 / samplingRate` 来估算总量。百分位数等分布类指标无需缩放。
 :::

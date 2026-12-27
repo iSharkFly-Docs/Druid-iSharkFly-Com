@@ -1,6 +1,5 @@
 ---
-title: "Spectator Histogram module"
-untranslated: true
+title: "Spectator Histogram 模块"
 ---
 
 <!--
@@ -22,131 +21,92 @@ untranslated: true
   ~ under the License.
   -->
 
-# Spectator Histogram module
+# Spectator Histogram 模块
 
-## Summary
-This module provides Apache Druid approximate histogram aggregators and percentile
-post-aggregators based on Spectator fixed-bucket histograms.
+## 概述 {#summary}
+该模块基于 Spectator 固定分桶直方图，提供 Apache Druid 的近似直方图聚合器和百分位数后聚合器。
 
-Consider SpectatorHistogram to compute percentile approximations. This extension has a reduced storage footprint compared to the [DataSketches extension](../extensions-core/datasketches-extension.md), which results in smaller segment sizes, faster loading from deep storage, and lower memory usage. This extension provides fast and accurate queries on large datasets at low storage cost.
+计算百分位数近似值时可以考虑使用 SpectatorHistogram。与 [DataSketches 扩展](../extensions-core/datasketches-extension.md)相比，该扩展的存储占用更小，因此段文件更小、从深度存储加载更快、内存占用也更低。该扩展能够以较低的存储成本，对大规模数据集提供快速且准确的查询。
 
-This aggregator only applies when your raw data contains positive long integer values. Do not use this aggregator if you have negative values in your data.
+该聚合器仅适用于原始数据为正长整数的场景。如果数据中包含负值，请勿使用该聚合器。
 
-In the Druid instance shown below, the example Wikipedia dataset is loaded 3 times.
-* `wikipedia` contains the dataset ingested as is, without rollup
-* `wikipedia_spectator` contains the dataset with a single extra metric column of type `spectatorHistogram` for the `added` column
-* `wikipedia_datasketch` contains the dataset with a single extra metric column of type `quantilesDoublesSketch` for the `added` column
+在下图所示的 Druid 实例中，示例 Wikipedia 数据集被加载了 3 次：
+* `wikipedia` 包含按原样摄取、未做 rollup 的数据集
+* `wikipedia_spectator` 包含数据集，并为 `added` 列额外添加了一个类型为 `spectatorHistogram` 的指标列
+* `wikipedia_datasketch` 包含数据集，并为 `added` 列额外添加了一个类型为 `quantilesDoublesSketch` 的指标列
 
-Spectator histograms average just 6 extra bytes per row, while the `quantilesDoublesSketch`
-adds 48 bytes per row. This represents an eightfold reduction in additional storage size for spectator histograms.
+Spectator 直方图平均每行只增加约 6 字节，而 `quantilesDoublesSketch` 每行增加 48 字节。这意味着 Spectator 直方图的额外存储空间减少为原来的八分之一。
 
-![Comparison of datasource sizes in web console](../../en/assets/spectator-histogram-size-comparison.png)
+![Web 控制台中数据源大小的对比](../../en/assets/spectator-histogram-size-comparison.png)
 
-As rollup improves, so does the size savings. For example, when you ingest the Wikipedia dataset
-with day-grain query granularity and remove all dimensions except `countryName`,
-this results in a segment that has just 106 rows. The base segment has 87 bytes per row.
-Compare the following bytes per row for SpectatorHistogram versus DataSketches:
-* An additional `spectatorHistogram` column adds 27 bytes per row on average.
-* An additional `quantilesDoublesSketch` column adds 255 bytes per row.
+rollup 效果越好，节省的空间就越多。例如，在摄取 Wikipedia 数据集时，如果将查询粒度设为天，并移除除 `countryName` 以外的所有维度，结果段只有 106 行。基础段每行占用 87 字节。以下是 SpectatorHistogram 与 DataSketches 每行字节数的对比：
+* 额外的 `spectatorHistogram` 列平均每行增加 27 字节。
+* 额外的 `quantilesDoublesSketch` 列每行增加 255 字节。
 
-SpectatorHistogram reduces the additional storage size by 9.4 times in this example.
-Storage gains will differ per dataset depending on the variance and rollup of the data.
+在此示例中，SpectatorHistogram 将额外存储空间减少为原来的 9.4 倍。
+实际的存储收益取决于数据集的方差和 rollup 情况，因数据集而异。
 
-## Background
-[Spectator](https://netflix.github.io/atlas-docs/spectator/) is a simple library
-for instrumenting code to record dimensional time series data.
-It was built, primarily, to work with [Atlas](https://netflix.github.io/atlas-docs/).
-Atlas was developed by Netflix to manage dimensional time series data for near
-real-time operational insight.
+## 背景 {#background}
+[Spectator](https://netflix.github.io/atlas-docs/spectator/) 是一个简单的库，用于对代码进行埋点，以记录多维时间序列数据。
+它主要是为配合 [Atlas](https://netflix.github.io/atlas-docs/) 而开发的。
+Atlas 由 Netflix 开发，用于管理多维时间序列数据，以提供接近实时的运维洞察。
 
-With the [Atlas-Druid](https://github.com/Netflix-Skunkworks/iep-apps/tree/main/atlas-druid)
-service, it's possible to use the power of Atlas queries, backed by Druid as a
-data store to benefit from high-dimensionality and high-cardinality data.
+借助 [Atlas-Druid](https://github.com/Netflix-Skunkworks/iep-apps/tree/main/atlas-druid) 服务，可以使用 Atlas 查询的强大功能，并以 Druid 作为数据存储，从而充分利用高维度、高基数的数据。
 
-SpectatorHistogram is designed for efficient parallel aggregations while still
-allowing for filtering and grouping by dimensions. 
-It provides similar functionality to the built-in DataSketches `quantilesDoublesSketch` aggregator, but is
-opinionated to maintain higher absolute accuracy at smaller values.
-Larger values have lower absolute accuracy; however, relative accuracy is maintained across the range.
-See [Bucket boundaries](#histogram-bucket-boundaries) for more information.
-The SpectatorHistogram is optimized for typical measurements from cloud services and web apps,
-such as page load time, transferred bytes, response time, and request latency.
+SpectatorHistogram 专为高效的并行聚合而设计，同时仍支持按维度进行过滤和分组。
+它提供的功能与内置的 DataSketches `quantilesDoublesSketch` 聚合器类似，但在设计上更注重在较小数值上保持更高的绝对精度。
+较大数值的绝对精度较低，但在整个数值范围内都能保持相对精度。
+更多信息请参阅[分桶边界](#histogram-bucket-boundaries)。
+SpectatorHistogram 针对云服务和 Web 应用的典型测量值进行了优化，例如页面加载时间、传输字节数、响应时间和请求延迟。
 
-Through some trade-offs SpectatorHistogram provides a significantly more compact
-representation with the same aggregation performance and accuracy as
-DataSketches Quantiles Sketch. Note that results depend on the dataset.
-Also see the [limitations](#limitations] of this extension.
+通过一些取舍，SpectatorHistogram 提供了明显更紧凑的表示形式，同时在聚合性能和精度上与 DataSketches Quantiles Sketch 相当。注意，实际结果取决于数据集。
+另请参阅该扩展的[限制](#limitations])。
 
-## Limitations
-* Supports positive long integer values within the range of [0, 2^53). Negatives are
-coerced to 0.
-* Does not support decimals.
-* Generates 276 fixed buckets with increasing bucket widths. In practice, the observed error of computed percentiles ranges from 0.1% to 3%, exclusive. See [Bucket boundaries](#histogram-bucket-boundaries) for the full list of bucket boundaries.
+## 限制 {#limitations}
+* 支持范围为 [0, 2^53) 的正长整数。负数会被强制转换为 0。
+* 不支持小数。
+* 生成 276 个宽度递增的固定分桶。实际中，计算出的百分位数的观测误差范围为 0.1% 到 3%（不含两端）。完整的分桶边界列表请参阅[分桶边界](#histogram-bucket-boundaries)。
 
 :::tip
-If these limitations don't work for your use case, then use [DataSketches](../extensions-core/datasketches-extension.md) instead.
+如果这些限制不适用于你的使用场景，请改用 [DataSketches](../extensions-core/datasketches-extension.md)。
 :::
 
-## Functionality
-The SpectatorHistogram aggregator can generate histograms from raw numeric
-values as well as aggregating or combining pre-aggregated histograms generated using
-the SpectatorHistogram aggregator itself.
-While you can generate histograms on the fly at query time, it is generally more
-performant to generate histograms during ingestion and then combine them at
-query time. This is especially true where rollup is enabled. It may be misleading or 
-incorrect to generate histograms from already rolled-up summed data.
+## 功能 {#functionality}
+SpectatorHistogram 聚合器既可以从原始数值生成直方图，也可以对由 SpectatorHistogram 聚合器自身生成的预聚合直方图进行聚合或合并。
+虽然可以在查询时即时生成直方图，但通常在摄取时生成直方图，然后在查询时进行合并，性能会更好。启用 rollup 时尤其如此。若基于已经 rollup 过的求和数据生成直方图，结果可能会产生误导或不正确。
 
-The module provides postAggregators, `percentileSpectatorHistogram` (singular) and
-`percentilesSpectatorHistogram` (plural), to compute approximate 
-percentiles from histograms generated by the SpectatorHistogram aggregator.
-Again, these postAggregators can be used to compute percentiles from raw numeric
-values via the SpectatorHistogram aggregator or from pre-aggregated histograms.
+该模块提供了两个后聚合器：`percentileSpectatorHistogram`（单数）和 `percentilesSpectatorHistogram`（复数），用于根据 SpectatorHistogram 聚合器生成的直方图计算近似百分位数。
+同样，这些后聚合器既可以通过 SpectatorHistogram 聚合器从原始数值计算百分位数，也可以基于预聚合的直方图计算。
 
-> If you're only using the aggregator to compute percentiles from raw numeric values,
-then you can use the built-in quantilesDoublesSketch aggregator instead. The performance
-and accuracy are comparable. However, the DataSketches aggregator supports negative values,
-and you don't need to download an additional extension.
- 
-An aggregated SpectatorHistogram can also be queried using a `longSum` or `doubleSum`
-aggregator to retrieve the population of the histogram. This is effectively the count
-of the number of values that were aggregated into the histogram. This flexibility can
-avoid the need to maintain a separate metric for the count of values.
+> 如果你只是使用该聚合器从原始数值计算百分位数，那么也可以改用内置的 quantilesDoublesSketch 聚合器。两者的性能和精度相当。不过，DataSketches 聚合器支持负值，并且无需下载额外的扩展。
 
-For high-frequency measurements, you may need to pre-aggregate data at the client prior
-to sending into Druid. For example, if you're measuring individual image render times
-on an image-heavy website, you may want to aggregate the render times for a page-view
-into a single histogram prior to sending to Druid in real-time. This can reduce the
-amount of data that's needed to send from the client across the wire.
+已聚合的 SpectatorHistogram 还可以使用 `longSum` 或 `doubleSum` 聚合器查询，以获取直方图的总体数量。这实际上就是被聚合进直方图的值的个数。这种灵活性可以避免额外维护一个用于统计数量的指标。
 
-SpectatorHistogram supports ingesting pre-aggregated histograms in real-time and batch.
-They can be sent as a JSON map, keyed by the spectator bucket ID and the value is the
-count of values. This is the same format as the serialized JSON representation of the
-histogram. The keys need not be ordered or contiguous. For example:
+对于高频测量，你可能需要在将数据发送到 Druid 之前先在客户端进行预聚合。例如，如果你要测量图片较多的网站上每张图片的渲染时间，可以在实时发送到 Druid 之前，将一次页面浏览中的渲染时间聚合为一个直方图。这样可以减少从客户端通过网络发送的数据量。
+
+SpectatorHistogram 支持实时和批量摄取预聚合的直方图。它们可以以 JSON 映射的形式发送，键为 Spectator 分桶 ID，值为对应的数值个数。这与直方图序列化后的 JSON 表示形式相同。键无需有序或连续。例如：
 
 ```json
 { "4":  8, "5": 15, "6": 37, "7": 9, "8": 3, "10": 1, "13": 1 }
 ```
 
-## Loading the extension
-To use SpectatorHistogram, make sure you [include](../../configuration/extensions.md#loading-extensions) the extension in your config file:
+## 加载扩展 {#loading-the-extension}
+要使用 SpectatorHistogram，请确保在配置文件中[引入](../../configuration/extensions.md#loading-extensions)该扩展：
 
 ```
 druid.extensions.loadList=["druid-spectator-histogram"]
 ```
 
-## Native Query Components
+## 原生查询组件 {#native-query-components}
 
-The following sections describe the aggregators and post-aggregators for use with [native Druid queries](../../querying/querying.md).
+以下各节介绍可与[原生 Druid 查询](../../querying/querying.md)配合使用的聚合器和后聚合器。
 
-### Aggregators
+### 聚合器 {#aggregators}
 
-The result of the aggregation is a histogram that is built by ingesting numeric values from
-the raw data, or from combining pre-aggregated histograms. The result is represented in 
-JSON format where the keys are the bucket index and the values are the count of entries
-in that bucket.
+聚合的结果是一个直方图，它通过摄取原始数据中的数值，或合并预聚合的直方图而构建。结果以 JSON 格式表示，其中键为分桶索引，值为该分桶中的条目数。
 
-The buckets are defined as per the Spectator [PercentileBuckets](https://github.com/Netflix/spectator/blob/main/spectator-api/src/main/java/com/netflix/spectator/api/histogram/PercentileBuckets.java) specification.
-See [Histogram bucket boundaries](#histogram-bucket-boundaries) for the full list of bucket boundaries.
+分桶的定义遵循 Spectator [PercentileBuckets](https://github.com/Netflix/spectator/blob/main/spectator-api/src/main/java/com/netflix/spectator/api/histogram/PercentileBuckets.java) 规范。
+完整的分桶边界列表请参阅[直方图分桶边界](#histogram-bucket-boundaries)。
 ```js
   // The set of buckets is generated by using powers of 4 and incrementing by one-third of the
   // previous power of 4 in between as long as the value is less than the next power of 4 minus
@@ -164,23 +124,15 @@ See [Histogram bucket boundaries](#histogram-bucket-boundaries) for the full lis
   // ...
 ```
 
-There are multiple aggregator types included, all of which are based on the same
-underlying implementation. If you use the Atlas-Druid service, the different types
-signal the service on how to handle the resulting data from a query.
+该模块包含多种聚合器类型，它们都基于相同的底层实现。如果使用 Atlas-Druid 服务，不同的类型会告知该服务应如何处理查询返回的结果。
 
-* spectatorHistogramTimer signals that the histogram is representing
-a collection of timer values. It is recommended to normalize timer values to nanoseconds
-at, or prior to, ingestion. If queried via the Atlas-Druid service, it will
-normalize timers to second resolution at query time as a more natural unit of time
-for human consumption.
-* spectatorHistogram and spectatorHistogramDistribution are generic histograms that
-can be used to represent any measured value without units. No normalization is
-required or performed.
+* spectatorHistogramTimer 表示该直方图代表的是一组计时器值。建议在摄取时或摄取之前将计时器值统一为纳秒。如果通过 Atlas-Druid 服务查询，它会在查询时将计时器值统一为秒级精度，以便于人类理解。
+* spectatorHistogram 和 spectatorHistogramDistribution 是通用直方图，可用于表示任何不带单位的测量值。不会进行任何单位归一化。
 
-### `spectatorHistogram` aggregator
-Alias: `spectatorHistogramDistribution`, `spectatorHistogramTimer`
+### `spectatorHistogram` 聚合器 {#spectatorhistogram-aggregator}
+别名：`spectatorHistogramDistribution`、`spectatorHistogramTimer`
 
-To aggregate at query time:
+在查询时进行聚合：
 ```
 {
   "type" : "spectatorHistogram",
@@ -189,14 +141,14 @@ To aggregate at query time:
  }
 ```
 
-| Property  | Description                                                                                                  | Required? |
-|-----------|--------------------------------------------------------------------------------------------------------------|-----------|
-| type      | This String must be one of "spectatorHistogram", "spectatorHistogramTimer", "spectatorHistogramDistribution" | yes       |
-| name      | A String for the output (result) name of the aggregation.                                                    | yes       |
-| fieldName | A String for the name of the input field containing raw numeric values or pre-aggregated histograms.         | yes       |
+| 属性 | 描述 | 是否必需 |
+|----------|--------------------------------------------------------------------------------------------------------------|-----------|
+| type | 该字符串必须是 "spectatorHistogram"、"spectatorHistogramTimer"、"spectatorHistogramDistribution" 之一 | 是 |
+| name | 聚合结果（输出）名称的字符串。 | 是 |
+| fieldName | 包含原始数值或预聚合直方图的输入字段名称的字符串。 | 是 |
 
-### `longSum`, `doubleSum` and `floatSum` aggregators
-To get the population size (count of events contributing to the histogram):
+### `longSum`、`doubleSum` 和 `floatSum` 聚合器 {#longsum-doublesum-and-floatsum-aggregators}
+用于获取总体数量（对直方图有贡献的事件计数）：
 ```
 {
   "type" : "longSum",
@@ -205,16 +157,16 @@ To get the population size (count of events contributing to the histogram):
  }
 ```
 
-| Property  | Description                                                                    | Required? |
-|-----------|--------------------------------------------------------------------------------|-----------|
-| type      | Must be "longSum", "doubleSum", or "floatSum".                                 | yes       |
-| name      | A String for the output (result) name of the aggregation.                      | yes       |
-| fieldName | A String for the name of the input field containing pre-aggregated histograms. | yes       |
+| 属性 | 描述 | 是否必需 |
+|----------|--------------------------------------------------------------------------------|-----------|
+| type | 必须为 "longSum"、"doubleSum" 或 "floatSum"。 | 是 |
+| name | 聚合结果（输出）名称的字符串。 | 是 |
+| fieldName | 包含预聚合直方图的输入字段名称的字符串。 | 是 |
 
-### Post Aggregators
+### 后聚合器 {#post-aggregators}
 
-#### Percentile (singular)
-This returns a single percentile calculation based on the distribution of the values in the aggregated histogram.
+#### 百分位数（单个） {#percentile-singular}
+基于已聚合直方图中的值分布，返回单个百分位数的计算结果。
 
 ```
 {
@@ -228,15 +180,15 @@ This returns a single percentile calculation based on the distribution of the va
 }
 ```
 
-| Property   | Description                                                 | Required? |
+| 属性 | 描述 | 是否必需 |
 |------------|-------------------------------------------------------------|-----------|
-| type       | This String should always be "percentileSpectatorHistogram" | yes       |
-| name       | A String for the output (result) name of the calculation.   | yes       |
-| field      | A field reference pointing to the aggregated histogram.     | yes       |
-| percentile | A single decimal percentile between 0.0 and 100.0           | yes       |
+| type | 该字符串应始终为 "percentileSpectatorHistogram" | 是 |
+| name | 计算结果（输出）名称的字符串。 | 是 |
+| field | 指向已聚合直方图的字段引用。 | 是 |
+| percentile | 介于 0.0 和 100.0 之间的单个小数百分位数 | 是 |
 
-#### Percentiles (multiple)
-This returns an array of percentiles corresponding to those requested.
+#### 百分位数（多个） {#percentiles-multiple}
+返回与所请求百分位数对应的数组。
 
 ```
 {
@@ -250,15 +202,9 @@ This returns an array of percentiles corresponding to those requested.
 }
 ```
 
-> It's more efficient to request multiple percentiles in a single query
-than to request individual percentiles in separate queries. This array-based
-helper is provided for convenience and has a marginal performance benefit over
-using the singular percentile post-aggregator multiple times within a query.
-The more expensive part of the query is the aggregation of the histogram.
-The post-aggregation calculations all happen on the same aggregated histogram.
+> 在一次查询中请求多个百分位数，比在多次查询中分别请求单个百分位数更高效。这个基于数组的辅助功能是为了方便使用而提供的，与在同一查询中多次使用单个百分位数后聚合器相比，性能上仅有微小的优势。耗费资源较多的部分是直方图的聚合。后聚合的计算都基于同一个已聚合的直方图进行。
 
-The results contain arrays matching the length and order of the requested
-array of percentiles.
+结果中包含的数组，其长度和顺序与所请求的百分位数数组一致。
 
 ```
 "percentilesAdded": [
@@ -269,16 +215,16 @@ array of percentiles.
 ]
 ```
 
-| Property    | Description                                                  | Required? |
+| 属性 | 描述 | 是否必需 |
 |-------------|--------------------------------------------------------------|-----------|
-| type        | This String should always be "percentilesSpectatorHistogram" | yes       |
-| name        | A String for the output (result) name of the calculation.    | yes       |
-| field       | A field reference pointing to the aggregated histogram.      | yes       |
-| percentiles | Non-empty array of decimal percentiles between 0.0 and 100.0 | yes       |
+| type | 该字符串应始终为 "percentilesSpectatorHistogram" | 是 |
+| name | 计算结果（输出）名称的字符串。 | 是 |
+| field | 指向已聚合直方图的字段引用。 | 是 |
+| percentiles | 非空的、介于 0.0 和 100.0 之间的小数百分位数数组 | 是 |
 
-#### Count Post-Aggregator
+#### 计数后聚合器 {#count-post-aggregator}
 
-This returns the total count of observations (data points) that were recorded in the histogram. This is useful for understanding the population size without needing a separate count metric.
+返回直方图中记录的观测值（数据点）的总数。无需单独的计数指标，即可了解总体大小。
 
 ```json
 {
@@ -291,31 +237,31 @@ This returns the total count of observations (data points) that were recorded in
 }
 ```
 
-| Property | Description                                                | Required? |
+| 属性 | 描述 | 是否必需 |
 |----------|------------------------------------------------------------|-----------|
-| type     | This String should always be "countSpectatorHistogram"     | yes       |
-| name     | A String for the output (result) name of the calculation.  | yes       |
-| field    | A field reference pointing to the aggregated histogram.    | yes       |
+| type | 该字符串应始终为 "countSpectatorHistogram" | 是 |
+| name | 计算结果（输出）名称的字符串。 | 是 |
+| field | 指向已聚合直方图的字段引用。 | 是 |
 
-## SQL Functions
+## SQL 函数 {#sql-functions}
 
-In addition to the native query aggregators and post-aggregators, this extension provides SQL functions for easier use in Druid SQL queries.
+除原生查询的聚合器和后聚合器外，该扩展还提供了 SQL 函数，便于在 Druid SQL 查询中使用。
 
-### SPECTATOR_COUNT
+### SPECTATOR_COUNT {#spectator-count}
 
-Returns the total count of observations (data points) in a Spectator histogram.
+返回 Spectator 直方图中观测值（数据点）的总数。
 
-**Syntax:**
+**语法：**
 ```sql
 SPECTATOR_COUNT(expr)
 ```
 
-**Arguments:**
-- `expr`: A numeric column to aggregate into a histogram, or a pre-aggregated Spectator histogram column.
+**参数：**
+- `expr`：要聚合为直方图的数值列，或预聚合的 Spectator 直方图列。
 
-**Returns:** BIGINT - the total number of observations or `NULL` if the histogram is null or empty.
+**返回值：** BIGINT，即观测值的总数；如果直方图为 null 或为空，则返回 `NULL`。
 
-**Example:**
+**示例：**
 ```sql
 SELECT
   SPECTATOR_COUNT(hist_added) AS total_count,
@@ -323,24 +269,24 @@ SELECT
 FROM wikipedia
 ```
 
-### SPECTATOR_PERCENTILE
+### SPECTATOR_PERCENTILE {#spectator-percentile}
 
-Computes approximate percentile values from a Spectator histogram. This function supports two forms: a single percentile or multiple percentiles.
+根据 Spectator 直方图计算近似的百分位数值。该函数支持两种形式：单个百分位数或多个百分位数。
 
-#### Single Percentile
+#### 单个百分位数 {#single-percentile}
 
-**Syntax:**
+**语法：**
 ```sql
 SPECTATOR_PERCENTILE(expr, percentile)
 ```
 
-**Arguments:**
-- `expr`: A numeric column to aggregate into a histogram, or a pre-aggregated Spectator histogram column.
-- `percentile`: A decimal value between 0 and 100 representing the desired percentile.
+**参数：**
+- `expr`：要聚合为直方图的数值列，或预聚合的 Spectator 直方图列。
+- `percentile`：表示所需百分位数的、介于 0 和 100 之间的小数。
 
-**Returns:** DOUBLE - the approximate value at the specified percentile or `NULL` if the histogram is null or empty.
+**返回值：** DOUBLE，即指定百分位数处的近似值；如果直方图为 null 或为空，则返回 `NULL`。
 
-**Example:**
+**示例：**
 ```sql
 SELECT
   SPECTATOR_PERCENTILE(hist_added, 50) AS median_added,
@@ -349,33 +295,33 @@ SELECT
 FROM wikipedia
 ```
 
-#### Multiple Percentiles (Array)
+#### 多个百分位数（数组） {#multiple-percentiles-array}
 
-**Syntax:**
+**语法：**
 ```sql
 SPECTATOR_PERCENTILE(expr, ARRAY[p1, p2, ...])
 ```
 
-**Arguments:**
-- `expr`: A numeric column to aggregate into a histogram, or a pre-aggregated Spectator histogram column.
-- `ARRAY[p1, p2, ...]`: An array of decimal values between 0 and 100 representing the desired percentiles.
+**参数：**
+- `expr`：要聚合为直方图的数值列，或预聚合的 Spectator 直方图列。
+- `ARRAY[p1, p2, ...]`：表示所需百分位数的、介于 0 和 100 之间的小数数组。
 
-**Returns:** DOUBLE ARRAY - an array of approximate values at the specified percentiles, in the same order as requested or `NULL` if the histogram is null or empty.
+**返回值：** DOUBLE ARRAY，即按所请求顺序排列的、指定百分位数处的近似值数组；如果直方图为 null 或为空，则返回 `NULL`。
 
-**Example:**
+**示例：**
 ```sql
 SELECT
   SPECTATOR_PERCENTILE(hist_added, ARRAY[25, 50, 75, 99]) AS percentiles
 FROM wikipedia
 ```
 
-This returns an array like `[200.5, 341.0, 468.5, 675.9]` representing the 25th, 50th, 75th, and 99th percentiles.
+该函数返回类似 `[200.5, 341.0, 468.5, 675.9]` 的数组，分别表示第 25、50、75 和 99 百分位数。
 
-Using the array form is more efficient than calling `SPECTATOR_PERCENTILE` multiple times for different percentiles, as the underlying histogram is only aggregated once.
+由于底层直方图只需聚合一次，因此使用数组形式比为不同百分位数多次调用 `SPECTATOR_PERCENTILE` 更高效。
 
-### Combined Example
+### 综合示例 {#combined-example}
 
-You can use both functions together in a single query. Multiple aggregations on the same column share the underlying histogram aggregator for efficiency:
+你可以在同一个查询中同时使用这两个函数。对同一列的多个聚合会共享底层的直方图聚合器，以提高效率：
 
 ```sql
 SELECT
@@ -390,7 +336,7 @@ ORDER BY observation_count DESC
 LIMIT 10
 ```
 
-Or using the array form to get multiple percentiles in a single column:
+或者使用数组形式，在单列中获取多个百分位数：
 
 ```sql
 SELECT
@@ -403,10 +349,10 @@ ORDER BY observation_count DESC
 LIMIT 10
 ```
 
-## Examples
+## 示例 {#examples}
 
-### Example Ingestion Spec
-Example of ingesting the sample Wikipedia dataset with a histogram metric column:
+### 摄取规范示例 {#example-ingestion-spec}
+以下示例演示如何摄取带有直方图指标列的示例 Wikipedia 数据集：
 ```json
 {
   "type": "index_parallel",
@@ -468,8 +414,8 @@ Example of ingesting the sample Wikipedia dataset with a histogram metric column
 }
 ```
 
-### Example Query
-Example query using the sample Wikipedia dataset:
+### 查询示例 {#example-query}
+以下示例使用示例 Wikipedia 数据集进行查询：
 ```json
 {
   "queryType": "timeseries",
@@ -506,7 +452,7 @@ Example query using the sample Wikipedia dataset:
   ]
 }
 ```
-Results in
+结果如下：
 ```json
 [
   {
@@ -532,11 +478,11 @@ Results in
 ]
 ```
 
-## Histogram bucket boundaries
-The following array lists the upper bounds of each bucket index. There are 276 buckets in total.
-The first bucket index is 0 and the last bucket index is 275.
-The bucket widths increase as the bucket index increases. This leads to a greater absolute error for larger values, but maintains a relative error of rough percentage across the number range.
-For example, the maximum error at value 10 is zero since the bucket width is 1 (the difference of `11-10`). For a value of 16,000,000,000, the bucket width is 1,431,655,768 (from `17179869184-15748213416`). This gives an error of up to ~8.9%, from `1,431,655,768/16,000,000,000*100`. In practice, the observed error of computed percentiles is in the range of (0.1%, 3%).
+## 直方图分桶边界 {#histogram-bucket-boundaries}
+以下数组列出了每个分桶索引的上界。共有 276 个分桶。
+第一个分桶索引为 0，最后一个分桶索引为 275。
+分桶宽度随分桶索引增大而增加。这会导致较大数值的绝对误差更大，但在整个数值范围内都能保持大致相当的相对误差。
+例如，在数值 10 处的最大误差为零，因为分桶宽度为 1（即 `11-10` 的差值）。对于 16,000,000,000 这个值，分桶宽度为 1,431,655,768（即 `17179869184-15748213416`）。这意味着误差最高约为 8.9%，计算方式为 `1,431,655,768/16,000,000,000*100`。实际中，计算出的百分位数的观测误差在 (0.1%, 3%) 范围内。
 ```json
 [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 21, 26, 31, 36, 41, 46,

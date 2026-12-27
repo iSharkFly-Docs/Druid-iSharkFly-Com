@@ -1,6 +1,5 @@
 ---
 title: "Delta Lake extension"
-untranslated: true
 ---
 
 <!--
@@ -22,25 +21,19 @@ untranslated: true
   ~ under the License.
   -->
 
-# Delta Lake extension
+# Delta Lake 扩展
 
-Delta Lake is an open source storage framework that enables building a
-Lakehouse architecture with various compute engines. [DeltaLakeInputSource](../../ingestion/input-sources.md#delta-lake-input-source) lets
-you ingest data stored in a Delta Lake table into Apache Druid. To use the Delta Lake extension, add the `druid-deltalake-extensions` to the list of loaded extensions.
-See [Loading extensions](../../configuration/extensions.md#loading-extensions) for more information.
+Delta Lake 是一个开源存储框架，可以结合多种计算引擎构建湖仓一体（Lakehouse）架构。[DeltaLakeInputSource](../../ingestion/input-sources.md#delta-lake-input-source) 允许你将存储在 Delta Lake 表中的数据摄取到 Apache Druid 中。要使用 Delta Lake 扩展，请将 `druid-deltalake-extensions` 添加到已加载扩展的列表中。更多信息请参阅[加载扩展](../../configuration/extensions.md#loading-extensions)。
 
-The Delta input source reads the configured Delta Lake table and extracts the underlying Delta files in the table's latest snapshot
-based on an optional Delta filter. These Delta Lake files are versioned Parquet files.
+Delta 输入源会读取已配置的 Delta Lake 表，并根据可选的 Delta 过滤器，提取该表最新快照中的底层 Delta 文件。这些 Delta Lake 文件是带版本的 Parquet 文件。
 
-## Version support
+## 版本支持 {#version-support}
 
-The Delta Lake extension uses the Delta Kernel introduced in Delta Lake 3.0.0, which is compatible with Apache Spark 3.5.x.
-Older versions are unsupported, so consider upgrading to Delta Lake 3.0.x or higher to use this extension.
+Delta Lake 扩展使用 Delta Lake 3.0.0 中引入的 Delta Kernel，该内核与 Apache Spark 3.5.x 兼容。不支持更早的版本，因此如需使用此扩展，请考虑升级到 Delta Lake 3.0.x 或更高版本。
 
-## Downloading Delta Lake extension
+## 下载 Delta Lake 扩展 {#downloading-delta-lake-extension}
 
-To download `druid-deltalake-extensions`, run the following command after replacing `<VERSION>` with the desired
-Druid version:
+要下载 `druid-deltalake-extensions`，请将 `<VERSION>` 替换为所需的 Druid 版本，然后运行以下命令：
 
 ```shell
 java \
@@ -50,4 +43,4 @@ java \
   -c "org.apache.druid.extensions.contrib:druid-deltalake-extensions:<VERSION>"
 ```
 
-See [Loading community extensions](../../configuration/extensions.md#loading-community-extensions) for more information.
+更多信息请参阅[加载社区扩展](../../configuration/extensions.md#loading-community-extensions)。
