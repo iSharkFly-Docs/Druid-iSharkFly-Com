@@ -64,7 +64,7 @@ When pretty-printed, a sample row in `nested_example_data` looks like this:
             {"type":"secondary","number":"1-460-496-4884 x887"}
         ]
     },
-    "details"{"color":"plum","price":"40.00"}
+    "details":{"color":"plum","price":40.00}
 }
 ```
 
@@ -506,9 +506,9 @@ The following example query illustrates how to use `JSON_VALUE` to extract speci
 SELECT
   product,
   department,
-  JSON_VALUE(shipTo, '$.address.country') as country,
-  JSON_VALUE(shipTo, '$.phoneNumbers[0].number') as primaryPhone,
-  JSON_VALUE(details, '$.price') as price
+  shipTo:address.country,
+  shipTo:phoneNumbers[0].number as primaryPhone,
+  details:price
 FROM nested_data_example
 ```
 

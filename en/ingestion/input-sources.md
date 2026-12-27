@@ -213,7 +213,7 @@ Properties Object:
 
 :::info
 
-If `accessKeyId` and `secretAccessKey` are not given, the default [S3 credentials provider chain](../development/extensions-core/s3.md#s3-authentication-methods) is used.
+If `accessKeyId` and `secretAccessKey` are not given, the default [S3 credentials provider chain](../development/extensions-core/s3.md#s3-authentication-methods) is used. If the Druid process sets `druid.s3.intermediateAssumeRoleArn`, the resolved credentials assume that role before assuming `assumeRoleArn`.
 
 :::
 
@@ -490,6 +490,8 @@ The `objects` property is:
 :::info[Required extension]
 To use the HDFS input source, load the extension [`druid-hdfs-storage`](../development/extensions-core/hdfs.md) in your `common.runtime.properties` file.
 :::
+
+In SQL-based ingestion, you can also read from HDFS with the [`HDFS` table function](../multi-stage-query/reference.md#hdfs-function).
 
 The HDFS input source is to support reading files directly
 from HDFS storage. File paths can be specified as an HDFS URI string or a list

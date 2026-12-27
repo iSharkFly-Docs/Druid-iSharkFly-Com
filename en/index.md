@@ -2,10 +2,11 @@
 title: "Apache Druid documentation"
 ---
 
-# Apache Druid 39.0.0 documentation
+# Apache Druid documentation (development version)
 
-This is the original English documentation of Apache Druid 39.0.0, imported from the
-[apache/druid](https://github.com/apache/druid/tree/druid-39.0.0/docs) repository.
+This is the original English documentation from the development branch of Apache Druid, at commit
+[2b45387ff7](https://github.com/apache/druid/tree/2b45387ff7ffd9f79101d88d170f70c54aff9f26/docs) (2026-12-27).
+It may describe features that are not in the latest release, 39.0.0.
 The Chinese translation is available [here](/).
 
 - [Introduction to Apache Druid](/en/design/)
@@ -137,6 +138,7 @@ The Chinese translation is available [here](/).
   - [Using query caching](/en/querying/using-caching)
   - [Set query context](/en/querying/query-context)
   - [Query context reference](/en/querying/query-context-reference)
+  - [Vectorization](/en/querying/vectorization)
 - Native query types
   - [Timeseries](/en/querying/timeseriesquery)
   - [TopN](/en/querying/topnquery)
@@ -166,6 +168,7 @@ The Chinese translation is available [here](/).
   - [Druid SQL](/en/api-reference/sql-api)
   - [SQL-based ingestion](/en/api-reference/sql-ingestion-api)
   - [JSON querying](/en/api-reference/json-querying-api)
+  - [Sampler](/en/api-reference/sampler-api)
   - [Tasks](/en/api-reference/tasks-api)
   - [Supervisors](/en/api-reference/supervisor-api)
   - [Retention rules](/en/api-reference/retention-rules-api)

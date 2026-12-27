@@ -85,7 +85,7 @@ As an example of a query with sketches pre-aggregated at ingestion time, one cou
   "name": "sketch",
   "fieldName": "value",
   "k": 10,
-  "compress": true,
+  "compress": true
 }
 ```
 
