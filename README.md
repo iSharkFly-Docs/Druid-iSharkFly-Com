@@ -10,14 +10,16 @@ npm install --prefix .vitepress --no-save --no-package-lock vitepress@1.6.3 vue@
 node .vitepress/node_modules/vitepress/bin/vitepress.js dev .
 ```
 
-英文原文放在 `en/` 目录（访问路径 `/en/`），来自 Apache Druid 官方仓库的 39.0.0 版本，请不要手工修改。需要更新时把下面的版本号换成新版本后重新导入：
+英文原文放在 `en/` 目录（访问路径 `/en/`），请不要手工修改。当前内容来自 [iSharkFly-Open/druid](https://src.sharkdat.com/iSharkFly-Open/druid) 的 `master` 分支（提交 `2b45387`，2026-12-27）。需要更新时重新导入：
 
 ```bash
-git clone --depth 1 --branch druid-39.0.0 --filter=blob:none --sparse https://github.com/apache/druid.git ../druid-src
+git clone --branch master --filter=blob:none --sparse https://src.sharkdat.com/iSharkFly-Open/druid.git ../druid-src
 git -C ../druid-src sparse-checkout set docs website
-node scripts/import-en.mjs ../druid-src
+node scripts/import-en.mjs ../druid-src 39.0.0
 node scripts/sync-zh.mjs
 ```
+
+命令中的版本号是最新的正式版本，用于文档里的下载链接等。
 
 导入脚本同时生成英文侧边栏 `.vitepress/generated/en-sidebar.json`。
 

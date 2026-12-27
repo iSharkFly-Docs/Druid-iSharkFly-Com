@@ -305,7 +305,7 @@ Host: http://ROUTER_IP:ROUTER_PORT
             "type": "dropByInterval"
         }
     ],
-    "wikipedia_api": [],
+    "wikipedia_api": []
 }
   ```
 </details>

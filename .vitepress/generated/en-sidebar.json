@@ -511,6 +511,10 @@
           {
             "text": "Query context reference",
             "link": "/en/querying/query-context-reference"
+          },
+          {
+            "text": "Vectorization",
+            "link": "/en/querying/vectorization"
           }
         ]
       },
@@ -627,6 +631,10 @@
           {
             "text": "JSON querying",
             "link": "/en/api-reference/json-querying-api"
+          },
+          {
+            "text": "Sampler",
+            "link": "/en/api-reference/sampler-api"
           },
           {
             "text": "Tasks",

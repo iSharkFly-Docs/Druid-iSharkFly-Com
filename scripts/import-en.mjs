@@ -6,6 +6,8 @@
 //   node scripts/import-en.mjs <dir> [version]
 //
 // version 省略时从 <dir> 当前所在的 git tag（druid-x.y.z）读取。
+// 也可以导入未打 tag 的分支（如 master）：此时必须给出 version（最新的正式版本号，用于下载链接等），
+// 英文首页会注明实际导入的提交。
 //
 // 生成内容：
 //   en/**                                  英文页面（会先清空 en/）
@@ -45,6 +47,14 @@ function detectVersion() {
 const DRUID_VERSION = process.argv[3] || detectVersion();
 if (!DRUID_VERSION)
   throw new Error('Cannot detect the Druid version from the git tag. Pass it as the second argument.');
+
+// HEAD 不是 version 对应的正式版本时（例如 master），记录实际导入的提交
+function detectSnapshot() {
+  const git = (...args) => execFileSync('git', ['-C', srcRepo, ...args], { encoding: 'utf8' }).trim();
+  if (git('tag', '--points-at', 'HEAD').split(/\r?\n/).includes(`druid-${DRUID_VERSION}`)) return undefined;
+  return { commit: git('rev-parse', 'HEAD'), date: git('log', '-1', '--format=%cs') };
+}
+const snapshot = detectSnapshot();
 
 const toPosix = p => p.split(path.sep).join('/');
 const sha1 = file => crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex');
@@ -173,9 +183,10 @@ function convertTabs(body) {
   return lines.join('\n');
 }
 
-// MDX 写法：import 语句、Docusaurus 专有的提示框类型
+// MDX 写法：import 语句、Docusaurus 专有的提示框类型、用注释指定的标题锚点
 function convertMdx(body) {
   return eachLine(body, line => line
+    .replace(/^(#{1,6} .*?)\s*\{\/\*\s*#([\w-]+)\s*\*\/\}\s*$/, '$1 {#$2}')
     .replace(/^import \w+ from '@(?:theme|docusaurus)\/[^']+';?\s*$/, '')
     .replace(/^(\s*):::caution\b/, '$1:::warning')
     .replace(/^(\s*):::note\b/, '$1:::info')).join('\n');
@@ -297,10 +308,18 @@ const home = [
   'title: "Apache Druid documentation"',
   '---',
   '',
-  `# Apache Druid ${DRUID_VERSION} documentation`,
-  '',
-  `This is the original English documentation of Apache Druid ${DRUID_VERSION}, imported from the`,
-  `[apache/druid](https://github.com/apache/druid/tree/druid-${DRUID_VERSION}/docs) repository.`,
+  ...(snapshot ? [
+    '# Apache Druid documentation (development version)',
+    '',
+    `This is the original English documentation from the development branch of Apache Druid, at commit`,
+    `[${snapshot.commit.slice(0, 10)}](https://github.com/apache/druid/tree/${snapshot.commit}/docs) (${snapshot.date}).`,
+    `It may describe features that are not in the latest release, ${DRUID_VERSION}.`,
+  ] : [
+    `# Apache Druid ${DRUID_VERSION} documentation`,
+    '',
+    `This is the original English documentation of Apache Druid ${DRUID_VERSION}, imported from the`,
+    `[apache/druid](https://github.com/apache/druid/tree/druid-${DRUID_VERSION}/docs) repository.`,
+  ]),
   'The Chinese translation is available [here](/).',
   '',
   ...sidebar.flatMap(group => group.items
@@ -355,7 +374,14 @@ const zhPages = [];
   }
 })(rootDir, '');
 
+// 保留之前记录的映射：旧的中文页面删除后，无法再从 zhPages 推算出来
+const movedFile = path.join(generatedDir, 'en-moved.json');
 const moved = {};
+for (const [from, to] of Object.entries(fs.existsSync(movedFile) ? JSON.parse(fs.readFileSync(movedFile, 'utf8')) : {})) {
+  const page = from.replace(/\.md$/, '');
+  const target = enPageSet.has(page) ? undefined : resolveMoved(to.replace(/\.md$/, ''));
+  if (target) moved[from] = `${target}.md`;
+}
 for (const page of zhPages.sort()) {
   if (enPageSet.has(page)) continue;
   const target = resolveMoved(page) ?? (byBasename[path.posix.basename(page)]?.length === 1 ? byBasename[path.posix.basename(page)][0] : undefined);
@@ -364,7 +390,7 @@ for (const page of zhPages.sort()) {
 
 fs.mkdirSync(generatedDir, { recursive: true });
 fs.writeFileSync(path.join(generatedDir, 'en-sidebar.json'), JSON.stringify(sidebar, null, 2) + '\n');
-fs.writeFileSync(path.join(generatedDir, 'en-moved.json'), JSON.stringify(moved, null, 2) + '\n');
+fs.writeFileSync(movedFile, JSON.stringify(Object.fromEntries(Object.entries(moved).sort()), null, 2) + '\n');
 
 console.log(`Imported ${pages.length} pages to ${toPosix(path.relative(rootDir, outDir))}/ (Druid ${DRUID_VERSION})`);
 console.log(`Assets: ${reused} reused from assets/, ${copied} copied to en/`);
