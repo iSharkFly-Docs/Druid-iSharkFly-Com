@@ -1,6 +1,5 @@
 ---
-title: "Moving Average Query"
-untranslated: true
+title: "移动平均查询"
 ---
 
 <!--
@@ -22,99 +21,99 @@ untranslated: true
   ~ under the License.
   -->
 
-# Moving Average Query
+# 移动平均查询
 
-## Overview
-**Moving Average Query** is an extension which provides support for [Moving Average](https://en.wikipedia.org/wiki/Moving_average) and other Aggregate [Window Functions](https://en.wikibooks.org/wiki/Structured_Query_Language/Window_functions) in Druid queries.
+## 概述 {#overview}
+**Moving Average Query** 是一个扩展，为 Druid 查询提供对[移动平均](https://en.wikipedia.org/wiki/Moving_average)以及其他聚合[窗口函数](https://en.wikibooks.org/wiki/Structured_Query_Language/Window_functions)的支持。
 
-These Aggregate Window Functions consume standard Druid Aggregators and outputs additional windowed aggregates called [Averagers](#averagers).
+这些聚合窗口函数以标准的 Druid 聚合器作为输入，并输出称为[平均器](#averagers)的附加窗口化聚合结果。
 
-#### High level algorithm
+#### 高层算法 {#high-level-algorithm}
 
-Moving Average encapsulates the [groupBy query](../../querying/groupbyquery.md) (Or [timeseries](../../querying/timeseriesquery.md) in case of no dimensions) in order to rely on the maturity of these query types.
+Moving Average 将 [groupBy 查询](../../querying/groupbyquery.md)（如果没有维度，则为 [timeseries](../../querying/timeseriesquery.md)）封装在内部，以便依赖这些查询类型的成熟实现。
 
-It runs the query in two main phases:
+它分两个主要阶段运行查询：
 
-1. Runs an inner [groupBy](../../querying/groupbyquery.md) or [timeseries](../../querying/timeseriesquery.md) query to compute Aggregators (i.e. daily count of events).
-2. Passes over aggregated results in Broker, in order to compute Averagers (i.e. moving 7 day average of the daily count).
+1. 运行内层的 [groupBy](../../querying/groupbyquery.md) 或 [timeseries](../../querying/timeseriesquery.md) 查询，计算聚合器（例如每日事件计数）。
+2. 在 Broker 上遍历聚合结果，计算平均器（例如每日计数的 7 天移动平均值）。
 
-#### Main enhancements provided by this extension:
-1. Functionality: Extending druid query functionality (i.e. initial introduction of Window Functions).
-2. Performance: Improving performance of such moving aggregations by eliminating multiple segment scans.
+#### 该扩展提供的主要增强功能： {#main-enhancements-provided-by-this-extension}
+1. 功能：扩展 Druid 查询功能（例如首次引入窗口函数）。
+2. 性能：通过消除多次段扫描，提升此类移动聚合的性能。
 
-#### Further reading
-[Moving Average](https://en.wikipedia.org/wiki/Moving_average)
+#### 延伸阅读 {#further-reading}
+[移动平均](https://en.wikipedia.org/wiki/Moving_average)
 
-[Window Functions](https://en.wikibooks.org/wiki/Structured_Query_Language/Window_functions)
+[窗口函数](https://en.wikibooks.org/wiki/Structured_Query_Language/Window_functions)
 
-[Analytic Functions](https://cloud.google.com/bigquery/docs/reference/standard-sql/analytic-function-concepts)
+[分析函数](https://cloud.google.com/bigquery/docs/reference/standard-sql/analytic-function-concepts)
 
 
-## Operations
+## 运维 {#operations}
 
-### Installation
-Use [pull-deps](../../operations/pull-deps.md) tool shipped with Druid to install this [extension](../../configuration/extensions.md#community-extensions) on all Druid broker and router nodes.
+### 安装 {#installation}
+使用 Druid 自带的 [pull-deps](../../operations/pull-deps.md) 工具，在所有 Druid Broker 和 Router 节点上安装该[扩展](../../configuration/extensions.md#community-extensions)。
 
 ```bash
 java -classpath "<your_druid_dir>/lib/*" org.apache.druid.cli.Main tools pull-deps -c org.apache.druid.extensions.contrib:druid-moving-average-query:{VERSION}
 ```
 
-### Enabling
-After installation, to enable this extension, just add `druid-moving-average-query` to `druid.extensions.loadList` in broker and routers' `runtime.properties` file and then restart broker and router nodes.
+### 启用 {#enabling}
+安装完成后，要启用该扩展，只需在 Broker 和 Router 的 `runtime.properties` 文件中，将 `druid-moving-average-query` 添加到 `druid.extensions.loadList` 中，然后重启 Broker 和 Router 节点。
 
-For example:
+例如：
 
 ```bash
 druid.extensions.loadList=["druid-moving-average-query"]
 ```
 
-## Configuration
-There are currently no configuration properties specific to Moving Average.
+## 配置 {#configuration}
+目前没有专属于 Moving Average 的配置属性。
 
-## Limitations
-* movingAverage is missing support for the following groupBy properties: `subtotalsSpec`, `virtualColumns`.
-* movingAverage is missing support for the following timeseries properties: `descending`.
-* movingAverage averagers consider empty buckets and null aggregation values as 0 unless otherwise noted.
+## 限制 {#limitations}
+* movingAverage 不支持以下 groupBy 属性：`subtotalsSpec`、`virtualColumns`。
+* movingAverage 不支持以下 timeseries 属性：`descending`。
+* 除非另有说明，movingAverage 的平均器会将空桶和 null 聚合值视为 0。
 
-## Query spec
-* Most properties in the query spec derived from  [groupBy query](../../querying/groupbyquery.md) / [timeseries](../../querying/timeseriesquery.md), see documentation for these query types.
+## 查询规范 {#query-spec}
+* 查询规范中的大多数属性都源自 [groupBy 查询](../../querying/groupbyquery.md)/[timeseries](../../querying/timeseriesquery.md)，具体请参阅这些查询类型的文档。
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|queryType|This String should always be "movingAverage"; this is the first thing Druid looks at to figure out how to interpret the query.|yes|
-|dataSource|A String or Object defining the data source to query, very similar to a table in a relational database. See [DataSource](../../querying/datasource.md) for more information.|yes|
-|dimensions|A JSON list of [DimensionSpec](../../querying/dimensionspecs.md) (Notice that property is optional)|no|
-|limitSpec|See [LimitSpec](../../querying/limitspec.md)|no|
-|having|See [Having](../../querying/having.md)|no|
-|granularity|A period granularity; See [Period Granularities](../../querying/granularities.md#period-granularities)|yes|
-|filter|See [Filters](../../querying/filters.md)|no|
-|aggregations|Aggregations forms the input to Averagers; See [Aggregations](../../querying/aggregations.md)|yes|
-|postAggregations|Supports only aggregations as input; See [Post Aggregations](../../querying/post-aggregations.md)|no|
-|intervals|A JSON Object representing ISO-8601 Intervals. This defines the time ranges to run the query over.|yes|
-|context|An additional JSON Object which can be used to specify certain flags.|no|
-|averagers|Defines the moving average function; See [Averagers](#averagers)|yes|
-|postAveragers|Support input of both averagers and aggregations; Syntax is identical to postAggregations (See [Post Aggregations](../../querying/post-aggregations.md))|no|
+|queryType|该字符串应始终为 "movingAverage"；这是 Druid 判断如何解释查询时首先查看的属性。|是|
+|dataSource|定义要查询的数据源的字符串或对象，与关系数据库中的表非常相似。更多信息请参阅 [DataSource](../../querying/datasource.md)。|是|
+|dimensions|[DimensionSpec](../../querying/dimensionspecs.md) 的 JSON 列表（注意，该属性是可选的）|否|
+|limitSpec|参见 [LimitSpec](../../querying/limitspec.md)|否|
+|having|参见 [Having](../../querying/having.md)|否|
+|granularity|周期粒度；参见[周期粒度](../../querying/granularities.md#period-granularities)|是|
+|filter|参见[过滤器](../../querying/filters.md)|否|
+|aggregations|聚合构成平均器的输入；参见[聚合](../../querying/aggregations.md)|是|
+|postAggregations|仅支持以聚合作为输入；参见[后聚合](../../querying/post-aggregations.md)|否|
+|intervals|表示 ISO-8601 时间间隔的 JSON 对象。它定义了查询运行的时间范围。|是|
+|context|可用于指定某些标志的附加 JSON 对象。|否|
+|averagers|定义移动平均函数；参见[平均器](#averagers)|是|
+|postAveragers|同时支持平均器和聚合作为输入；语法与 postAggregations 相同（参见[后聚合](../../querying/post-aggregations.md)）|否|
 
-## Averagers
+## 平均器 {#averagers}
 
-Averagers are used to define the Moving-Average function. Averagers are not limited to an average - they can also provide other types of window functions such as MAX()/MIN().
+平均器用于定义移动平均函数。平均器并不局限于求平均值，还可以提供其他类型的窗口函数，例如 MAX()/MIN()。
 
-### Properties
+### 属性 {#properties}
 
-These are properties which are common to all Averagers:
+以下属性是所有平均器共有的：
 
-|property|description|required?|
+|属性|描述|是否必需|
 |--------|-----------|---------|
-|type|Averager type; See [Averager types](#averager-types)|yes|
-|name|Averager name|yes|
-|fieldName|Input name (An aggregation name)|yes|
-|buckets|Number of lookback buckets (time periods), including current one. Must be >0|yes|
-|cycleSize|Cycle size; Used to calculate day-of-week option; See [Cycle size (Day of Week)](#cycle-size-day-of-week)|no, defaults to 1|
+|type|平均器类型；参见[平均器类型](#averager-types)|是|
+|name|平均器名称|是|
+|fieldName|输入名称（一个聚合的名称）|是|
+|buckets|回溯的桶（时间周期）数量，包括当前桶。必须大于 0|是|
+|cycleSize|周期大小；用于计算星期几选项；参见[周期大小（星期几）](#cycle-size-day-of-week)|否，默认为 1|
 
 
-### Averager types:
+### 平均器类型： {#averager-types}
 
-* [Standard averagers](#standard-averagers):
+* [标准平均器](#standard-averagers)：
   * doubleMean
   * doubleMeanNoNulls
   * doubleSum
@@ -126,49 +125,49 @@ These are properties which are common to all Averagers:
   * longMax
   * longMin
 
-#### Standard averagers
+#### 标准平均器 {#standard-averagers}
 
-These averagers offer four functions:
+这些平均器提供四种函数：
 
-* Mean (Average)
-* MeanNoNulls (Ignores empty buckets).
-* Sum
-* Max
-* Min
+* Mean（平均值）
+* MeanNoNulls（忽略空桶）
+* Sum（求和）
+* Max（最大值）
+* Min（最小值）
 
-**Ignoring nulls**:
-Using a MeanNoNulls averager is useful when the interval starts at the dataset beginning time.
-In that case, the first records will ignore missing buckets and average won't be artificially low.
-However, this also means that empty days in a sparse dataset will also be ignored.
+**忽略 null 值**：
+当时间间隔从数据集的起始时间开始时，使用 MeanNoNulls 平均器会很有用。
+在这种情况下，前面的记录会忽略缺失的桶，平均值就不会被人为地拉低。
+但这也意味着，在稀疏数据集中，没有数据的日子同样会被忽略。
 
-Example of usage:
+用法示例：
 
 ```json
 { "type" : "doubleMean", "name" : <output_name>, "fieldName": <input_name> }
 ```
 
-### Cycle size (Day of Week)
-This optional parameter is used to calculate over a single bucket within each cycle instead of all buckets.
-A prime example would be weekly buckets, resulting in a Day of Week calculation. (Other examples: Month of year, Hour of day).
+### 周期大小（星期几） {#cycle-size-day-of-week}
+该可选参数用于在每个周期内只针对单个桶进行计算，而不是针对所有桶。
+一个典型示例是按周划分的桶，从而得到星期几的计算结果。（其他示例：月份中的某月、一天中的某小时）。
 
-I.e. when using these parameters:
+也就是说，当使用以下参数时：
 
-* *granularity*: period=P1D (daily)
-* *buckets*: 28
-* *cycleSize*: 7
+* *granularity*：period=P1D（按天）
+* *buckets*：28
+* *cycleSize*：7
 
-Within each output record, the averager will compute the result over the following buckets: current (#0), #7, #14, #21.
-Whereas without specifying cycleSize it would have computed over all 28 buckets.
+在每条输出记录中，平均器会基于以下桶进行计算：当前桶（#0）、#7、#14、#21。
+而如果不指定 cycleSize，则会基于全部 28 个桶进行计算。
 
-## Examples
+## 示例 {#examples}
 
-All examples are based on the Wikipedia dataset provided in the Druid [tutorials](../../tutorials/index.md).
+所有示例均基于 Druid [教程](../../tutorials/index.md)中提供的 Wikipedia 数据集。
 
-### Basic example
+### 基础示例 {#basic-example}
 
-Calculating a 7-buckets moving average for Wikipedia edit deltas.
+计算 Wikipedia 编辑差值的 7 桶移动平均值。
 
-Query syntax:
+查询语法：
 
 ```json
 {
@@ -199,7 +198,7 @@ Query syntax:
 }
 ```
 
-Result:
+结果：
 
 ```json
 [ {
@@ -237,11 +236,11 @@ Result:
 }
 ```
 
-### Post averager example
+### 后平均器示例 {#post-averager-example}
 
-Calculating a 7-buckets moving average for Wikipedia edit deltas, plus a ratio between the current period and the moving average.
+计算 Wikipedia 编辑差值的 7 桶移动平均值，并计算当前时段与移动平均值之间的比率。
 
-Query syntax:
+查询语法：
 
 ```json
 {
@@ -289,7 +288,7 @@ Query syntax:
 }
 ```
 
-Result:
+结果：
 
 ```json
 [ {
@@ -328,11 +327,11 @@ Result:
 ```
 
 
-### Cycle size example
+### 周期大小示例 {#cycle-size-example}
 
-Calculating an average of every first 10-minutes of the last 3 hours:
+计算过去 3 小时内每个小时的前 10 分钟的平均值：
 
-Query syntax:
+查询语法：
 
 ```json
 {

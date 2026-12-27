@@ -48,7 +48,7 @@ function addAnchors(rel, zhSrc) {
   const offset = zhSrc.length - body.length;
   const zhHeadings = headings(body);
   if (zhHeadings.length !== ids.length) {
-    console.warn(`[anchors skipped] ${rel}: ${zhHeadings.length} headings, English has ${ids.length}`);
+    console.warn(`[跳过锚点] ${rel}：中文 ${zhHeadings.length} 个标题，英文 ${ids.length} 个`);
     return zhSrc;
   }
   const lines = body.split('\n');
@@ -96,11 +96,11 @@ const SKIP_TOP = new Set(['en', 'node_modules', 'scripts', 'assets', 'img']);
         fs.rmSync(abs);
         removed++;
       } else {
-        console.warn(`[orphan] ${r} is translated but no longer exists in en/`);
+        console.warn(`[孤立页面] ${r} 已翻译，但 en/ 中已不存在`);
       }
     }
   }
 })(ROOT_DIR, '');
 
 const cjkPages = translatedPages.filter(rel => (fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8').match(CJK) ?? []).length > 50);
-console.log(`Pages: ${enPages.length}, translated: ${translated} (${cjkPages.length} contain Chinese), untranslated created: ${created}, refreshed: ${refreshed}, removed: ${removed}`);
+console.log(`页面：${enPages.length}，已翻译：${translated}（其中 ${cjkPages.length} 个含中文），新建未翻译页面：${created}，刷新：${refreshed}，删除：${removed}`);

@@ -1,6 +1,5 @@
 ---
-title: "Exact Count Bitmap"
-untranslated: true
+title: "精确计数位图"
 ---
 
 <!--
@@ -22,62 +21,62 @@ untranslated: true
   ~ under the License.
   -->
 
-# Exact Count Bitmap
+# 精确计数位图
 
-This extension provides exact cardinality counting functionality for LONG type columns using [Roaring Bitmaps](https://roaringbitmap.org/). Unlike approximate cardinality aggregators like HyperLogLog, this aggregator provides precise distinct counts.
+该扩展使用 [Roaring Bitmaps](https://roaringbitmap.org/) 为 LONG 类型的列提供精确的基数计数功能。与 HyperLogLog 等近似基数聚合器不同，该聚合器提供精确的去重计数。
 
-## Installation
+## 安装 {#installation}
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `druid-exact-count-bitmap` in the extensions load list.
+要使用该 Apache Druid 扩展，请在扩展加载列表中[引入](../../configuration/extensions.md#loading-extensions) `druid-exact-count-bitmap`。
 
-## Comparison with Similar Aggregations
+## 与类似聚合的比较 {#comparison-with-similar-aggregations}
 
-The [Distinct Count Aggregator](https://druid.apache.org/docs/latest/development/extensions-contrib/distinctcount/) works in a similar way to the Exact Count Aggregator. Hence, it is important to understand the difference between the behavior of these two aggregators. 
+[去重计数聚合器](https://druid.apache.org/docs/latest/development/extensions-contrib/distinctcount/)的工作方式与精确计数聚合器类似。因此，理解这两种聚合器的行为差异非常重要。
 
-| Exact Count | Distinct Count |
+| 精确计数 | 去重计数 |
 | -- | -- |
-| No prerequisites needed (e.g. configuring hash partition, segment granularity) | Prerequisites needed to perform aggregation |
-| Works on number columns only | Works on dimension columns (Including Strings, Complex Types, etc) |
+| 无需前提条件（例如配置哈希分区、段粒度） | 执行聚合需要前提条件 |
+| 仅适用于数值列 | 适用于维度列（包括字符串、复杂类型等） |
 
-## 32-bit and 64-bit variants
+## 32 位与 64 位变体 {#_32-bit-and-64-bit-variants}
 
-The extension comes in two variants. The `Bitmap32` aggregators count LONG columns whose values all fit in a signed 32-bit integer (`-2147483648` to `2147483647`). The `Bitmap64` aggregators count any LONG value. They are used in the same way, and have different names:
+该扩展提供两种变体。`Bitmap32` 聚合器用于统计所有值都能放入有符号 32 位整数（`-2147483648` 至 `2147483647`）的 LONG 列。`Bitmap64` 聚合器可统计任意 LONG 值。两者的用法相同，只是名称不同：
 
 | | `Bitmap32` | `Bitmap64` |
 | -- | -- | -- |
-| Build aggregator type | `Bitmap32ExactCountBuild` | `Bitmap64ExactCountBuild` |
-| Merge aggregator type | `Bitmap32ExactCountMerge` | `Bitmap64ExactCountMerge` |
-| Post-aggregator type | `bitmap32ExactCount` | `bitmap64ExactCount` |
-| SQL function | `BITMAP32_EXACT_COUNT` | `BITMAP64_EXACT_COUNT` |
+| 构建聚合器类型 | `Bitmap32ExactCountBuild` | `Bitmap64ExactCountBuild` |
+| 合并聚合器类型 | `Bitmap32ExactCountMerge` | `Bitmap64ExactCountMerge` |
+| 后聚合器类型 | `bitmap32ExactCount` | `bitmap64ExactCount` |
+| SQL 函数 | `BITMAP32_EXACT_COUNT` | `BITMAP64_EXACT_COUNT` |
 
-With both variants, null values are ignored, and `0` is counted like any other value. The rest of this page uses the `Bitmap64` names in its descriptions and examples.
+两种变体都会忽略 null 值，`0` 与其他值一样被计数。本页其余部分的描述和示例均使用 `Bitmap64` 的名称。
 
-### Pros and cons of the 32-bit variant
+### 32 位变体的优缺点 {#pros-and-cons-of-the-32-bit-variant}
 
-Compared with `Bitmap64`, `Bitmap32` has these advantages:
+与 `Bitmap64` 相比，`Bitmap32` 有以下优势：
 
-- **Smaller stored values**: A value is stored as a plain 32-bit roaring bitmap. `Bitmap64` adds a header, and keeps a separate bitmap for each distinct upper 32 bits of the values. The saving matters most when each row holds only a few values, and is small for large bitmaps.
-- **Faster reads of stored values**: A `Bitmap32` value is read directly from the segment, while a `Bitmap64` value is deserialized into memory first.
+- **存储值更小**：每个值以普通的 32 位 roaring 位图存储。`Bitmap64` 会添加一个头部，并且为值的每个不同高 32 位分别保存一个位图。当每行只包含少量值时，节省的空间最为明显；对于较大的位图，节省的空间则很小。
+- **读取已存储的值更快**：`Bitmap32` 的值直接从段中读取，而 `Bitmap64` 的值需要先反序列化到内存中。
 
-It has these limitations:
+它也有以下限制：
 
-- **Limited value range**: A value outside the signed 32-bit range fails the query or the ingestion with an error. It is never truncated. This rules out most 64-bit IDs and hashes, and also unsigned 32-bit IDs above `2147483647`. At streaming ingestion, the tasks of a Kafka or Kinesis supervisor keep failing on such a record, because each new task reads it again, and the error is not a parse exception that `maxParseExceptions` would skip. If the input may contain such values, filter out their rows, or replace the values with null, in the `transformSpec`.
-- **Hard to switch later**: The two variants store bitmaps in different formats, so one cannot merge the bitmaps of the other, and there is no conversion between them. If the values of a column can outgrow the 32-bit range, you have to rebuild its bitmaps from the raw data to move to `Bitmap64`.
+- **取值范围有限**：超出有符号 32 位范围的值会导致查询或摄取失败并报错，且绝不会被截断。这意味着大多数 64 位 ID 和哈希值都无法使用，超过 `2147483647` 的无符号 32 位 ID 也不行。在流式摄取中，Kafka 或 Kinesis supervisor 的任务会因遇到此类记录而持续失败，因为每个新任务都会再次读取该记录，并且该错误不属于 `maxParseExceptions` 会跳过的解析异常。如果输入中可能包含此类值，请在 `transformSpec` 中过滤掉这些行，或将这些值替换为 null。
+- **后续难以切换**：两种变体以不同的格式存储位图，因此无法合并彼此的位图，二者之间也没有转换方式。如果某列的值可能超出 32 位范围，你必须从原始数据重新构建其位图，才能迁移到 `Bitmap64`。
 
-Use `Bitmap32` only if you are sure that the values will stay in the 32-bit range. Otherwise, use `Bitmap64`.
+只有在确定数值将始终保持在 32 位范围内时，才使用 `Bitmap32`。否则，请使用 `Bitmap64`。
 
-## How it Works
+## 工作原理 {#how-it-works}
 
-The `Bitmap32` aggregators use a 32-bit roaring bitmap as their underlying data structure. The `Bitmap64` aggregators use `Roaring64NavigableMap` to efficiently store and compute exact cardinality of 64-bit integers. Both variants provide two types of aggregators that serve different purposes:
+`Bitmap32` 聚合器使用 32 位 roaring 位图作为底层数据结构。`Bitmap64` 聚合器使用 `Roaring64NavigableMap` 高效地存储 64 位整数并计算其精确基数。两种变体都提供两类用途不同的聚合器：
 
-### Build Aggregator (Bitmap64ExactCountBuild)
+### 构建聚合器（Bitmap64ExactCountBuild） {#build-aggregator-bitmap64exactcountbuild}
 
-The BUILD aggregator is used when you want to compute cardinality directly from raw LONG values:
+当你希望直接从原始 LONG 值计算基数时，使用 BUILD 聚合器：
 
-- Used during ingestion or when querying raw data
-- Must be used on numeric columns. FLOAT and DOUBLE values are read as longs, see [Considerations](#considerations).
+- 用于摄取期间，或查询原始数据时
+- 必须用于数值列。FLOAT 和 DOUBLE 值会被按 long 读取，请参阅[注意事项](#considerations)。
 
-Example:
+示例：
 
 ```json
 {
@@ -87,16 +86,16 @@ Example:
 }
 ```
 
-### Merge Aggregator (Bitmap64ExactCountMerge)
+### 合并聚合器（Bitmap64ExactCountMerge） {#merge-aggregator-bitmap64exactcountmerge}
 
-The MERGE aggregator is used when working with pre-computed bitmaps:
+当处理预先计算好的位图时，使用 MERGE 聚合器：
 
-- Used for querying pre-aggregated data (columns that were previously aggregated using BUILD)
-- Combines multiple bitmaps using bitwise operations.
-- Must be used on columns that are aggregated using BUILD, or by a previous MERGE.
-- `Bitmap64ExactCountMerge` aggregator is recommended for use in `timeseries` type queries, though it also works for `topN` and `groupBy` queries.
+- 用于查询预聚合的数据（即之前使用 BUILD 聚合过的列）
+- 使用按位运算合并多个位图。
+- 必须用于由 BUILD 或之前的 MERGE 聚合过的列。
+- 推荐在 `timeseries` 类型的查询中使用 `Bitmap64ExactCountMerge` 聚合器，它也适用于 `topN` 和 `groupBy` 查询。
 
-Example:
+示例：
 
 ```json
 {
@@ -106,9 +105,9 @@ Example:
 }
 ```
 
-### Typical Workflow
+### 典型工作流 {#typical-workflow}
 
-1. During ingestion, use BUILD to create the initial bitmap:
+1. 摄取期间，使用 BUILD 创建初始位图：
     ```json
     {
       "type": "index",
@@ -126,7 +125,7 @@ Example:
     }
     ```
 
-2. When querying the aggregated data, use MERGE to combine bitmaps:
+2. 查询聚合后的数据时，使用 MERGE 合并位图：
     ```json
     {
       "queryType": "timeseries",
@@ -140,11 +139,11 @@ Example:
     }
     ```
 
-## Usage
+## 用法 {#usage}
 
-### SQL Query
+### SQL 查询 {#sql-query}
 
-You can use the `BITMAP64_EXACT_COUNT` function in SQL queries:
+你可以在 SQL 查询中使用 `BITMAP64_EXACT_COUNT` 函数：
 
 ```sql
 SELECT BITMAP64_EXACT_COUNT(column_name)
@@ -153,9 +152,9 @@ WHERE ...
 GROUP BY ...
 ```
 
-### Post-Aggregator
+### 后聚合器 {#post-aggregator}
 
-You can also use the post-aggregator for further processing:
+你还可以使用后聚合器进行进一步处理：
 
 ```json
 {
@@ -165,16 +164,16 @@ You can also use the post-aggregator for further processing:
 }
 ```
 
-## Considerations
+## 注意事项 {#considerations}
 
-- **Memory Usage**: While Roaring Bitmaps are efficient, storing exact unique values will generally consume more memory than approximate algorithms like HyperLogLog.
-- **Input Type**: This aggregator works with LONG (64-bit integer) columns. String or other data types must be converted to longs before using this aggregator. Both variants also accept FLOAT and DOUBLE columns, and read their values as longs, which drops the fractional part. For example, `1.1` and `1.9` are both counted as `1`, without an error. The same applies to the raw input of ingestion. Make sure that the input only contains integers.
-- **Serialized bitmaps as input**: MERGE can ingest bitmaps that were built outside Druid, as binary values or base64 strings. They must have the format that Druid stores, which is the standard Roaring format for `Bitmap32`, and the legacy format of the Java class `Roaring64NavigableMap` for `Bitmap64`. The portable 64-bit format, which the Roaring libraries of other languages write, is not supported. A value in another format, a damaged bitmap, a bitmap that is followed by other bytes, or an empty string fails the query or the ingestion with an error, which is not a parse exception that `maxParseExceptions` would skip. Use null for rows without a bitmap.
-- **Build vs Merge**: Always use BUILD for raw numeric data and MERGE for pre-aggregated data. Using BUILD on pre-aggregated data or MERGE on raw data will not work correctly.
+- **内存占用**：虽然 Roaring Bitmaps 很高效，但存储精确的去重值通常比 HyperLogLog 等近似算法占用更多内存。
+- **输入类型**：该聚合器适用于 LONG（64 位整数）列。在使用该聚合器之前，字符串或其他数据类型必须先转换为 long。两种变体也接受 FLOAT 和 DOUBLE 列，并将其值按 long 读取，这会丢弃小数部分。例如，`1.1` 和 `1.9` 都会被计为 `1`，且不会报错。摄取的原始输入同样如此。请确保输入只包含整数。
+- **作为输入的序列化位图**：MERGE 可以摄取在 Druid 外部构建的位图，形式可以是二进制值或 base64 字符串。它们必须采用 Druid 存储的格式：对于 `Bitmap32` 是标准的 Roaring 格式，对于 `Bitmap64` 是 Java 类 `Roaring64NavigableMap` 的旧版格式。其他语言的 Roaring 库所写入的可移植 64 位格式不受支持。格式不同的值、损坏的位图、后面带有其他字节的位图，或空字符串都会导致查询或摄取失败并报错，且该错误不属于 `maxParseExceptions` 会跳过的解析异常。对于没有位图的行，请使用 null。
+- **BUILD 与 MERGE 的区别**：对原始数值数据始终使用 BUILD，对预聚合数据始终使用 MERGE。对预聚合数据使用 BUILD，或对原始数据使用 MERGE，都无法正确工作。
 
-## Example Use Cases
+## 示例用例 {#example-use-cases}
 
-1. **User Analytics**: Count unique users over time
+1. **用户分析**：统计一段时间内的去重用户数
 
 ```sql
 -- First ingest with BUILD aggregator
@@ -186,7 +185,7 @@ FROM user_metrics
 GROUP BY 1
 ```
 
-2. **High-Precision Metrics**: When exact counts are required
+2. **高精度指标**：需要精确计数时
 
 ```json
 {
@@ -204,9 +203,9 @@ GROUP BY 1
 }
 ```
 
-## Walkthrough Using Wikipedia datasource
+## 使用 Wikipedia 数据源的演练 {#walkthrough-using-wikipedia-datasource}
 
-### Batch Ingestion Task Spec
+### 批量摄取任务规范 {#batch-ingestion-task-spec}
 
 ```json
 {
@@ -295,7 +294,7 @@ GROUP BY 1
 }
 ```
 
-### Query from datasource with raw bytes
+### 从带有原始字节的数据源查询 {#query-from-datasource-with-raw-bytes}
 
 ```json
 {
@@ -323,7 +322,7 @@ GROUP BY 1
 }
 ```
 
-### Query from datasource with pre-aggregated bitmap
+### 从带有预聚合位图的数据源查询 {#query-from-datasource-with-pre-aggregated-bitmap}
 
 ```json
 {
@@ -351,9 +350,9 @@ GROUP BY 1
 }
 ```
 
-## Other Examples
+## 其他示例 {#other-examples}
 
-### Kafka ingestion task spec
+### Kafka 摄取任务规范 {#kafka-ingestion-task-spec}
 
 ```json
 {
@@ -426,7 +425,7 @@ GROUP BY 1
 }
 ```
 
-### Query with Post-aggregator:
+### 使用后聚合器的查询： {#query-with-post-aggregator}
 
 ```json
 {

@@ -1,6 +1,5 @@
 ---
-title: "Human-readable Byte Configuration Reference"
-untranslated: true
+title: "易读字节数配置参考"
 ---
 
 <!--
@@ -22,17 +21,17 @@ untranslated: true
   ~ under the License.
   -->
 
-# Human-readable Byte Configuration Reference
+# 易读字节数配置参考
 
-This page documents configuration properties related to bytes.
+本页介绍与字节数相关的配置属性。
 
-These properties can be configured through 2 ways: 
-1. a simple number in bytes
-2. a number with a unit suffix
+这些属性可以通过两种方式配置：
+1. 以字节为单位的纯数字
+2. 带单位后缀的数字
 
-## A number in bytes
+## 以字节为单位的数字 {#a-number-in-bytes}
 
-Given that cache size is 3G, there's a configuration as below
+假设缓存大小为 3G，则可以按如下方式配置：
 
 ```properties
 # 3G bytes = 3_000_000_000 bytes
@@ -40,48 +39,48 @@ druid.cache.sizeInBytes=3000000000
 ```
 
 
-## A number with a unit suffix
+## 带单位后缀的数字 {#a-number-with-a-unit-suffix}
 
-When you have to put a large number for some configuration as above, it is easy to make a mistake such as extra or missing 0s. Druid supports a better way, a number with a unit suffix.
+像上面那样配置较大的数字时，很容易多写或少写 0。Druid 支持更简便的方式，即使用带单位后缀的数字。
 
-Given a disk of 1T, the configuration can be
+假设磁盘容量为 1T，则可以这样配置：
 
 ```properties
 druid.segmentCache.locations=[{"path":"/segment-cache-00","maxSize":"1t"},{"path":"/segment-cache-01","maxSize":"1200g"}]
 ```
 
-Note: in above example, both `1t` and `1T` are acceptable since it's case-insensitive.
-Also, only integers are valid as the number part. For example, you can't replace `1200g` with `1.2t`.
-Negative numbers, such as `-1g`, are not accepted.
+注意：在上面的示例中，`1t` 和 `1T` 都是可以接受的，因为单位不区分大小写。
+此外，数字部分只能是整数。例如，不能将 `1200g` 替换为 `1.2t`。
+负数（例如 `-1g`）不被接受。
 
-### Supported Units
-In the world of computer, a unit like `K` is ambiguous. It means 1000 or 1024 in different contexts, for more information please see [Here](https://en.wikipedia.org/wiki/Binary_prefix).
+### 支持的单位 {#supported-units}
+在计算机领域，像 `K` 这样的单位存在歧义，它在不同语境下可能表示 1000 或 1024。更多信息请参阅[这里](https://en.wikipedia.org/wiki/Binary_prefix)。
 
-To make it clear, the base of units are defined in Druid as below
+为了明确起见，Druid 中各单位的进制定义如下：
 
-| Unit | Description | Base |
+| 单位 | 描述 | 进制 |
 |---|---|---|
-| K | Kilo Decimal Byte | 1_000 |
-| M | Mega Decimal Byte | 1_000_000 |
-| G | Giga Decimal Byte | 1_000_000_000 |
-| T | Tera Decimal Byte | 1_000_000_000_000 |
-| P | Peta Decimal Byte | 1_000_000_000_000_000 |
-| Ki | Kilo Binary Byte | 1024 |
-| Mi  | Mega Binary Byte | 1024 * 1024 |
-| Gi | Giga Binary Byte | 1024 * 1024 * 1024 |
-| Ti  | Tera Binary Byte | 1024 * 1024 * 1024 * 1024 |
-| Pi  | Peta Binary Byte | 1024 * 1024 * 1024 * 1024 * 1024 |
-| KiB | Kilo Binary Byte | 1024 |
-| MiB  | Mega Binary Byte | 1024 * 1024 |
-| GiB | Giga Binary Byte | 1024 * 1024 * 1024 |
-| TiB  | Tera Binary Byte | 1024 * 1024 * 1024 * 1024 |
-| PiB  | Peta Binary Byte | 1024 * 1024 * 1024 * 1024 * 1024 |
+| K | 千（十进制字节） | 1_000 |
+| M | 兆（十进制字节） | 1_000_000 |
+| G | 吉（十进制字节） | 1_000_000_000 |
+| T | 太（十进制字节） | 1_000_000_000_000 |
+| P | 拍（十进制字节） | 1_000_000_000_000_000 |
+| Ki | 千（二进制字节） | 1024 |
+| Mi  | 兆（二进制字节） | 1024 * 1024 |
+| Gi | 吉（二进制字节） | 1024 * 1024 * 1024 |
+| Ti  | 太（二进制字节） | 1024 * 1024 * 1024 * 1024 |
+| Pi  | 拍（二进制字节） | 1024 * 1024 * 1024 * 1024 * 1024 |
+| KiB | 千（二进制字节） | 1024 |
+| MiB  | 兆（二进制字节） | 1024 * 1024 |
+| GiB | 吉（二进制字节） | 1024 * 1024 * 1024 |
+| TiB  | 太（二进制字节） | 1024 * 1024 * 1024 * 1024 |
+| PiB  | 拍（二进制字节） | 1024 * 1024 * 1024 * 1024 * 1024 |
 
-Unit is case-insensitive. `k`, `kib`, `ki`, `KiB`, `Ki`, `kiB` are all acceptable.
+单位不区分大小写。`k`、`kib`、`ki`、`KiB`、`Ki`、`kiB` 都是可以接受的。
 
-The unit can follow the number directly or after a space. For example, both `1MiB` and `1 MiB` are acceptable.
+单位可以紧跟在数字后面，也可以与数字之间加一个空格。例如，`1MiB` 和 `1 MiB` 都是可以接受的。
 
-Here are some examples
+以下是一些示例：
 
 ```properties
 # 1G bytes = 1_000_000_000 bytes

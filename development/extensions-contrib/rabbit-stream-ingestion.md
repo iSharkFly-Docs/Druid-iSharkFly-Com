@@ -1,7 +1,6 @@
 ---
 title: "RabbitMQ superstream ingestion"
 sidebar_label: "Rabbitmq superstream"
-untranslated: true
 ---
 
 <!--
@@ -23,32 +22,32 @@ untranslated: true
   ~ under the License.
   -->
 
-# RabbitMQ superstream ingestion
+# RabbitMQ superstream 摄取
 
-The rabbit stream indexing service allows you to configure *supervisors* on the Overlord to manage the creation and lifetime of [RabbitMQ](https://www.rabbitmq.com/) indexing tasks. 
-These indexing tasks read events from a rabbit super-stream. The supervisor oversees the state of the indexing tasks to:
+Rabbit stream 索引服务允许你在 Overlord 上配置 *supervisor*，以管理 [RabbitMQ](https://www.rabbitmq.com/) 索引任务的创建和生命周期。
+这些索引任务从 rabbit super-stream 读取事件。supervisor 会监督索引任务的状态，以便：
 
-  - coordinate handoffs
-  - manage failures
-  - ensure that Druid maintains scalability and replication requirements
+  - 协调交接
+  - 管理故障
+  - 确保 Druid 满足可扩展性和副本要求
 
-  To use the rabbit stream indexing service, load the `druid-rabbit-indexing-service` community druid extension.
-  See [Loading community extensions](../../configuration/extensions.md#loading-community-extensions) for more information.
+  要使用 rabbit stream 索引服务，请加载 `druid-rabbit-indexing-service` 社区 Druid 扩展。
+  更多信息请参阅[加载社区扩展](../../configuration/extensions.md#loading-community-extensions)。
 
-## Submitting a supervisor spec
+## 提交 supervisor 规范 {#submitting-a-supervisor-spec}
 
-To use the rabbit stream indexing service, load the `druid-rabbit-indexing-service` extension on both the Overlord and the Middle Managers. Druid starts a supervisor for a dataSource when you submit a supervisor spec. Submit your supervisor spec to the following endpoint:
+要使用 rabbit stream 索引服务，请在 Overlord 和 Middle Manager 上都加载 `druid-rabbit-indexing-service` 扩展。当你提交 supervisor 规范时，Druid 会为某个数据源启动一个 supervisor。请将你的 supervisor 规范提交到以下端点：
 
 
 `http://<OVERLORD_IP>:<OVERLORD_PORT>/druid/indexer/v1/supervisor`
 
-For example:
+例如：
 
 ```
 curl -X POST -H 'Content-Type: application/json' -d @supervisor-spec.json http://localhost:8090/druid/indexer/v1/supervisor
 ```
 
-Where the file `supervisor-spec.json` contains a rabbit supervisor spec:
+其中，文件 `supervisor-spec.json` 包含一个 rabbit supervisor 规范：
 
 ```json
 {
@@ -112,113 +111,112 @@ Where the file `supervisor-spec.json` contains a rabbit supervisor spec:
 }
 ```
 
-## Supervisor spec
+## Supervisor 规范 {#supervisor-spec}
 
-|Field|Description|Required|
+|字段|描述|是否必需|
 |--------|-----------|---------|
-|`type`|The supervisor type; this should always be `rabbit`.|yes|
-|`spec`|Container object for the supervisor configuration.|yes|
-|`dataSchema`|The schema that will be used by the rabbit indexing task during ingestion. See [`dataSchema`](../../ingestion/ingestion-spec.md#dataschema).|yes|
-|`ioConfig`|An [`ioConfig`](#ioconfig) object for configuring rabbit super stream connection and I/O-related settings for the supervisor and indexing task.|yes|
-|`tuningConfig`|A [`tuningConfig`](#tuningconfig) object for configuring performance-related settings for the supervisor and indexing tasks.|no|
+|`type`|supervisor 类型；应始终为 `rabbit`。|是|
+|`spec`|supervisor 配置的容器对象。|是|
+|`dataSchema`|摄取期间 rabbit 索引任务所使用的 schema。参见 [`dataSchema`](../../ingestion/ingestion-spec.md#dataschema)。|是|
+|`ioConfig`|用于为 supervisor 和索引任务配置 rabbit super stream 连接及 I/O 相关设置的 [`ioConfig`](#ioconfig) 对象。|是|
+|`tuningConfig`|用于为 supervisor 和索引任务配置性能相关设置的 [`tuningConfig`](#tuningconfig) 对象。|否|
 
-### `ioConfig`
+### `ioConfig` {#ioconfig}
 
-|Field|Type|Description|Required|
+|字段|类型|描述|是否必需|
 |-----|----|-----------|--------|
-|`stream`|String|The RabbitMQ super stream to read.|yes|
-|`inputFormat`|Object|The input format to specify how to parse input data. See [`inputFormat`](../../ingestion/data-formats.md#input-format) for details.|yes|
-|`uri`|String|The URI to connect to RabbitMQ with. |yes |
-|`replicas`|Integer|The number of replica sets, where 1 means a single set of tasks (no replication). Replica tasks will always be assigned to different workers to provide resiliency against process failure.|no (default == 1)|
-|`taskCount`|Integer|The maximum number of *reading* tasks in a *replica set*. This means that the maximum number of reading tasks will be `taskCount * replicas` and the total number of tasks (*reading* + *publishing*) will be higher than this. |no (default == 1)|
-|`taskDuration`|ISO8601 Period|The length of time before tasks stop reading and begin publishing their segment.|no (default == PT1H)|
-|`startDelay`|ISO8601 Period|The period to wait before the supervisor starts managing tasks.|no (default == PT5S)|
-|`period`|ISO8601 Period|How often the supervisor will execute its management logic. Note that the supervisor will also run in response to certain events (such as tasks succeeding, failing, and reaching their taskDuration) so this value specifies the maximum time between iterations.|no (default == PT30S)|
-|`useEarliestSequenceNumber`|Boolean|If a supervisor is managing a dataSource for the first time, it will obtain a set of starting sequence numbers from RabbitMQ. This flag determines whether it retrieves the earliest or latest sequence numbers in the stream. Under normal circumstances, subsequent tasks will start from where the previous segments ended so this flag will only be used on first run.|no (default == false)|
-|`completionTimeout`|ISO8601 Period|The length of time to wait before declaring a publishing task as failed and terminating it. If this is set too low, your tasks may never publish. The publishing clock for a task begins roughly after `taskDuration` elapses.|no (default == PT6H)|
-|`lateMessageRejectionPeriod`|ISO8601 Period|Configure tasks to reject messages with timestamps earlier than this period before the task was created; for example if this is set to `PT1H` and the supervisor creates a task at *2016-01-01T12:00Z*, messages with timestamps earlier than *2016-01-01T11:00Z* will be dropped. This may help prevent concurrency issues if your data stream has late messages and you have multiple pipelines that need to operate on the same segments (e.g. a realtime and a nightly batch ingestion pipeline).|no (default == none)|
-|`earlyMessageRejectionPeriod`|ISO8601 Period|Configure tasks to reject messages with timestamps later than this period after the task reached its taskDuration; for example if this is set to `PT1H`, the taskDuration is set to `PT1H` and the supervisor creates a task at *2016-01-01T12:00Z*. Messages with timestamps later than *2016-01-01T14:00Z* will be dropped. **Note:** Tasks sometimes run past their task duration, for example, in cases of supervisor failover. Setting `earlyMessageRejectionPeriod` too low may cause messages to be dropped unexpectedly whenever a task runs past its originally configured task duration.|no (default == none)|
-|`Consumer Properties`|Object| a dynamic map used to provide |no (default == none)|
+|`stream`|String|要读取的 RabbitMQ super stream。|是|
+|`inputFormat`|Object|指定如何解析输入数据的输入格式。详见 [`inputFormat`](../../ingestion/data-formats.md#input-format)。|是|
+|`uri`|String|连接 RabbitMQ 所用的 URI。 |是 |
+|`replicas`|Integer|副本集的数量，其中 1 表示单个任务集（无副本）。副本任务将始终分配给不同的 worker，以防止进程故障。|否（默认 == 1）|
+|`taskCount`|Integer|一个*副本集*中*读取*任务的最大数量。这意味着读取任务的最大数量为 `taskCount * replicas`，而任务总数（*读取* + *发布*）将高于此值。|否（默认 == 1）|
+|`taskDuration`|ISO8601 Period|任务停止读取并开始发布其段之前的时长。|否（默认 == PT1H）|
+|`startDelay`|ISO8601 Period|supervisor 开始管理任务之前等待的时长。|否（默认 == PT5S）|
+|`period`|ISO8601 Period|supervisor 执行其管理逻辑的频率。请注意，supervisor 也会因某些事件（例如任务成功、失败以及达到其 taskDuration）而运行，因此该值表示两次迭代之间的最长时间。|否（默认 == PT30S）|
+|`useEarliestSequenceNumber`|Boolean|如果 supervisor 是第一次管理某个数据源，它会从 RabbitMQ 获取一组起始序列号。此标志决定它获取的是流中最早还是最新的序列号。通常情况下，后续任务会从前一个段结束的位置开始，因此该标志仅在首次运行时使用。|否（默认 == false）|
+|`completionTimeout`|ISO8601 Period|在声明发布任务失败并终止它之前等待的时长。如果设置得太低，你的任务可能永远无法发布。任务的发布计时大致在 `taskDuration` 过去后开始。|否（默认 == PT6H）|
+|`lateMessageRejectionPeriod`|ISO8601 Period|配置任务拒绝时间戳早于任务创建之前此时长的消息；例如，如果设置为 `PT1H`，且 supervisor 在 *2016-01-01T12:00Z* 创建任务，则时间戳早于 *2016-01-01T11:00Z* 的消息将被丢弃。如果你的数据流中存在迟到消息，并且多个管道需要对同一段进行操作（例如实时摄取管道和夜间批量摄取管道），这有助于防止并发问题。|否（默认 == none）|
+|`earlyMessageRejectionPeriod`|ISO8601 Period|配置任务拒绝时间戳晚于任务达到其 taskDuration 之后此时长的消息；例如，如果设置为 `PT1H`，taskDuration 设置为 `PT1H`，且 supervisor 在 *2016-01-01T12:00Z* 创建任务，则时间戳晚于 *2016-01-01T14:00Z* 的消息将被丢弃。**注意：** 任务有时会超出其任务时长运行，例如在 supervisor 故障转移的情况下。如果将 `earlyMessageRejectionPeriod` 设置得过低，每当任务超出其最初配置的任务时长运行时，消息都可能被意外丢弃。|否（默认 == none）|
+|`Consumer Properties`|Object| 用于提供的动态映射 |否（默认 == none）|
 
 <a name="tuningconfig"></a>
 
-### `tuningConfig`
+### `tuningConfig` {#tuningconfig}
 
-The `tuningConfig` is optional. If no `tuningConfig` is specified, default parameters are used.
+`tuningConfig` 是可选的。如果未指定 `tuningConfig`，则使用默认参数。
 
-|Field|Type|Description|Required|
+|字段|类型|描述|是否必需|
 |-----|----|-----------|--------|
-|`type`| String|The indexing task type, this should always be `rabbit`.|yes|
-|`maxRowsInMemory`|Integer|The number of rows to aggregate before persisting. This number is the post-aggregation rows, so it is not equivalent to the number of input events, but the number of aggregated rows that those events result in. This is used to manage the required JVM heap size. Maximum heap memory usage for indexing scales with `maxRowsInMemory * (2 + maxPendingPersists)`.|no (default == 100000)|
-|`maxBytesInMemory`|Long| The number of bytes to aggregate in heap memory before persisting. This is based on a rough estimate of memory usage and not actual usage. Normally, this is computed internally and user does not need to set it. The maximum heap memory usage for indexing is `maxBytesInMemory * (2 + maxPendingPersists)`.|no (default == One-sixth of max JVM memory)|
-|`maxRowsPerSegment`|Integer|The number of rows to aggregate into a segment; this number is post-aggregation rows. Handoff will happen either if `maxRowsPerSegment` or `maxTotalRows` is hit or every `intermediateHandoffPeriod`, whichever happens earlier.|no (default == 5000000)|
-|`maxTotalRows`|Long|The number of rows to aggregate across all segments; this number is post-aggregation rows. Handoff will happen either if `maxRowsPerSegment` or `maxTotalRows` is hit or every `intermediateHandoffPeriod`, whichever happens earlier.|no (default == unlimited)|
-|`intermediatePersistPeriod`|ISO8601 Period|The period that determines the rate at which intermediate persists occur.|no (default == PT10M)|
-|`maxPendingPersists`|Integer|Maximum number of persists that can be pending but not started. If this limit would be exceeded by a new intermediate persist, ingestion will block until the currently-running persist finishes. A finished persist still counts as running until queries that started before it stop reading its in-memory data. See `druid.indexer.task.swappedIndexRelease.enabled`. Maximum heap memory usage for indexing scales with `maxRowsInMemory * (2 + maxPendingPersists)`.|no (default == 0, meaning one persist can be running concurrently with ingestion, and none can be queued up)|
-|`indexSpec`|Object|Tune how data is indexed. See [IndexSpec](#indexspec) for more information.|no|
-|`indexSpecForIntermediatePersists`|Object|Defines segment storage format options to be used at indexing time for intermediate persisted temporary segments. This can be used to disable dimension/metric compression on intermediate segments to reduce memory required for final merging. However, disabling compression on intermediate segments might increase page cache use while they are used before getting merged into final segment published, see [IndexSpec](#indexspec) for possible values.| no (default = same as `indexSpec`)|
-|`reportParseExceptions`|Boolean|If true, exceptions encountered during parsing will be thrown and will halt ingestion; if false, unparseable rows and fields will be skipped.|no (default == false)|
-|`handoffConditionTimeout`|Long| Milliseconds to wait for segment handoff. It must be >= 0, where 0 means to wait forever.| no (default == 0)|
-|`resetOffsetAutomatically`|Boolean|Controls behavior when Druid needs to read RabbitMQ messages that are no longer available. Not supported.  |no (default == false)|
-|`skipSequenceNumberAvailabilityCheck`|Boolean|Whether to enable checking if the current sequence number is still available in a particular RabbitMQ stream. If set to false, the indexing task will attempt to reset the current sequence number (or not), depending on the value of `resetOffsetAutomatically`.|no (default == false)|
-|`workerThreads`|Integer|The number of threads that the supervisor uses to handle requests/responses for worker tasks, along with any other internal asynchronous operation.|no (default == min(10, taskCount))|
-|`chatRetries`|Integer|The number of times HTTP requests to indexing tasks will be retried before considering tasks unresponsive.| no (default == 8)|
-|`httpTimeout`|ISO8601 Period|How long to wait for a HTTP response from an indexing task.|no (default == PT10S)|
-|`shutdownTimeout`|ISO8601 Period|How long to wait for the supervisor to attempt a graceful shutdown of tasks before exiting.|no (default == PT80S)|
-|`recordBufferSize`|Integer|Size of the buffer (number of events) used between the RabbitMQ consumers and the main ingestion thread.|no ( default == 100 MB or an estimated 10% of available heap, whichever is smaller.)|
-|`recordBufferOfferTimeout`|Integer|Length of time in milliseconds to wait for space to become available in the buffer before timing out.| no (default == 5000)|                                                 |
-|`segmentWriteOutMediumFactory`|Object|Segment write-out medium to use when creating segments. See below for more information.|no (not specified by default, the value from `druid.peon.defaultSegmentWriteOutMediumFactory.type` is used)|
-|`intermediateHandoffPeriod`|ISO8601 Period|How often the tasks should hand off segments. Handoff will happen either if `maxRowsPerSegment` or `maxTotalRows` is hit or every `intermediateHandoffPeriod`, whichever happens earlier.| no (default == P2147483647D)|
-|`logParseExceptions`|Boolean|If true, log an error message when a parsing exception occurs, containing information about the row where the error occurred.|no, default == false|
-|`maxParseExceptions`|Integer|The maximum number of parse exceptions that can occur before the task halts ingestion and fails. Overridden if `reportParseExceptions` is set.|no, unlimited default|
-|`maxSavedParseExceptions`|Integer|When a parse exception occurs, Druid can keep track of the most recent parse exceptions. `maxSavedParseExceptions` limits how many exception instances Druid saves. These saved exceptions are made available after the task finishes in the [task completion report](../../ingestion/tasks.md#task-reports). Overridden if `reportParseExceptions` is set.|no, default == 0|
-|`maxRecordsPerPoll`|Integer|The maximum number of records/events to be fetched from buffer per poll. The actual maximum will be `Max(maxRecordsPerPoll, Max(bufferSize, 1))`|no, default = 100|
-|`repartitionTransitionDuration`|ISO8601 Period|When shards are split or merged, the supervisor will recompute shard -> task group mappings, and signal any running tasks created under the old mappings to stop early at (current time + `repartitionTransitionDuration`). Stopping the tasks early allows Druid to begin reading from the new shards more quickly. The repartition transition wait time controlled by this property gives the stream additional time to write records to the new shards after the split/merge, which helps avoid the issues with empty shard handling described at https://github.com/apache/druid/issues/7600.|no, (default == PT2M)|
-|`offsetFetchPeriod`|ISO8601 Period|How often the supervisor queries RabbitMQ and the indexing tasks to fetch current offsets and calculate lag. If the user-specified value is below the minimum value (`PT5S`), the supervisor ignores the value and uses the minimum value instead.|no (default == PT30S, min == PT5S)|
+|`type`| String|索引任务类型，应始终为 `rabbit`。|是|
+|`maxRowsInMemory`|Integer|持久化之前聚合的行数。此数字是聚合后的行数，因此它不等于输入事件的数量，而是这些事件聚合后产生的行数。它用于管理所需的 JVM 堆大小。索引的最大堆内存使用量与 `maxRowsInMemory * (2 + maxPendingPersists)` 成正比。|否（默认 == 100000）|
+|`maxBytesInMemory`|Long| 持久化之前在堆内存中聚合的字节数。这基于对内存使用量的粗略估计，并非实际使用量。通常由系统内部计算，用户无需设置。索引的最大堆内存使用量为 `maxBytesInMemory * (2 + maxPendingPersists)`。|否（默认 == 最大 JVM 内存的六分之一）|
+|`maxRowsPerSegment`|Integer|聚合到一个段中的行数；此数字为聚合后的行数。当达到 `maxRowsPerSegment` 或 `maxTotalRows`，或每隔 `intermediateHandoffPeriod`（以先发生者为准）时，将进行交接。|否（默认 == 5000000）|
+|`maxTotalRows`|Long|跨所有段聚合的行数；此数字为聚合后的行数。当达到 `maxRowsPerSegment` 或 `maxTotalRows`，或每隔 `intermediateHandoffPeriod`（以先发生者为准）时，将进行交接。|否（默认 == 无限制）|
+|`intermediatePersistPeriod`|ISO8601 Period|决定中间持久化发生频率的时长。|否（默认 == PT10M）|
+|`maxPendingPersists`|Integer|允许处于待处理但尚未开始状态的持久化的最大数量。如果新的中间持久化会超过此限制，摄取将阻塞，直到当前正在运行的持久化完成。已完成的持久化在开始于其之前的查询停止读取其内存数据之前，仍计为正在运行。请参阅 `druid.indexer.task.swappedIndexRelease.enabled`。索引的最大堆内存使用量与 `maxRowsInMemory * (2 + maxPendingPersists)` 成正比。|否（默认 == 0，表示一个持久化可以与摄取同时运行，且不会排队）|
+|`indexSpec`|Object|调整数据的索引方式。详见 [IndexSpec](#indexspec)。|否|
+|`indexSpecForIntermediatePersists`|Object|定义在索引期间用于中间持久化临时段的段存储格式选项。可用于禁用中间段上的维度/指标压缩，以减少最终合并所需的内存。但是，禁用中间段的压缩可能会在它们被合并为最终发布段之前的使用期间增加页缓存的使用，可选值参见 [IndexSpec](#indexspec)。| 否（默认 = 与 `indexSpec` 相同）|
+|`reportParseExceptions`|Boolean|如果为 true，解析过程中遇到的异常将被抛出并停止摄取；如果为 false，无法解析的行和字段将被跳过。|否（默认 == false）|
+|`handoffConditionTimeout`|Long| 等待段交接的毫秒数。必须 >= 0，其中 0 表示无限期等待。| 否（默认 == 0）|
+|`resetOffsetAutomatically`|Boolean|控制当 Druid 需要读取已不再可用的 RabbitMQ 消息时的行为。不受支持。  |否（默认 == false）|
+|`skipSequenceNumberAvailabilityCheck`|Boolean|是否启用检查当前序列号在特定 RabbitMQ 流中是否仍然可用。如果设置为 false，索引任务将尝试重置（或不重置）当前序列号，具体取决于 `resetOffsetAutomatically` 的值。|否（默认 == false）|
+|`workerThreads`|Integer|supervisor 用于处理工作任务的请求/响应以及其他内部异步操作的线程数。|否（默认 == min(10, taskCount)）|
+|`chatRetries`|Integer|在将索引任务视为无响应之前，对其进行 HTTP 请求的重试次数。| 否（默认 == 8）|
+|`httpTimeout`|ISO8601 Period|等待索引任务 HTTP 响应的时长。|否（默认 == PT10S）|
+|`shutdownTimeout`|ISO8601 Period|在退出之前，等待 supervisor 尝试优雅关闭任务的时长。|否（默认 == PT80S）|
+|`recordBufferSize`|Integer|RabbitMQ 消费者与主摄取线程之间使用的缓冲区大小（事件数量）。|否（默认 == 100 MB 或估计可用堆的 10%，以较小者为准。）|
+|`recordBufferOfferTimeout`|Integer|在缓冲区中等待可用空间时超时前的时长（毫秒）。| 否（默认 == 5000）|                                                 |
+|`segmentWriteOutMediumFactory`|Object|创建段时使用的段写出介质。详见下文。|否（默认未指定，使用 `druid.peon.defaultSegmentWriteOutMediumFactory.type` 的值）|
+|`intermediateHandoffPeriod`|ISO8601 Period|任务交接段的频率。当达到 `maxRowsPerSegment` 或 `maxTotalRows`，或每隔 `intermediateHandoffPeriod`（以先发生者为准）时，将进行交接。| 否（默认 == P2147483647D）|
+|`logParseExceptions`|Boolean|如果为 true，当发生解析异常时记录错误消息，其中包含发生错误的行的信息。|否，默认 == false|
+|`maxParseExceptions`|Integer|任务停止摄取并失败之前可以发生的最大解析异常数。如果设置了 `reportParseExceptions`，则会被覆盖。|否，默认无限制|
+|`maxSavedParseExceptions`|Integer|发生解析异常时，Druid 可以跟踪最近的解析异常。`maxSavedParseExceptions` 限制 Druid 保存的异常实例数量。这些保存的异常可在任务完成后通过[任务完成报告](../../ingestion/tasks.md#task-reports)获取。如果设置了 `reportParseExceptions`，则会被覆盖。|否，默认 == 0|
+|`maxRecordsPerPoll`|Integer|每次轮询从缓冲区获取的最大记录/事件数。实际最大值为 `Max(maxRecordsPerPoll, Max(bufferSize, 1))`|否，默认 = 100|
+|`repartitionTransitionDuration`|ISO8601 Period|当分片被拆分或合并时，supervisor 会重新计算分片到任务组的映射，并向在旧映射下创建的正在运行的任务发出信号，使其在（当前时间 + `repartitionTransitionDuration`）时提前停止。提前停止任务可使 Druid 更快地开始从新分片读取。此属性控制的重新分区过渡等待时间为流在拆分/合并后向新分片写入记录提供了额外时间，有助于避免 https://github.com/apache/druid/issues/7600 中描述的空分片处理问题。|否（默认 == PT2M）|
+|`offsetFetchPeriod`|ISO8601 Period|supervisor 查询 RabbitMQ 和索引任务以获取当前偏移量并计算延迟的频率。如果用户指定的值低于最小值（`PT5S`），supervisor 将忽略该值并改用最小值。|否（默认 == PT30S，最小 == PT5S）|
 
 
-#### IndexSpec
+#### IndexSpec {#indexspec}
 
-|Field|Type|Description|Required|
+|字段|类型|描述|是否必需|
 |-----|----|-----------|--------|
-|bitmap|Object|Compression format for bitmap indexes. Should be a JSON object. See [Bitmap types](#bitmap-types) below for options.|no (defaults to Roaring)|
-|dimensionCompression|String|Compression format for dimension columns. Choose from `LZ4`, `LZF`, or `uncompressed`.|no (default == `LZ4`)|
-|metricCompression|String|Compression format for primitive type metric columns. Choose from `LZ4`, `LZF`, `uncompressed`, or `none`.|no (default == `LZ4`)|
-|longEncoding|String|Encoding format for metric and dimension columns with type long. Choose from `auto` or `longs`. `auto` encodes the values using sequence number or lookup table depending on column cardinality, and store them with variable size. `longs` stores the value as is with 8 bytes each.|no (default == `longs`)|
+|bitmap|Object|位图索引的压缩格式。应为 JSON 对象。可选值参见下方的 [Bitmap 类型](#bitmap-types)。|否（默认为 Roaring）|
+|dimensionCompression|String|维度列的压缩格式。可从 `LZ4`、`LZF` 或 `uncompressed` 中选择。|否（默认 == `LZ4`）|
+|metricCompression|String|基本类型指标列的压缩格式。可从 `LZ4`、`LZF`、`uncompressed` 或 `none` 中选择。|否（默认 == `LZ4`）|
+|longEncoding|String|long 类型的指标列和维度列的编码格式。可从 `auto` 或 `longs` 中选择。`auto` 会根据列的基数，使用序列号或查找表对值进行编码，并以可变长度存储。`longs` 则按原样存储值，每个值占 8 字节。|否（默认 == `longs`）|
 
-##### Bitmap types
+##### Bitmap 类型 {#bitmap-types}
 
-For Roaring bitmaps:
+对于 Roaring 位图：
 
-|Field|Type|Description|Required|
+|字段|类型|描述|是否必需|
 |-----|----|-----------|--------|
-|`type`|String|Must be `roaring`.|yes|
+|`type`|String|必须为 `roaring`。|是|
 
-For Concise bitmaps:
+对于 Concise 位图：
 
-|Field|Type|Description|Required|
+|字段|类型|描述|是否必需|
 |-----|----|-----------|--------|
-|`type`|String|Must be `concise`.|yes|
+|`type`|String|必须为 `concise`。|是|
 
-#### SegmentWriteOutMediumFactory
+#### SegmentWriteOutMediumFactory {#segmentwriteoutmediumfactory}
 
-|Field|Type|Description|Required|
+|字段|类型|描述|是否必需|
 |-----|----|-----------|--------|
-|`type`|String|See [Additional Peon configuration: SegmentWriteOutMediumFactory](../../configuration/index.md#segmentwriteoutmediumfactory) for explanation and available options.|yes|
+|`type`|String|有关说明和可用选项，请参阅[其他 Peon 配置：SegmentWriteOutMediumFactory](../../configuration/index.md#segmentwriteoutmediumfactory)。|是|
 
 
 
-## Operations
+## 运维 {#operations}
 
-This section describes how some supervisor APIs work in the Rabbit Stream Indexing Service.
-For all supervisor APIs, check [Supervisor APIs](../../api-reference/supervisor-api.md).
+本节介绍一些 supervisor API 在 Rabbit Stream 索引服务中的工作方式。
+有关所有 supervisor API，请参阅 [Supervisor API](../../api-reference/supervisor-api.md)。
 
-### RabbitMQ authentication
+### RabbitMQ 认证 {#rabbitmq-authentication}
 
-To authenticate with RabbitMQ securely, you must provide a username and password, as well as configure
-a certificate if you aren't using a standard certificate provider.
+要安全地与 RabbitMQ 进行认证，你必须提供用户名和密码；如果不使用标准证书提供者，还需要配置证书。
 
-In order to configure these, use the dynamic configuration provider of the ioConfig:
+要配置这些内容，请使用 ioConfig 的动态配置提供者：
 ```
   "ioConfig": {
     "type": "rabbit",

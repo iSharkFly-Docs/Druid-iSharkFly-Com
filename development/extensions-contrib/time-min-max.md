@@ -1,6 +1,5 @@
 ---
 title: "Timestamp Min/Max aggregators"
-untranslated: true
 ---
 
 <!--
@@ -22,15 +21,15 @@ untranslated: true
   ~ under the License.
   -->
 
-# Timestamp Min/Max aggregators
+# 时间戳 Min/Max 聚合器
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `druid-time-min-max` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `druid-time-min-max`。
 
-These aggregators enable more precise calculation of min and max time of given events than `__time` column whose granularity is sparse, the same as query granularity.
-To use this feature, a "timeMin" or "timeMax" aggregator must be included at indexing time.
-They can apply to any columns that can be converted to timestamp, which include Long, DateTime, Timestamp, and String types.
+与粒度较粗（与查询粒度相同）的 `__time` 列相比，这些聚合器能够更精确地计算给定事件的最小和最大时间。
+要使用此功能，必须在索引时包含 "timeMin" 或 "timeMax" 聚合器。
+它们可以应用于任何可转换为时间戳的列，包括 Long、DateTime、Timestamp 和 String 类型。
 
-For example, when a data set consists of timestamp, dimension, and metric value like followings.
+例如，当数据集由如下的时间戳、维度和指标值组成时：
 
 ```
 2015-07-28T01:00:00.000Z  A  1
@@ -45,7 +44,7 @@ For example, when a data set consists of timestamp, dimension, and metric value 
 2015-07-29T04:00:00.000Z  A  1
 ```
 
-At ingestion time, timeMin and timeMax aggregator can be included as other aggregators.
+在摄取时，timeMin 和 timeMax 聚合器可以像其他聚合器一样被包含进来。
 
 ```json
 {
@@ -63,9 +62,9 @@ At ingestion time, timeMin and timeMax aggregator can be included as other aggre
 }
 ```
 
-`name` is output name of aggregator and can be any string. `fieldName` is typically column specified in timestamp spec but can be any column that can be converted to timestamp.
+`name` 是聚合器的输出名称，可以是任意字符串。`fieldName` 通常是时间戳规范中指定的列，但也可以是任何可转换为时间戳的列。
 
-To query for results, the same aggregators "timeMin" and "timeMax" is used.
+查询结果时，同样使用 "timeMin" 和 "timeMax" 聚合器。
 
 ```json
 {
@@ -95,7 +94,7 @@ To query for results, the same aggregators "timeMin" and "timeMax" is used.
 }
 ```
 
-Then, result has min and max of timestamp, which is finer than query granularity.
+此时，结果中会包含比查询粒度更精细的时间戳最小值和最大值。
 
 ```
 2015-07-28T00:00:00.000Z A 4 2015-07-28T01:00:00.000Z 2015-07-28T05:00:00.000Z

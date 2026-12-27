@@ -35,12 +35,19 @@ export function splitFrontmatter(src) {
 
 export const isUntranslated = src => /^untranslated:\s*true\s*$/m.test(splitFrontmatter(src).raw);
 
+// 围栏行：反引号围栏的 info string 不能含反引号（CommonMark），否则是行内代码，例如 ```cpu,...``` 不是围栏
+function fenceMatch(line) {
+  const m = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+  if (!m || (m[1][0] === '`' && m[2].includes('`'))) return null;
+  return m;
+}
+
 // 逐行遍历，跳过代码块
 export function linesOutsideFences(body) {
   const result = [];
   let fence = null;
   body.split('\n').forEach((line, index) => {
-    const m = line.match(/^\s*(`{3,}|~{3,})/);
+    const m = fenceMatch(line);
     if (m) {
       if (!fence) fence = m[1];
       else if (m[1][0] === fence[0] && m[1].length >= fence.length) fence = null;
@@ -55,7 +62,7 @@ export function fencedBlocks(body) {
   const blocks = [];
   let fence = null, current = [];
   for (const line of body.split('\n')) {
-    const m = line.match(/^\s*(`{3,}|~{3,})/);
+    const m = fenceMatch(line);
     if (m && !fence) { fence = m[1]; current = [line.trim()]; continue; }
     if (fence) {
       if (m && m[1][0] === fence[0] && m[1].length >= fence.length) {

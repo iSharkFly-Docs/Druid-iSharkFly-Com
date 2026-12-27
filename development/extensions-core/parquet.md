@@ -1,6 +1,5 @@
 ---
-title: "Apache Parquet Extension"
-untranslated: true
+title: "Apache Parquet 扩展"
 ---
 
 <!--
@@ -22,7 +21,6 @@ untranslated: true
   ~ under the License.
   -->
 
-# Apache Parquet Extension
+# Apache Parquet 扩展
 
-This Apache&circledR; Druid module extends [Druid native batch](../../ingestion/native-batch.md) to ingest data directly from offline
-Apache&circledR; Parquet files.
+这个 Apache&circledR; Druid 模块扩展了[Druid 原生批量摄取](../../ingestion/native-batch.md)功能，使其可以直接从离线的 Apache&circledR; Parquet 文件中摄取数据。

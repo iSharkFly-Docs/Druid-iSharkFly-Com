@@ -1,6 +1,5 @@
 ---
-title: "Release notes"
-untranslated: true
+title: "发行说明"
 ---
 
 <!--
@@ -22,20 +21,20 @@ untranslated: true
   ~ under the License.
   -->
 
-# Release notes
+# 发行说明
 
 <!--Replace 39.0.0 with the correct Druid version.-->
 
-Apache Druid \{\{DRUIDVERSION}} contains over $NUMBER_FEATURES new features, bug fixes, performance enhancements, documentation improvements, and additional test coverage from $NUMBER_OF_CONTRIBUTORS contributors.
+Apache Druid \{\{DRUIDVERSION}} 包含超过 $NUMBER_FEATURES 项新功能、缺陷修复、性能增强、文档改进以及额外的测试覆盖，由 $NUMBER_OF_CONTRIBUTORS 位贡献者完成。
 
 <!--
 Replace {{MILESTONE}} with the correct milestone number. For example: https://github.com/apache/druid/issues?q=is%3Aclosed+milestone%3A28.0+sort%3Aupdated-desc+
 -->
 
-See the [complete set of changes](https://github.com/apache/druid/issues?q=is%3Aclosed+milestone%3A{{MILESTONE}}+sort%3Aupdated-desc+) for additional details, including bug fixes.
+有关更多详细信息（包括缺陷修复），请参阅[完整变更列表](https://github.com/apache/druid/issues?q=is%3Aclosed+milestone%3A{{MILESTONE}}+sort%3Aupdated-desc+)。
 
-Review the [upgrade notes](#upgrade-notes) and [incompatible changes](#incompatible-changes) before you upgrade to Druid \{\{DRUIDVERSION}}.
-If you are upgrading across multiple versions, see the [Upgrade notes](upgrade-notes.md) page, which lists upgrade notes for the most recent Druid versions.
+在升级到 Druid \{\{DRUIDVERSION}} 之前，请先查看[升级说明](#upgrade-notes)和[不兼容变更](#incompatible-changes)。
+如果你要跨多个版本升级，请参阅[升级说明](upgrade-notes.md)页面，其中列出了最近几个 Druid 版本的升级说明。
 
 <!-- 
 This file is a collaborative work in process. Adding a release note to this file doesn't guarantee its presence in the next release until the release branch is cut and the release notes are finalized.
@@ -55,401 +54,401 @@ If your release note contains images, put the images in the release-info/assets 
 For tips about how to write a good release note, see [Release notes](https://github.com/apache/druid/blob/master/CONTRIBUTING.md#release-notes).
 -->
 
-## Important features, changes, and deprecations
+## 重要功能、变更和弃用 {#important-features-changes-and-deprecations}
 
-This section contains important information about new and existing features.
+本节包含有关新功能和现有功能的重要信息。
 
-### Java
+### Java {#java}
 
-Support for Java 21 has been dropped. You must upgrade to Java 25.
+已停止支持 Java 21。你必须升级到 Java 25。
 
-### DDL statements for the catalog (experimental)
+### 目录的 DDL 语句（实验性） {#ddl-statements-for-the-catalog-experimental}
 
-Druid now supports CREATE and ALTER statements to manage metadata in the catalog. Use them to declare a table's columns, time partitioning, clustering, aggregate projections, and physical layout, instead of setting these in each ingestion spec.
+Druid 现在支持使用 CREATE 和 ALTER 语句管理目录中的元数据。你可以使用它们来声明表的列、时间分区、聚簇、聚合投影和物理布局，而无需在每个摄取规范中单独设置这些内容。
 
-This feature is off by default. To enable it, set `druid.sql.planner.enableCatalogDdl` to `true`.
+此功能默认关闭。要启用它，请将 `druid.sql.planner.enableCatalogDdl` 设置为 `true`。
 
-For more information, see [Catalog](../development/extensions-core/catalog.md).
+更多信息请参阅[目录](../development/extensions-core/catalog.md)。
 
 [#19830](https://github.com/apache/druid/pull/19830) [#20377](https://github.com/apache/druid/pull/20377) [#20452](https://github.com/apache/druid/pull/20452) [#19770](https://github.com/apache/druid/pull/19770) [#19711](https://github.com/apache/druid/pull/19711)
 
-### Kafka header-based filtering
+### 基于 Kafka 消息头的过滤 {#kafka-header-based-filtering}
 
-Kafka supervisors can now filter records by their headers. This reduces ingestion CPU and memory use when you only need some of a topic's records.
+Kafka 监督器现在可以根据记录的消息头过滤记录。当你只需要某个主题中的部分记录时，这可以减少摄取的 CPU 和内存占用。
 
-To use the filter, add `headerBasedFilterConfig` to the supervisor's `ioConfig`. Use an `in` filter where `dimension` is the header name and `values` lists the header values to ingest. Records whose header value isn't in the list are dropped, and offsets still advance.
+要使用该过滤器，请在监督器的 `ioConfig` 中添加 `headerBasedFilterConfig`。使用 `in` 过滤器，其中 `dimension` 为消息头名称，`values` 列出要摄取的消息头值。消息头值不在列表中的记录会被丢弃，但偏移量仍会前进。
 
-Filtering is permissive: records are ingested if they don't have the header, if the header value is null, empty, or can't be decoded, or if evaluation fails.
+过滤采用宽松策略：如果记录没有该消息头、消息头值为 null、为空或无法解码，或者求值失败，则仍会摄取该记录。
 
-The new `ingest/events/filtered` metric reports how many records header filtering dropped.
+新的 `ingest/events/filtered` 指标用于报告被消息头过滤丢弃的记录数量。
 
 [#18525](https://github.com/apache/druid/pull/18525)
 
-### Typed query context parameters
+### 类型化查询上下文参数 {#typed-query-context-parameters}
 
-Common query context parameters listed in [Query context reference](../querying/query-context-reference.md) and [Scan queries](../querying/scan-query.md) are now typed `QueryContextParameter` descriptors. The following changes apply to the query context handling:
+[查询上下文参考](../querying/query-context-reference.md)和[Scan 查询](../querying/scan-query.md)中列出的常用查询上下文参数，现在均为类型化的 `QueryContextParameter` 描述符。以下变更适用于查询上下文的处理：
 
-* Integer and long parameters reject values that aren't exact integers instead of truncating or wrapping them. For example `1.5`, and values out of range. Integral values like 5.0 or "5.0" are still accepted. Invalid values now fail with an error message: "Query context parameter [x] should be ...."
-* A null in the query context, or SET x = NULL, no longer clears a default configured with `druid.query.default.context` or the Broker dynamic configuration. The default applies as if the key were not set. Previously the null reached readers, which used the built-in default. To override a configured default, set an explicit value.
-* `maxSubqueryBytes` is a typed string parameter that accepts auto, disabled or a non-negative number of bytes, as the subquery guardrail does. Invalid values such as `SET maxSubqueryBytes = TRUE` now fail during validation, and numbers such as `1e9` are now accepted.
+* 整数和长整型参数会拒绝非精确整数的值，而不是将其截断或回绕。例如 `1.5`，以及超出范围的值。像 5.0 或 "5.0" 这样的整数值仍会被接受。无效值现在会报错，错误信息为："Query context parameter [x] should be ...."
+* 查询上下文中的 null，或 SET x = NULL，不再清除通过 `druid.query.default.context` 或 Broker 动态配置设置的默认值。默认值的应用方式与未设置该键时相同。此前，null 会传给读取方，读取方会使用内置默认值。若要覆盖已配置的默认值，请显式设置一个值。
+* `maxSubqueryBytes` 现在是类型化的字符串参数，与子查询保护机制一样，它可以接受 auto、disabled 或非负的字节数。无效值（例如 `SET maxSubqueryBytes = TRUE`）现在会在验证阶段失败，而 `1e9` 之类的数字现在可以被接受。
 
 [#20555](https://github.com/apache/druid/pull/20555/)
 
-### Druid JDBC driver
+### Druid JDBC 驱动 {#druid-jdbc-driver}
 
-Druid now provides its own JDBC driver that uses the `/druid/v2/sql/` endpoint. We recommend that you switch from the Avatica driver to this driver. The new driver provides the following benefits: driver-side connection management that doesn't require sticky load balancing, streaming results, support for SET statements, and support for non-native SQL engines.
+Druid 现在提供了自己的 JDBC 驱动，它使用 `/druid/v2/sql/` 端点。我们建议你从 Avatica 驱动切换到此驱动。新驱动提供以下优势：驱动端的连接管理（不需要粘性负载均衡）、流式结果、对 SET 语句的支持，以及对非原生 SQL 引擎的支持。
 
 [#19951](https://github.com/apache/druid/pull/19951)
 
-### Netty 4.2
+### Netty 4.2 {#netty-4-2}
 
-Druid now uses Netty 4.2 for its HTTP client. Previously, Druid used Netty 3. This is a substantive change in memory characteristics:
+Druid 现在为其 HTTP 客户端使用 Netty 4.2。此前，Druid 使用的是 Netty 3。这在内存特性上有实质性变化：
 
-- Direct memory: The HTTP client now consumes some direct memory. Operators running close to their `-XX:MaxDirectMemorySize` budget may need to increase it.
-- Pooled buffers: Buffers are now pooled, so resident memory may appear higher than under Netty 3, even when idle. This is normal for a pooled allocator.
+- 直接内存：HTTP 客户端现在会占用一部分直接内存。如果运维人员的 `-XX:MaxDirectMemorySize` 预算接近上限，可能需要将其调大。
+- 池化缓冲区：缓冲区现在是池化的，因此即使处于空闲状态，常驻内存也可能比 Netty 3 时更高。对于池化分配器来说，这是正常现象。
 
-There are new configs that control the behavior of the HTTP client: `druid.global.http.connectTimeout`, `druid.global.http.allocator`, `druid.broker.http.connectTimeout`, and `druid.broker.http.allocator`. You can also set some Netty configs directly.
+新增了用于控制 HTTP 客户端行为的配置：`druid.global.http.connectTimeout`、`druid.global.http.allocator`、`druid.broker.http.connectTimeout` 和 `druid.broker.http.allocator`。你也可以直接设置一些 Netty 配置。
 
 [#19567](https://github.com/apache/druid/pull/19567)
 
-### Quality of service filtering for Coordinator
+### Coordinator 的服务质量（QoS）过滤 {#quality-of-service-filtering-for-coordinator}
 
-You can now enable QoS filtering for the Coordinator to prevent a burst of slow API requests from exhausting the thread pool and blocking health checks.
+你现在可以为 Coordinator 启用 QoS 过滤，以防止突发的大量慢速 API 请求耗尽线程池并阻塞健康检查。
 
-Use `druid.coordinator.server.maxConcurrentRequests` to configure this feature `(default: max(1, max(serverHttpNumThreads - 4, serverHttpNumThreads * 0.8)))`. Set this property to `0` to turn it off.
+使用 `druid.coordinator.server.maxConcurrentRequests` 配置此功能 `(默认值：max(1, max(serverHttpNumThreads - 4, serverHttpNumThreads * 0.8)))`。将此属性设置为 `0` 可将其关闭。
 
-Leader-status endpoints are excluded from the cap so load balancers/monitors stay unaffected.
+领导者状态端点不受并发上限限制，因此负载均衡器和监控程序不受影响。
 
 [#19271](https://github.com/apache/druid/pull/19271)
 
-## Functional area and related changes
+## 功能领域及相关变更 {#functional-area-and-related-changes}
 
-This section contains detailed release notes separated by areas.
+本节按功能领域分别列出了详细的发行说明。
 
-### Ingestion
+### 摄取 {#ingestion}
 
-- Added support for RE2/J regex for the `regex` input format [#19514](https://github.com/apache/druid/pull/19514)
-- Changed the S3 client to use the AWS-recommended standard retry policy. You can customize the retry strategy using `druid.s3.retryMode` and `druid.s3.maxAttempts` [#19892](https://github.com/apache/druid/pull/19892)
-- Protobuf ingestion now keeps the default value of `proto3` fields that are not marked optional. Previously an `int32` field holding `0` (or a string holding "", a `bool` holding false, an `enum` holding its first value) was ingested as null. Such fields now ingest as their actual value. [#20485](https://github.com/apache/druid/pull/20485)
+- 为 `regex` 输入格式新增了对 RE2/J 正则表达式的支持 [#19514](https://github.com/apache/druid/pull/19514)
+- 将 S3 客户端改为使用 AWS 推荐的标准重试策略。你可以使用 `druid.s3.retryMode` 和 `druid.s3.maxAttempts` 自定义重试策略 [#19892](https://github.com/apache/druid/pull/19892)
+- Protobuf 摄取现在会保留未标记为 optional 的 `proto3` 字段的默认值。此前，值为 `0` 的 `int32` 字段（或值为 ""的字符串、值为 false 的 `bool`、取第一个值的 `enum`）会被摄取为 null。现在这些字段会按其实际值摄取。 [#20485](https://github.com/apache/druid/pull/20485)
 
-#### SQL-based ingestion
+#### 基于 SQL 的摄取 {#sql-based-ingestion}
 
--  Workers now only pass the necessary worker context instead of the entire worker context to the task context. [#20650](https://github.com/apache/druid/pull/20650)
+- Worker 现在只将必要的 Worker 上下文传递给任务上下文，而不再传递整个 Worker 上下文。 [#20650](https://github.com/apache/druid/pull/20650)
 
 
-#### Streaming ingestion
+#### 流式摄取 {#streaming-ingestion}
 
-##### Ingesting from selected partitions
+##### 从选定分区摄取 {#ingesting-from-selected-partitions}
 
-Kafka supervisors now accept `ioConfig.partitionIds`, which lets you ingest only selected partitions of a topic. For example, you can use this for independent diagnostic ingestion.
+Kafka 监督器现在接受 `ioConfig.partitionIds`，允许你只摄取某个主题中选定的分区。例如，你可以将其用于独立的诊断摄取。
 
 [#20474](https://github.com/apache/druid/pull/20474)
 
-##### Cost-based autoscaler improvements
+##### 基于成本的自动扩缩容器改进 {#cost-based-autoscaler-improvements}
 
-- You can now simulate the cost-based autoscaler for Kafka to help determine the optimal task count for different amounts of lag. [#19687](https://github.com/apache/druid/pull/19687)
-- You can now set a critical lag threshold for the cost-based autoscaler. When lag reaches 75% of the threshold, the autoscaler bypasses the scale-up boundary. When lag reaches 100%, the autoscaler scales up to the maximum task count. [#19655](https://github.com/apache/druid/pull/19655)
-- You can now choose to configure cooldown for the cost-based autoscaler for a supervisor in one of 2 ways:
-     - **High sensitivity**: Set `minScaleUpDelay / minScaleDownDelay < taskDuration`. For example if `minScaleUpDelay = taskDuration / 2`, there would be at most 1 scaling event between 2 task rollovers
-     - **Low sensitivity** : Set `minScaleUpDelay / minScaleDownDelay > taskDuration`. In this case, cooldown is effectively ignored and the scaling happens on task rollover only.
+- 你现在可以为 Kafka 模拟基于成本的自动扩缩容器，以帮助确定在不同延迟量下的最优任务数。 [#19687](https://github.com/apache/druid/pull/19687)
+- 你现在可以为基于成本的自动扩缩容器设置临界延迟阈值。当延迟达到阈值的 75% 时，自动扩缩容器会绕过扩容边界；当延迟达到 100% 时，自动扩缩容器会扩容至最大任务数。 [#19655](https://github.com/apache/druid/pull/19655)
+- 你现在可以通过以下两种方式之一为监督器配置基于成本的自动扩缩容器的冷却时间：
+     - **高灵敏度**：设置 `minScaleUpDelay / minScaleDownDelay < taskDuration`。例如，如果 `minScaleUpDelay = taskDuration / 2`，那么在两次任务滚动之间最多只会发生 1 次扩缩容事件
+     - **低灵敏度**：设置 `minScaleUpDelay / minScaleDownDelay > taskDuration`。在这种情况下，冷却时间实际上被忽略，扩缩容只在任务滚动时发生。
      [#20706](https://github.com/apache/druid/pull/20706)
-- The cost-based autoscaler now uses running averages instead of instantaneous values of task metrics to make decisions for the cost based auto-scaler. This leads to smoother scaling but may sometimes come at the cost of slightly delayed responses to change in metric trends that occur towards the end of the task lifecycle. For higher sensitivity to changing trends, set `minScaleUpDelay` and `minScaleDownDelay` to be smaller than `taskDuration`.
+- 基于成本的自动扩缩容器现在使用任务指标的运行平均值而不是瞬时值来做决策。这会使扩缩容更平稳，但有时可能会以对任务生命周期末尾出现的指标趋势变化稍有延迟响应为代价。若要对变化趋势有更高的灵敏度，请将 `minScaleUpDelay` 和 `minScaleDownDelay` 设置为小于 `taskDuration`。
 
-##### Other streaming ingestion improvements
+##### 其他流式摄取改进 {#other-streaming-ingestion-improvements}
 
-- Fixed a bug where a Kafka indexing task would report a poll-idle-ratio of 1.0 (i.e. fully idle) before any sample was actually available, which could skew the supervisor autoscaler's averaged idle ratio across tasks. [#20783](https://github.com/apache/druid/pull/20783)
+- 修复了一个缺陷：Kafka 索引任务在尚未获得任何样本之前，会报告轮询空闲比率为 1.0（即完全空闲），这可能会使监督器自动扩缩容器计算的跨任务平均空闲比率出现偏差。 [#20783](https://github.com/apache/druid/pull/20783)
 
-### Querying
+### 查询 {#querying}
 
-#### Query planning time
+#### 查询规划时间 {#query-planning-time}
 
-You can now limit how long the Broker spends planning a SQL query with the new `druid.sql.planner.maxPlanningTimeMs` runtime property. You can also set it per query using the `maxPlanningTimeMs` query context parameter. When planning exceeds the configured budget, the query fails with an HTTP 504 Query timeout error instead of tying up a Broker thread. The default value is `0`, which disables the timeout.
+你现在可以使用新的运行时属性 `druid.sql.planner.maxPlanningTimeMs` 限制 Broker 规划 SQL 查询所花费的时间。你也可以通过 `maxPlanningTimeMs` 查询上下文参数为每个查询单独设置。当规划时间超出配置的预算时，查询会失败并返回 HTTP 504 查询超时错误，而不会长时间占用 Broker 线程。默认值为 `0`，表示禁用超时。
 
 [#20314](https://github.com/apache/druid/pull/20314)
 
-#### Fixed JDK HTTP client failures caused by query response trailers
+#### 修复查询响应 trailer 导致的 JDK HTTP 客户端失败 {#fixed-jdk-http-client-failures-caused-by-query-response-trailers}
 
-Brokers and Historicals now send the `X-Druid-Response-Complete` and `X-Error-Message` HTTP trailers only when the request includes the `TE: trailers` header. Clients that read these trailers must send that header. This fixes query failures (`java.net.ProtocolException: CR expected`) in `java.net.http.HttpClient-based` clients, including the Druid JDBC driver, on JDK 17.0.21, 21.0.13 and 25.0.5.
+只有当请求包含 `TE: trailers` 请求头时，Broker 和 Historical 才会发送 `X-Druid-Response-Complete` 和 `X-Error-Message` HTTP trailer。读取这些 trailer 的客户端必须发送该请求头。这修复了在 JDK 17.0.21、21.0.13 和 25.0.5 上，基于 `java.net.http.HttpClient` 的客户端（包括 Druid JDBC 驱动）出现的查询失败（`java.net.ProtocolException: CR expected`）问题。
 
 [#20717](https://github.com/apache/druid/pull/20717)
 
-#### Other querying improvements
+#### 其他查询改进 {#other-querying-improvements}
 
-- You can now use Dart to query metadata tables such as those in the `sys` schema [#19952](https://github.com/apache/druid/pull/19952)
-- `CAST(x AS LONG)` is now accepted as an alias for `CAST(x AS BIGINT)` in Druid SQL [#20402](https://github.com/apache/druid/pull/20402)
-- Added `datasource` filter pushdown to `sys.segments` table [#19718](https://github.com/apache/druid/pull/19718)
-- Added framing support to the FIRST_VALUE and LAST_VALUE window functions [#19301](https://github.com/apache/druid/pull/19301)
-- Improved the performance of timeseries, timeBoundary, and scan queries that run in descending order [#19947](https://github.com/apache/druid/pull/19947)
-- Improved the performance of COALESCE [#18400](https://github.com/apache/druid/pull/18400)
-- Improved S3 API usage efficiency for MSQ tasks using durable storage and MSQ export [#19893](https://github.com/apache/druid/pull/19893)
-- Improved validation for catalog types and parsing for native type strings [#19769](https://github.com/apache/druid/pull/19769)
-- Upgraded to Calcite 1.42.0 [#19976](https://github.com/apache/druid/pull/19976) [#19370](https://github.com/apache/druid/pull/19370)
+- 你现在可以使用 Dart 查询 `sys` 模式中的元数据表等元数据表 [#19952](https://github.com/apache/druid/pull/19952)
+- 在 Druid SQL 中，`CAST(x AS LONG)` 现在被接受为 `CAST(x AS BIGINT)` 的别名 [#20402](https://github.com/apache/druid/pull/20402)
+- 为 `sys.segments` 表新增了 `datasource` 过滤器下推 [#19718](https://github.com/apache/druid/pull/19718)
+- 为 FIRST_VALUE 和 LAST_VALUE 窗口函数新增了框架（framing）支持 [#19301](https://github.com/apache/druid/pull/19301)
+- 提升了按降序运行的 timeseries、timeBoundary 和 scan 查询的性能 [#19947](https://github.com/apache/druid/pull/19947)
+- 提升了 COALESCE 的性能 [#18400](https://github.com/apache/druid/pull/18400)
+- 提升了使用持久存储和 MSQ 导出的 MSQ 任务的 S3 API 使用效率 [#19893](https://github.com/apache/druid/pull/19893)
+- 改进了目录类型的验证以及原生类型字符串的解析 [#19769](https://github.com/apache/druid/pull/19769)
+- 升级到 Calcite 1.42.0 [#19976](https://github.com/apache/druid/pull/19976) [#19370](https://github.com/apache/druid/pull/19370)
 
-### Cluster management
+### 集群管理 {#cluster-management}
 
-#### Kubernetes node labels
+#### Kubernetes 节点标签 {#kubernetes-node-labels}
 
-The `druid-kubernetes-extensions` extension now supports a `k8sNodeLabel` dynamic config provider, which resolves configuration values from the labels of the Kubernetes node a Druid process runs on.
+`druid-kubernetes-extensions` 扩展现在支持 `k8sNodeLabel` 动态配置提供程序，它可以从 Druid 进程所在 Kubernetes 节点的标签中解析配置值。
 
 [#20404](https://github.com/apache/druid/pull/20404)
 
-#### Peon pod template
+#### Peon Pod 模板 {#peon-pod-template}
 
-You can now retrieve the Peon pod template names currently configured on the Overlord using the new `GET` `/druid/indexer/v1/k8s/taskrunner/podTemplates` endpoint. It returns the name for each configured template. The endpoint requires CONFIG read permission and returns 404 when the Overlord is not using the custom template pod adapter.
+你现在可以使用新的 `GET` `/druid/indexer/v1/k8s/taskrunner/podTemplates` 端点，获取 Overlord 当前配置的 Peon Pod 模板名称。该端点返回每个已配置模板的名称。此端点需要 CONFIG 读取权限；当 Overlord 未使用自定义模板 Pod 适配器时，它会返回 404。
 
 [#19712](https://github.com/apache/druid/pull/19712)
 
-#### Environment variables
+#### 环境变量 {#environment-variables}
 
-The `environment` dynamic config provider now omits variables that are not set in the environment instead of producing a null value that fails consumers such as the Kafka supervisor with a `NullPointerException`. A skipped variable is logged at info level.
+`environment` 动态配置提供程序现在会省略环境中未设置的变量，而不是生成一个会导致 Kafka 监督器等使用方抛出 `NullPointerException` 的 null 值。被跳过的变量会以 info 级别记录日志。
 
 [#20381](https://github.com/apache/druid/pull/20381)
 
-#### Connection pools
+#### 连接池 {#connection-pools}
 
-You can now configure how the Druid connection pool tracks connection demand using `druid.global.http.poolImplementation`.
+你现在可以使用 `druid.global.http.poolImplementation` 配置 Druid 连接池如何跟踪连接需求。
 
-The default is `retaining`. With `retaining`, the pool keeps every connection it opens and replaces each stale or broken connection with a new one, so the pool stays at its high-water mark.
+默认值为 `retaining`。使用 `retaining` 时，连接池会保留它打开的每个连接，并用新连接替换每个过期或损坏的连接，因此连接池会保持在其高水位线。
 
 [#20542](https://github.com/apache/druid/pull/20542) [#20273](https://github.com/apache/druid/pull/20273)
 
-#### HTTP response headers
+#### HTTP 响应头 {#http-response-headers}
 
-Druid can now optionally return `X-Druid-Server`, `X-Druid-Service`, and `X-Druid-Version` on HTTP responses, allowing operators to identify the process and version that served a direct or Router-proxied request. These headers expose cluster topology and version information, so only enable them if all clients are permitted to receive it. To enable them, set `druid.server.http.enableResponseIdentityHeaders` to `true`.
+Druid 现在可以选择在 HTTP 响应中返回 `X-Druid-Server`、`X-Druid-Service` 和 `X-Druid-Version`，使运维人员能够识别处理直接请求或经 Router 代理请求的进程及其版本。这些响应头会暴露集群拓扑和版本信息，因此只有在所有客户端都被允许接收这些信息时才应启用。要启用它们，请将 `druid.server.http.enableResponseIdentityHeaders` 设置为 `true`。
 
 [#20268](https://github.com/apache/druid/pull/20268)
 
-#### Improved LDAP support
+#### LDAP 支持改进 {#improved-ldap-support}
 
-Added support for LDAP group-based authorization on servers that do not return the `memberOf` attribute (such as OpenLDAP). Configure `groupBaseDn` and `groupSearch` on the LDAP credentials validator to enable a reverse group lookup that resolves group memberships automatically.
+新增了对不返回 `memberOf` 属性的服务器（例如 OpenLDAP）进行基于 LDAP 组的授权的支持。在 LDAP 凭据验证器上配置 `groupBaseDn` 和 `groupSearch`，即可启用反向组查找，自动解析组成员身份。
 
 [#19432](https://github.com/apache/druid/pull/19432)
 
-#### Table visibility
+#### 表可见性 {#table-visibility}
 
-Users who query tables they don't have READ permission for now see a "not found" error instead of a "forbidden" error.
+查询自己没有 READ 权限的表的用户，现在会看到"未找到"错误，而不是"禁止访问"错误。
 
-To restore the previous behavior, set `druid.sql.planner.authorizeTableVisibility` to `false`.
+若要恢复之前的行为，请将 `druid.sql.planner.authorizeTableVisibility` 设置为 `false`。
 
-Additionally, when set to `true`, INSERT and REPLACE require both READ and WRITE access to the target table. If this property is set to `false`, they only require WRITE permission. Regardless of the value of this property, tables only appear in INFORMATION_SCHEMA if the user has READ access to them.
+此外，当设置为 `true` 时，INSERT 和 REPLACE 需要同时对目标表具有 READ 和 WRITE 访问权限。如果将此属性设置为 `false`，则它们只需要 WRITE 权限。无论此属性的值如何，只有当用户对表具有 READ 访问权限时，该表才会出现在 INFORMATION_SCHEMA 中。
 
-This is a breaking change that affects the permissions you need. For more information, see [permissions changes for SQL-based ingestion](#permissions-changes-for-sql-based-ingestion).
+这是一项会影响所需权限的破坏性变更。更多信息请参阅[基于 SQL 的摄取的权限变更](#permissions-changes-for-sql-based-ingestion)。
 
 [#20075](https://github.com/apache/druid/pull/20075)
 
-#### Java home variable
+#### Java home 变量 {#java-home-variable}
 
-Middle Managers now honor `JAVA_HOME` when using the `bin/java` script, which should be present in the working directory.
+MiddleManager 在使用工作目录中应存在的 `bin/java` 脚本时，现在会遵循 `JAVA_HOME`。
 
-Druid uses the following logic
+Druid 使用以下逻辑：
 
-- If you specified a command (such as if `config.getJavaCommand` is not null), use that.
-- If `bin/run-java` exists, use that
-- Use java
+- 如果你指定了命令（例如 `config.getJavaCommand` 不为 null），则使用该命令。
+- 如果 `bin/run-java` 存在，则使用它。
+- 否则使用 java。
 
 [#19709](https://github.com/apache/druid/pull/19709)
 
-#### Add QoS filtering for Coordinator endpoints
+#### 为 Coordinator 端点添加 QoS 过滤 {#add-qos-filtering-for-coordinator-endpoints}
 
-Added configurable QoS filtering to the Coordinator to prevent a burst of slow API requests from exhausting the thread pool and blocking health checks .
-Added a new configuration: `druid.coordinator.server.maxConcurrentRequests` (default: `max(1, max(serverHttpNumThreads - 4, serverHttpNumThreads * 0.8))`, set `<= 0` to disable).
-Leader-status endpoints are excluded from the cap so load balancers and monitors remain unaffected.
+为 Coordinator 新增了可配置的 QoS 过滤，以防止突发的大量慢速 API 请求耗尽线程池并阻塞健康检查。
+新增配置：`druid.coordinator.server.maxConcurrentRequests`（默认值：`max(1, max(serverHttpNumThreads - 4, serverHttpNumThreads * 0.8))`，设置为 `<= 0` 可禁用）。
+领导者状态端点不受并发上限限制，因此负载均衡器和监控程序不受影响。
 
 [#19271](https://github.com/apache/druid/pull/19271)
 
-#### Other cluster management improvements
+#### 其他集群管理改进 {#other-cluster-management-improvements}
 
-- Added a `KILL` task lock type that can be used by embedded kill tasks so that the `UnusedSegmentsKiller` does not skip intervals with active ingestions [#19921](https://github.com/apache/druid/pull/19921)
-- Added support for PostgreSQL to the `export-metadata` tool [#19698](https://github.com/apache/druid/pull/19698)
-- Peons running tasks that do not serve queries (for example, batch, compaction, and MSQ tasks) now ignore `druid.server.http.unannouncePropagationDelay` and shut down without waiting. Real-time streaming tasks still honor the delay [#20444](https://github.com/apache/druid/pull/20444)
-- Improved port binding. Druid nodes can now advertise a different plaintext port for peer discovery while binding Jetty to the actual service port [#19598](https://github.com/apache/druid/pull/19598)
-- Reduced the heap footprint of loaded segments [#20467](https://github.com/apache/druid/pull/20467)
-- Fixed the `shutdownAllTasks` Overlord API (`POST /druid/indexer/v1/datasources/{datasource}/shutdownAllTasks`), which returned a 404 error since Druid 32.0.0. [#20824](https://github.com/apache/druid/pull/20824)
+- 新增了 `KILL` 任务锁类型，嵌入式 kill 任务可以使用该锁类型，使 `UnusedSegmentsKiller` 不会跳过存在活动摄取的时间间隔 [#19921](https://github.com/apache/druid/pull/19921)
+- `export-metadata` 工具新增对 PostgreSQL 的支持 [#19698](https://github.com/apache/druid/pull/19698)
+- 运行不提供查询服务的任务（例如批量任务、压缩任务和 MSQ 任务）的 Peon 现在会忽略 `druid.server.http.unannouncePropagationDelay`，并且不等待即关闭。实时流式任务仍会遵守该延迟 [#20444](https://github.com/apache/druid/pull/20444)
+- 改进了端口绑定。Druid 节点现在可以为对等发现通告不同的明文端口，同时将 Jetty 绑定到实际的服务端口 [#19598](https://github.com/apache/druid/pull/19598)
+- 降低了已加载段的堆内存占用 [#20467](https://github.com/apache/druid/pull/20467)
+- 修复了 `shutdownAllTasks` Overlord API（`POST /druid/indexer/v1/datasources/{datasource}/shutdownAllTasks`）自 Druid 32.0.0 起返回 404 错误的问题。 [#20824](https://github.com/apache/druid/pull/20824)
 
-### Data management
+### 数据管理 {#data-management}
 
-#### Skip intervals during compaction
+#### 压缩时跳过时间间隔 {#skip-intervals-during-compaction}
 
-Auto-compaction now supports a `skipIntervals` setting in the datasource compaction config, allowing specific intervals to be excluded from compaction in addition to the existing `skipOffsetFromLatest` behavior. This is useful, for example, to exclude an interval that a backfill job is actively writing to, or one that consistently fails compaction.
+自动压缩现在支持在数据源压缩配置中使用 `skipIntervals` 设置，除了现有的 `skipOffsetFromLatest` 行为之外，还允许将特定时间间隔排除在压缩之外。例如，这在排除回填作业正在写入的时间间隔，或排除始终压缩失败的时间间隔时很有用。
 
 [#19792](https://github.com/apache/druid/pull/19792)
 
-#### Better visibility for large segment files
+#### 更好地掌握大段文件情况 {#better-visibility-for-large-segment-files}
 
-Druid now reports when your range or hash partitioning settings produce overly large segment files (hot partitions) in a time chunk. Native batch ingestion with hash or range partitioning now logs a warning and emits the `ingest/segments/oversized` metric. The metric counts published segments with more than double `maxRowsPerSegment` rows, or more than triple `targetRowsPerSegment` for range partitioning. The task completion report also includes this count as `oversizedSegments`.
+Druid 现在会在你的范围分区或哈希分区设置在某个时间块内产生过大的段文件（热分区）时进行报告。使用哈希或范围分区的原生批量摄取现在会记录警告，并发出 `ingest/segments/oversized` 指标。该指标统计行数超过 `maxRowsPerSegment` 两倍的已发布段；对于范围分区，则统计行数超过 `targetRowsPerSegment` 三倍的段。任务完成报告中也会将此数量以 `oversizedSegments` 的形式包含在内。
 
 [#20173](https://github.com/apache/druid/pull/20173)
 
-#### Faster segment searches
+#### 更快的段搜索 {#faster-segment-searches}
 
-You can now speed up segment searches in the in-memory timeline by enabling fast interval search. This feature uses an [interval tree](https://en.wikipedia.org/wiki/Interval_tree) index to organize the timeline in memory for faster loading and searching of segments.
+你现在可以通过启用快速间隔搜索，加快内存中时间线的段搜索速度。该功能使用[区间树](https://en.wikipedia.org/wiki/Interval_tree)索引在内存中组织时间线，从而加快段的加载和搜索。
 
-To use this feature, set `druid.segment.timeline.fastIntervalSearch` to `true`.
+要使用此功能，请将 `druid.segment.timeline.fastIntervalSearch` 设置为 `true`。
 
 [#19138](https://github.com/apache/druid/pull/19138) [#19861](https://github.com/apache/druid/pull/19861)
 
-#### Partial segment loading
+#### 部分段加载 {#partial-segment-loading}
 
-Druid now supports partial segment loading for virtual storage (on by default). To turn it off, set either of the following to `false`:
+Druid 现在支持为虚拟存储进行部分段加载（默认开启）。要将其关闭，请将以下任一项设置为 `false`：
 
-- the runtime property `druid.indexer.task.virtualStoragePartialDownloadsEnabled`
-- the query context parameter `virtualStoragePartialDownloadsEnabled`
+- 运行时属性 `druid.indexer.task.virtualStoragePartialDownloadsEnabled`
+- 查询上下文参数 `virtualStoragePartialDownloadsEnabled`
 
 [#19739](https://github.com/apache/druid/pull/19739)
 
-#### Other data management improvements
+#### 其他数据管理改进 {#other-data-management-improvements}
 
-- Added support for MD5 request checksums for S3-compatible storage. To enable this feature, set `druid.s3.enableLegacyMd5` to `true` [#20055](https://github.com/apache/druid/pull/20055)
-- Added support for pushing, pulling, and killing segments in Azure and Google Cloud deep storage without zip compression [#20454](https://github.com/apache/druid/pull/20454) [#20327](https://github.com/apache/druid/pull/20327) [#20382](https://github.com/apache/druid/pull/20382) [#20380](https://github.com/apache/druid/pull/20380)
-- Improved the loading algorithm to better disperse requests across Historical tiers when using virtual storage [#20155](https://github.com/apache/druid/pull/20155)
-- Improved the efficiency of embedded kill tasks [#19772](https://github.com/apache/druid/pull/19772)
+- 新增了对 S3 兼容存储的 MD5 请求校验和的支持。要启用此功能，请将 `druid.s3.enableLegacyMd5` 设置为 `true` [#20055](https://github.com/apache/druid/pull/20055)
+- 新增了在 Azure 和 Google Cloud 深度存储中推送、拉取和删除不带 zip 压缩的段的支持 [#20454](https://github.com/apache/druid/pull/20454) [#20327](https://github.com/apache/druid/pull/20327) [#20382](https://github.com/apache/druid/pull/20382) [#20380](https://github.com/apache/druid/pull/20380)
+- 改进了加载算法，在使用虚拟存储时，能更好地将请求分散到各个 Historical 层级 [#20155](https://github.com/apache/druid/pull/20155)
+- 提升了嵌入式 kill 任务的效率 [#19772](https://github.com/apache/druid/pull/19772)
 
-### Metrics and monitoring
+### 指标与监控 {#metrics-and-monitoring}
 
-#### Tier storage metrics
+#### 层级存储指标 {#tier-storage-metrics}
 
-The tier storage metrics now provide better observability for Historicals, with or without virtual storage. Two metrics, `tier/required/capacity` and `tier/total/capacity`, are deprecated and will be removed in a future release. Use `tier/storage/required` and `tier/storage/capacity` instead.
+无论是否使用虚拟存储，层级存储指标现在都能为 Historical 提供更好的可观测性。两个指标 `tier/required/capacity` 和 `tier/total/capacity` 已被弃用，并将在未来的版本中移除。请改用 `tier/storage/required` 和 `tier/storage/capacity`。
 
 [#20199](https://github.com/apache/druid/pull/20199)
 
-#### `task/run/time` metric
+#### `task/run/time` 指标 {#task-run-time-metric}
 
-The `statsd` and `prometheus` emitters now emit the `taskStatus` dimension on `task/run/time`. This is a breaking change. For more information, see [alerts on `task/run/time`](#alerts-on-taskruntime).
+`statsd` 和 `prometheus` 发送器现在会在 `task/run/time` 上发出 `taskStatus` 维度。这是一项破坏性变更。更多信息请参阅[基于 `task/run/time` 的告警](#alerts-on-taskruntime)。
 
 [#20122](https://github.com/apache/druid/pull/20122)
 
-#### Other metrics and monitoring improvements
+#### 其他指标与监控改进 {#other-metrics-and-monitoring-improvements}
 
-- Peon task metrics for clusters that use the Kubernetes Overlord extension now include a `podTemplate` dimension. This makes it easier to monitor clusters that map different tasks to different pod templates [#20001](https://github.com/apache/druid/pull/20001)
-- Added `mergeBuffer/maxSpillProximity` which measures how close any single groupBy query came to spilling during the emission period, as a fraction in `[0.0, 1.0]` [#19627](https://github.com/apache/druid/pull/19627)
-- Added `taskType` to the various task count metrics, so you can filter them by task type [#20123](https://github.com/apache/druid/pull/20123)
+- 对于使用 Kubernetes Overlord 扩展的集群，Peon 任务指标现在包含 `podTemplate` 维度。这使得监控将不同任务映射到不同 Pod 模板的集群更加容易 [#20001](https://github.com/apache/druid/pull/20001)
+- 新增 `mergeBuffer/maxSpillProximity`，用于衡量在发送周期内，任意单个 groupBy 查询距离溢写有多近，以 `[0.0, 1.0]` 区间内的小数表示 [#19627](https://github.com/apache/druid/pull/19627)
+- 为各类任务数量指标新增 `taskType`，以便按任务类型进行过滤 [#20123](https://github.com/apache/druid/pull/20123)
 
-### Contributor extensions
+### 贡献者扩展 {#contributor-extensions}
 
-#### Iceberg
+#### Iceberg {#iceberg}
 
-Apache Iceberg ingestion now supports an opt-in vectorized reader backed by `iceberg-arrow`. Enable it with `"useArrowReader": true`; tune batching with `arrowBatchSize` (default 1024). The Arrow path supports Parquet data files, dictionary-encoded values, schema evolution, time-travel snapshots, column projection, and predicate pushdown. Snapshots containing positional or equality delete files aren't supported, and Druid rejects them with an error; use the standard delete-aware reader for those snapshots. The Arrow path is not splittable, so keep it disabled where parallel batch throughput is required. The default reader remains unchanged, and both paths coexist under the same Iceberg input-source type.
+Apache Iceberg 摄取现在支持由 `iceberg-arrow` 提供支持的可选向量化读取器。使用 `"useArrowReader": true` 启用它；通过 `arrowBatchSize`（默认 1024）调整批处理大小。Arrow 路径支持 Parquet 数据文件、字典编码的值、schema 演进、时间旅行快照、列投影和谓词下推。包含位置删除或等值删除文件的快照不受支持，Druid 会以错误拒绝它们；对于这些快照，请使用标准的支持删除的读取器。Arrow 路径不可切分，因此在需要并行批处理吞吐量的场景中请保持其关闭。默认读取器保持不变，两种路径在同一 Iceberg 输入源类型下共存。
 
 [#19510](https://github.com/apache/druid/pull/19510)
 
-#### Open Policy Agent
+#### Open Policy Agent {#open-policy-agent}
 
-Added the `druid-opa-authorizer` contributor extension, which enables authorization through Open Policy Agent (OPA). You can write Rego policies to control access to Druid resources based on user identity, action, and resource type. The extension supports both basic authentication and LDAP authentication workflows.
+新增了 `druid-opa-authorizer` 贡献者扩展，它可以通过 Open Policy Agent（OPA）实现授权。你可以编写 Rego 策略，根据用户身份、操作和资源类型控制对 Druid 资源的访问。该扩展同时支持基本身份验证和 LDAP 身份验证工作流。
 
 [#19670](https://github.com/apache/druid/pull/19670)
 
-## Upgrade notes and incompatible changes
+## 升级说明与不兼容变更 {#upgrade-notes-and-incompatible-changes}
 
-### Upgrade notes
+### 升级说明 {#upgrade-notes}
 
-#### Netty 4.2
+#### Netty 4.2 {#netty-4-2-1}
 
-Druid now uses Netty 4.2 for its HTTP client. Previously, Druid used Netty 3. This is a substantive change in memory characteristics:
+Druid 现在为其 HTTP 客户端使用 Netty 4.2。此前，Druid 使用的是 Netty 3。这在内存特性上有实质性变化：
 
-- Direct memory: The HTTP client now consumes some direct memory. Operators running close to their `-XX:MaxDirectMemorySize` budget may need to increase it.
-- Pooled buffers: Buffers are now pooled, so resident memory may appear higher than under Netty 3, even when idle. This is normal for a pooled allocator.
+- 直接内存：HTTP 客户端现在会占用一部分直接内存。如果运维人员的 `-XX:MaxDirectMemorySize` 预算接近上限，可能需要将其调大。
+- 池化缓冲区：缓冲区现在是池化的，因此即使处于空闲状态，常驻内存也可能比 Netty 3 时更高。对于池化分配器来说，这是正常现象。
 
-There are new configs that control the behavior of the HTTP client: `druid.global.http.connectTimeout`, `druid.global.http.allocator`, `druid.broker.http.connectTimeout`, and `druid.broker.http.allocator`. You can also set some Netty configs directly.
+新增了用于控制 HTTP 客户端行为的配置：`druid.global.http.connectTimeout`、`druid.global.http.allocator`、`druid.broker.http.connectTimeout` 和 `druid.broker.http.allocator`。你也可以直接设置一些 Netty 配置。
 
 [#19567](https://github.com/apache/druid/pull/19567)
 
-#### Dart workers
+#### Dart 工作节点 {#dart-workers}
 
-Dart workers on Historicals are now announced and discovered by the Broker with a new `DartWorkerService` mechanism. If you've enabled Dart, follow the standard rolling upgrade order: during an upgrade, restart Historicals before the Broker; during a downgrade, restart the Broker before Historicals.
+Historical 上的 Dart 工作节点现在由 Broker 通过新的 `DartWorkerService` 机制进行通告和发现。如果你启用了 Dart，请遵循标准的滚动升级顺序：升级时，先重启 Historical，再重启 Broker；降级时，先重启 Broker，再重启 Historical。
 
 [#20508](https://github.com/apache/druid/pull/20508)
 
-#### Protobuf ingestion
+#### Protobuf 摄取 {#protobuf-ingestion}
 
-- Protobuf ingestion now keeps the default value of `proto3` fields that are not marked optional. Previously an `int32` field holding `0` (or a string holding "", a `bool` holding false, an `enum` holding its first value) was ingested as null. Such fields now ingest as their actual value.
+- Protobuf 摄取现在会保留未标记为 optional 的 `proto3` 字段的默认值。此前，值为 `0` 的 `int32` 字段（或值为 ""的字符串、值为 false 的 `bool`、取第一个值的 `enum`）会被摄取为 null。现在这些字段会按其实际值摄取。
 
 [#20485](https://github.com/apache/druid/pull/20485)
 
-#### Fixed JDK HTTP client failures caused by query response trailers
+#### 修复查询响应 trailer 导致的 JDK HTTP 客户端失败 {#fixed-jdk-http-client-failures-caused-by-query-response-trailers-1}
 
-Brokers and Historicals now send the `X-Druid-Response-Complete` and `X-Error-Message` HTTP trailers only when the request includes the `TE: trailers` header. Clients that read these trailers must send that header. This fixes query failures (`java.net.ProtocolException: CR expected`) in `java.net.http.HttpClient-based` clients, including the Druid JDBC driver, on JDK 17.0.21, 21.0.13 and 25.0.5.
+只有当请求包含 `TE: trailers` 请求头时，Broker 和 Historical 才会发送 `X-Druid-Response-Complete` 和 `X-Error-Message` HTTP trailer。读取这些 trailer 的客户端必须发送该请求头。这修复了在 JDK 17.0.21、21.0.13 和 25.0.5 上，基于 `java.net.http.HttpClient` 的客户端（包括 Druid JDBC 驱动）出现的查询失败（`java.net.ProtocolException: CR expected`）问题。
 
 [#20717](https://github.com/apache/druid/pull/20717)
 
-#### Typed query context parameters
+#### 类型化查询上下文参数 {#typed-query-context-parameters-1}
 
-Common query context parameters listed in [Query context reference](../querying/query-context-reference.md) and [Scan queries](../querying/scan-query.md) are now typed `QueryContextParameter` descriptors. The following changes apply to the query context handling:
+[查询上下文参考](../querying/query-context-reference.md)和[Scan 查询](../querying/scan-query.md)中列出的常用查询上下文参数，现在均为类型化的 `QueryContextParameter` 描述符。以下变更适用于查询上下文的处理：
 
-* Integer and long parameters reject values that aren't exact integers instead of truncating or wrapping them. For example `1.5`, and values out of range. Integral values like 5.0 or "5.0" are still accepted. Invalid values now fail with an error message: "Query context parameter [x] should be ...."
-* A null in the query context, or SET x = NULL, no longer clears a default configured with `druid.query.default.context` or the Broker dynamic configuration. The default applies as if the key were not set. Previously the null reached readers, which used the built-in default. To override a configured default, set an explicit value.
-* `maxSubqueryBytes` is a typed string parameter that accepts auto, disabled or a non-negative number of bytes, as the subquery guardrail does. Invalid values such as `SET maxSubqueryBytes = TRUE` now fail during validation, and numbers such as `1e9` are now accepted.
+* 整数和长整型参数会拒绝非精确整数的值，而不是将其截断或回绕。例如 `1.5`，以及超出范围的值。像 5.0 或 "5.0" 这样的整数值仍会被接受。无效值现在会报错，错误信息为："Query context parameter [x] should be ...."
+* 查询上下文中的 null，或 SET x = NULL，不再清除通过 `druid.query.default.context` 或 Broker 动态配置设置的默认值。默认值的应用方式与未设置该键时相同。此前，null 会传给读取方，读取方会使用内置默认值。若要覆盖已配置的默认值，请显式设置一个值。
+* `maxSubqueryBytes` 现在是类型化的字符串参数，与子查询保护机制一样，它可以接受 auto、disabled 或非负的字节数。无效值（例如 `SET maxSubqueryBytes = TRUE`）现在会在验证阶段失败，而 `1e9` 之类的数字现在可以被接受。
 
 [#20555][https://github.com/apache/druid/pull/20555/]
 
-#### Java home variable
+#### Java home 变量 {#java-home-variable-1}
 
-Middle Managers now honor `JAVA_HOME` when using the `bin/java` script, which should be present in the working directory.
+MiddleManager 在使用工作目录中应存在的 `bin/java` 脚本时，现在会遵循 `JAVA_HOME`。
 
-Druid uses the following logic
+Druid 使用以下逻辑：
 
-- If you specified a command (such as if `config.getJavaCommand` is not null), use that.
-- If `bin/run-java` exists, use that
-- Use java
+- 如果你指定了命令（例如 `config.getJavaCommand` 不为 null），则使用该命令。
+- 如果 `bin/run-java` 存在，则使用它。
+- 否则使用 java。
 
 [#19709](https://github.com/apache/druid/pull/19709)
 
-#### Quality of service filtering for Coordinator
+#### Coordinator 的服务质量（QoS）过滤 {#quality-of-service-filtering-for-coordinator-1}
 
-You can now enable QoS filtering for the Coordinator to prevent a burst of slow API requests from exhausting the thread pool and blocking health checks.
+你现在可以为 Coordinator 启用 QoS 过滤，以防止突发的大量慢速 API 请求耗尽线程池并阻塞健康检查。
 
-Use `druid.coordinator.server.maxConcurrentRequests` to configure this feature `(default: max(1, max(serverHttpNumThreads - 4, serverHttpNumThreads * 0.8)))`. Set this property to `0` to turn it off.
+使用 `druid.coordinator.server.maxConcurrentRequests` 配置此功能 `(默认值：max(1, max(serverHttpNumThreads - 4, serverHttpNumThreads * 0.8)))`。将此属性设置为 `0` 可将其关闭。
 
-Leader-status endpoints are excluded from the cap so load balancers/monitors stay unaffected.
+领导者状态端点不受并发上限限制，因此负载均衡器和监控程序不受影响。
 
 [#19271](https://github.com/apache/druid/pull/19271)
 
-### Incompatible changes
+### 不兼容变更 {#incompatible-changes}
 
-#### Permissions changes for SQL-based ingestion
+#### 基于 SQL 的摄取的权限变更 {#permissions-changes-for-sql-based-ingestion}
 
-The [table visibility](#table-visibility) changes affect the permissions required for SQL-based ingestion. INSERT and REPLACE now require READ access (in addition to WRITE) on the target table.
+[表可见性](#table-visibility)变更会影响基于 SQL 的摄取所需的权限。INSERT 和 REPLACE 现在要求对目标表具有 READ 访问权限（除 WRITE 之外）。
 
-To restore the previous behavior, set `druid.sql.planner.authorizeTableVisibility` to `false`.
+若要恢复之前的行为，请将 `druid.sql.planner.authorizeTableVisibility` 设置为 `false`。
 
 [#20075](https://github.com/apache/druid/pull/20075)
 
-#### Alerts on `task/run/time`
+#### `task/run/time` 告警 {#alerts-on-task-run-time}
 
-The `statsd` and `prometheus` emitters now emit the `taskStatus` dimension on `task/run/time`. This is a breaking change for dashboards and alerts on `task/run/time`:
+`statsd` 和 `prometheus` 发送器现在会在 `task/run/time` 上发出 `taskStatus` 维度。这对于基于 `task/run/time` 的仪表板和告警而言是一项破坏性变更：
 
-- `statsd` (non-DogStatsD mode): Dimension values are joined into the dotted metric name, so `druid.overlord.task.run.time.DATASOURCE.TASKTYPE` becomes `druid.overlord.task.run.time.DATASOURCE.TASKSTATUS.TASKTYPE`. Queries against the old name stop receiving data.
-- `statsd` (DogStatsD mode): A `taskStatus` tag is added. Existing queries keep working and aggregate over it.
-- `prometheus`: A `taskStatus` label is added. Update any queries that select on an exact label set and any recording rules that assume the old label set.
+- `statsd`（非 DogStatsD 模式）：维度值会被拼接到以点分隔的指标名称中，因此 `druid.overlord.task.run.time.DATASOURCE.TASKTYPE` 会变为 `druid.overlord.task.run.time.DATASOURCE.TASKSTATUS.TASKTYPE`。查询旧名称的请求将不再返回数据。
+- `statsd`（DogStatsD 模式）：会新增一个 `taskStatus` 标签。现有查询仍可正常工作，并会按该标签进行聚合。
+- `prometheus`：会新增一个 `taskStatus` 标签。请更新所有按精确标签集进行选择的查询，以及所有假设旧标签集的记录规则。
 
-To keep the previous behavior, pin the old dimension list with `druid.emitter.statsd.dimensionMapPath` or `druid.emitter.prometheus.dimensionMapPath`.
+若要保持之前的行为，请使用 `druid.emitter.statsd.dimensionMapPath` 或 `druid.emitter.prometheus.dimensionMapPath` 固定旧的维度列表。
 
 [#20122](https://github.com/apache/druid/pull/20122)
 
-#### `SysMonitor` removed
+#### `SysMonitor` 已移除 {#sysmonitor-removed}
 
-`SysMonitor` has been removed after being deprecated in Druid 27. Use `OshiSysMonitor` instead.
+`SysMonitor` 在 Druid 27 中被弃用后已被移除。请改用 `OshiSysMonitor`。
 
 [#20200](https://github.com/apache/druid/pull/20200)
 
-#### MariaDB Connector/J 3.x changes connection URI behavior
+#### MariaDB Connector/J 3.x 更改了连接 URI 的行为 {#mariadb-connector-j-3-x-changes-connection-uri-behavior}
 
-The MariaDB JDBC connector has been upgraded from from 2.7.3 to 3.5.10, which has the following impact:
+MariaDB JDBC 连接器已从 2.7.3 升级到 3.5.10，这会带来以下影响：
 
-- For `druid.metadata.storage.connector.connectURI` with `org.mariadb.jdbc.Driver`, use `jdbc:mariadb:`. A legacy `jdbc:mysql:` URI remains usable only if it includes `permitMysqlScheme`. For example, `jdbc:mysql://<host>/druid?permitMysqlScheme`, because metadata storage passes the URI directly to the driver.
-- For MariaDB-backed SQL input sources and JDBC lookups with the default `druid.access.jdbc.enforceAllowedProperties=true`, use `jdbc:mariadb:`. Druid's JDBC property validation does not route `jdbc:mysql:` to the Connector/J 3.x parser, and `permitMysqlScheme` is not in the default `druid.access.jdbc.allowedProperties`, Adding the option alone is not sufficient.
-- Users who continue supplying Connector/J 2.x do not need to change existing `jdbc:mysql:` or `jdbc:mariadb:` URIs. MySQL Connector/J users are unaffected.
-- Images rebuilt from `distribution/docker/Dockerfile.mariadb` now install Connector/J 3.5.10 and must follow the 3.x guidance above.
+- 对于使用 `org.mariadb.jdbc.Driver` 的 `druid.metadata.storage.connector.connectURI`，请使用 `jdbc:mariadb:`。旧的 `jdbc:mysql:` URI 只有在包含 `permitMysqlScheme` 时才仍可使用。例如 `jdbc:mysql://<host>/druid?permitMysqlScheme`，因为元数据存储会将 URI 直接传递给驱动。
+- 对于基于 MariaDB 的 SQL 输入源，以及在默认 `druid.access.jdbc.enforceAllowedProperties=true` 设置下的 JDBC 查找，请使用 `jdbc:mariadb:`。Druid 的 JDBC 属性验证不会将 `jdbc:mysql:` 路由到 Connector/J 3.x 解析器，并且 `permitMysqlScheme` 不在默认的 `druid.access.jdbc.allowedProperties` 中，仅添加该选项并不足够。
+- 继续使用 Connector/J 2.x 的用户无需更改现有的 `jdbc:mysql:` 或 `jdbc:mariadb:` URI。MySQL Connector/J 用户不受影响。
+- 从 `distribution/docker/Dockerfile.mariadb` 重新构建的镜像现在会安装 Connector/J 3.5.10，并且必须遵循上述 3.x 的指导。
 
 [#20036](https://github.com/apache/druid/pull/20036)
 
-### Developer notes
+### 开发者说明 {#developer-notes}
 
-#### Web console code editor
+#### Web 控制台代码编辑器 {#web-console-code-editor}
 
-The web console's code editors moved from Ace (`ace-builds` and `react-ace`) to Code Mirror 6. All editors now share a single `CodeEditor` component, including the workbench, the explore view's SQL inputs, JSON inputs, spec and value dialogs, history, and explain. Two Lezer grammars, one for DruidSQL and one for Hjson, drive the highlighting and the completions.
+Web 控制台的代码编辑器已从 Ace（`ace-builds` 和 `react-ace`）迁移到 Code Mirror 6。所有编辑器现在共用一个 `CodeEditor` 组件，包括工作台、探索视图的 SQL 输入、JSON 输入、规范和值对话框、历史记录以及执行计划（explain）。两个 Lezer 语法（一个用于 DruidSQL，一个用于 Hjson）负责语法高亮和自动补全。
 
 [#20507](https://github.com/apache/druid/pull/20507)
 
-#### Dependency updates
+#### 依赖更新 {#dependency-updates}
 
-Druid 39.0.0 includes a variety of updates to dependencies such as Calcite. For a full list, see the [Area - Dependencies label](https://github.com/apache/druid/milestone/69?closed=1&q=state%3Aclosed+milestone-number%3A69+archived%3Afalse+sort%3Amilestone_prio-desc+label%3A%22Area+-+Dependencies%22) in the milestone.
+Druid 39.0.0 包含对 Calcite 等依赖的多项更新。完整列表请参阅里程碑中的 [Area - Dependencies 标签](https://github.com/apache/druid/milestone/69?closed=1&q=state%3Aclosed+milestone-number%3A69+archived%3Afalse+sort%3Amilestone_prio-desc+label%3A%22Area+-+Dependencies%22)。

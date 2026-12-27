@@ -1,6 +1,5 @@
 ---
-title: "Apache Druid vs Elasticsearch"
-untranslated: true
+title: "Apache Druid 与 Elasticsearch 的对比"
 ---
 
 <!--
@@ -22,19 +21,13 @@ untranslated: true
   ~ under the License.
   -->
 
-# Apache Druid vs Elasticsearch
+# Apache Druid 与 Elasticsearch 的对比
 
-We are not experts on search systems, if anything is incorrect about our portrayal, please let us know on the mailing list or via some other means.
+我们并不是搜索系统方面的专家。如果对我们的描述有任何不准确之处，欢迎通过邮件列表或其他方式告诉我们。
 
-Elasticsearch is a search system based on Apache Lucene. It provides full text search for schema-free documents
-and provides access to raw event level data. Elasticsearch is increasingly adding more support for analytics and aggregations.
-[Some members of the community](https://groups.google.com/forum/#!msg/druid-development/nlpwTHNclj8/sOuWlKOzPpYJ) have pointed out
-the resource requirements for data ingestion and aggregation in Elasticsearch is much higher than those of Druid.
+Elasticsearch 是一个基于 Apache Lucene 的搜索系统。它为无 schema 的文档提供全文搜索，并支持访问原始的事件级数据。Elasticsearch 也在不断增强对分析和聚合的支持。
+[社区中的一些成员](https://groups.google.com/forum/#!msg/druid-development/nlpwTHNclj8/sOuWlKOzPpYJ)指出，Elasticsearch 在数据摄取和聚合方面的资源需求远高于 Druid。
 
-Elasticsearch also does not support data summarization/roll-up at ingestion time, which can compact the data that needs to be
-stored up to 100x with real-world data sets. This leads to Elasticsearch having greater storage requirements.
+Elasticsearch 也不支持在摄取时进行数据汇总（rollup）。在实际数据集上，rollup 可以将需要存储的数据压缩至原来的 100 倍。因此，Elasticsearch 的存储需求更高。
 
-Druid focuses on OLAP work flows. Druid is optimized for high performance (fast aggregation and ingestion) at low cost,
-and supports a wide range of analytic operations. Druid has some basic search support for structured event data, but does not support
-full text search. Druid also does not support completely unstructured data. Measures must be defined in a Druid schema such that
-summarization/roll-up can be done.
+Druid 专注于 OLAP 工作流。Druid 针对低成本下的高性能（快速聚合和摄取）进行了优化，并支持多种分析操作。Druid 对结构化事件数据提供一些基本的搜索支持，但不支持全文搜索。Druid 也不支持完全非结构化的数据。指标必须在 Druid 的 schema 中定义，才能进行汇总（rollup）。

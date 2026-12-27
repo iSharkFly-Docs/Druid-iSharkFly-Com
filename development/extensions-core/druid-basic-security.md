@@ -1,6 +1,5 @@
 ---
 title: "Basic Security"
-untranslated: true
 ---
 
 <!--
@@ -24,74 +23,74 @@ untranslated: true
 
 # Basic Security
 
-The Basic Security extension for Apache&circledR; Druid adds:
+Apache&circledR; Druid 的 Basic Security 扩展新增了以下功能：
 
-- an Authenticator which supports [HTTP Basic authentication](https://en.wikipedia.org/wiki/Basic_access_authentication) using the Druid metadata store or LDAP as its credentials store.
-- an Escalator which determines the authentication scheme for internal Druid processes.
-- an Authorizer which implements basic role-based access control for Druid metadata store or LDAP users and groups.
+- 一个 Authenticator，支持 [HTTP Basic 认证](https://en.wikipedia.org/wiki/Basic_access_authentication)，并以 Druid 元数据存储或 LDAP 作为凭据存储。
+- 一个 Escalator，用于确定 Druid 内部进程的认证方式。
+- 一个 Authorizer，为 Druid 元数据存储或 LDAP 中的用户和组实现基于角色的基本访问控制。
 
-To load the extension, [include](../../configuration/extensions.md#loading-extensions) `druid-basic-security` in the `druid.extensions.loadList` in your `common.runtime.properties`. For example:
+要加载此扩展，请在 `common.runtime.properties` 的 `druid.extensions.loadList` 中[加入](../../configuration/extensions.md#loading-extensions) `druid-basic-security`。例如：
 ```
 druid.extensions.loadList=["postgresql-metadata-storage", "druid-hdfs-storage", "druid-basic-security"]
 ```
 
-To enable basic auth, configure the basic Authenticator, Escalator, and Authorizer in `common.runtime.properties`.
-See [Security overview](../../operations/security-overview.md#enable-an-authenticator) for an example configuration for HTTP basic authentication.
+要启用 Basic 认证，请在 `common.runtime.properties` 中配置 Basic 类型的 Authenticator、Escalator 和 Authorizer。
+有关 HTTP Basic 认证的配置示例，请参见 [安全概览](../../operations/security-overview.md#enable-an-authenticator)。
 
-Visit [Authentication and Authorization](../../operations/auth.md) for more information on the implemented extension interfaces and for an example configuration.
+有关已实现的扩展接口及配置示例的更多信息，请参见 [认证与授权](../../operations/auth.md)。
 
-## Configuration
+## 配置 {#configuration}
 
-The examples in the section use the following names for the Authenticators and Authorizers:
+本节中的示例使用以下 Authenticator 和 Authorizer 名称：
 - `MyBasicMetadataAuthenticator`
 - `MyBasicLDAPAuthenticator`
 - `MyBasicMetadataAuthorizer`
 - `MyBasicLDAPAuthorizer`
 
-These properties are not tied to specific Authenticator or Authorizer instances.
+这些属性并不与特定的 Authenticator 或 Authorizer 实例绑定。
 
-To set the value for the configuration properties, add them to the common runtime properties file.
+要设置配置属性的值，请将它们添加到通用运行时属性文件中。
 
-### General properties
+### 通用属性 {#general-properties}
 
 **`druid.auth.basic.common.pollingPeriod`**
 
-Defines in milliseconds how often processes should poll the Coordinator for the current Druid metadata store authenticator/authorizer state.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: 60000
+以毫秒为单位，定义进程多久轮询一次 Coordinator，以获取当前 Druid 元数据存储的 Authenticator/Authorizer 状态。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：60000
 
 **`druid.auth.basic.common.maxRandomDelay`**
 
-Defines in milliseconds the amount of random delay to add to the pollingPeriod, to spread polling requests across time.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: 6000
+以毫秒为单位，定义在 pollingPeriod 上增加的随机延迟量，以便将轮询请求分散到不同时间。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：6000
 
 **`druid.auth.basic.common.maxSyncRetries`**
 
-Determines how many times a service will retry if the authentication/authorization Druid metadata store state sync with the Coordinator fails.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: 10
+决定当认证/授权的 Druid 元数据存储状态与 Coordinator 同步失败时，服务重试的次数。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：10
 
 **`druid.auth.basic.common.cacheDirectory`**
 
-If defined, snapshots of the basic Authenticator and Authorizer Druid metadata store caches will be stored on disk in this directory. If this property is defined, when a service is starting, it will attempt to initialize its caches from these on-disk snapshots, if the service is unable to initialize its state by communicating with the Coordinator.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+如果已定义，Basic Authenticator 和 Authorizer 的 Druid 元数据存储缓存快照将被存储到此目录下的磁盘中。如果定义了此属性，服务启动时，若无法通过与 Coordinator 通信来初始化其状态，则会尝试从这些磁盘快照中初始化缓存。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 
-### Authenticator
+### Authenticator {#authenticator}
 
-To use the Basic authenticator, add an authenticator with type `basic` to the authenticatorChain.
-The default credentials validator (`credentialsValidator`) is `metadata`. To use the LDAP validator, define a credentials validator with a type of 'ldap'.
+要使用 Basic Authenticator，请在 authenticatorChain 中添加一个类型为 `basic` 的 authenticator。
+默认的凭据验证器（`credentialsValidator`）为 `metadata`。若要使用 LDAP 验证器，请定义类型为 'ldap' 的凭据验证器。
 
 
-Use the following syntax to configure a named authenticator:
+使用以下语法配置一个命名的 authenticator：
 
 ```
 druid.auth.authenticator.<authenticatorName>.<authenticatorProperty>
 ```
 
-Example configuration of an authenticator that uses the Druid metadata store to look up and validate credentials:
+使用 Druid 元数据存储查找并验证凭据的 authenticator 配置示例：
 ```
 # Druid basic security
 druid.auth.authenticatorChain=["MyBasicMetadataAuthenticator"]
@@ -110,187 +109,187 @@ druid.auth.authenticator.MyBasicMetadataAuthenticator.credentialsValidator.type=
 druid.auth.authenticator.MyBasicMetadataAuthenticator.skipOnFailure=false
 druid.auth.authenticator.MyBasicMetadataAuthenticator.authorizerName=MyBasicMetadataAuthorizer
 ```
-The remaining examples of authenticator configuration use either `MyBasicMetadataAuthenticator` or `MyBasicLDAPAuthenticator` as the authenticator name.
+本节其余的 authenticator 配置示例使用 `MyBasicMetadataAuthenticator` 或 `MyBasicLDAPAuthenticator` 作为 authenticator 名称。
 
 
-#### Properties for Druid metadata store user authentication
+#### Druid 元数据存储用户认证的属性 {#properties-for-druid-metadata-store-user-authentication}
 
 **`druid.auth.authenticator.MyBasicMetadataAuthenticator.initialAdminPassword`**
 
-Initial [Password Provider](../../operations/password-provider.md) for the automatically created default admin user. If no password is specified, the default admin user will not be created. If the default admin user already exists, setting this property will not affect its password.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+为自动创建的默认管理员用户设置的初始[密码提供者](../../operations/password-provider.md)。如果未指定密码，则不会创建默认管理员用户。如果默认管理员用户已存在，设置此属性不会影响其密码。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 **`druid.auth.authenticator.MyBasicMetadataAuthenticator.initialInternalClientPassword`**
 
-Initial [Password Provider](../../operations/password-provider.md) for the default internal system user, used for internal process communication. If no password is specified, the default internal system user will not be created. If the default internal system user already exists, setting this property will not affect its password.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+为默认内部系统用户设置的初始[密码提供者](../../operations/password-provider.md)，用于内部进程通信。如果未指定密码，则不会创建默认内部系统用户。如果默认内部系统用户已存在，设置此属性不会影响其密码。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 **`druid.auth.authenticator.MyBasicMetadataAuthenticator.enableCacheNotifications`**
 
-If true, the Coordinator will notify Druid processes whenever a configuration change to this Authenticator occurs, allowing them to immediately update their state without waiting for polling.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: True
+如果为 true，每当该 Authenticator 的配置发生变更时，Coordinator 都会通知 Druid 进程，使其无需等待轮询即可立即更新状态。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：True
 
 **`druid.auth.authenticator.MyBasicMetadataAuthenticator.cacheNotificationTimeout`**
 
-The timeout in milliseconds for the cache notifications.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: 5000
+缓存通知的超时时间，单位为毫秒。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：5000
 
 **`druid.auth.authenticator.MyBasicMetadataAuthenticator.credentialIterations`**
 
-Number of iterations to use for password hashing. See [Credential iterations and API performance](#credential-iterations-and-api-performance)<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: 10000
+用于密码哈希的迭代次数。参见 [凭据迭代次数与 API 性能](#credential-iterations-and-api-performance)<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：10000
 
 **`druid.auth.authenticator.MyBasicMetadataAuthenticator.credentialsValidator.type`**
 
-The type of credentials store (metadata) to validate requests credentials.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: metadata
+用于验证请求凭据的凭据存储（metadata）类型。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：metadata
 
 **`druid.auth.authenticator.MyBasicMetadataAuthenticator.skipOnFailure`**
 
-If true and the request credential doesn't exists or isn't fully configured in the credentials store, the request will proceed to next Authenticator in the chain.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: false
+如果为 true，且请求的凭据在凭据存储中不存在或配置不完整，则请求将继续交由链中的下一个 Authenticator 处理。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：false
 
 **`druid.auth.authenticator.MyBasicMetadataAuthenticator.authorizerName`**
 
-Authorizer that requests should be directed to.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: N/A
+请求应转发到的 Authorizer。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：N/A
 
 
-##### Credential iterations and API performance
+##### 凭据迭代次数与 API 性能 {#credential-iterations-and-api-performance}
 
-As noted above, the value of `credentialIterations` determines the number of iterations used to hash a password. A higher number of iterations increases security. The default value of 10,000 is intentionally high to prevent attackers from using brute force to guess passwords. We recommend that you don't lower this value. Druid caches the hash of up to 1000 passwords used in the last hour to ensure that having a large number of iterations does not meaningfully impact query performance. 
+如上所述，`credentialIterations` 的值决定了哈希密码所用的迭代次数。迭代次数越多，安全性越高。默认值 10,000 有意设置得较高，以防止攻击者通过暴力破解猜测密码。我们建议不要降低此值。Druid 会缓存最近一小时内使用过的至多 1000 个密码的哈希值，以确保大量的迭代次数不会对查询性能产生明显影响。 
 
-If Druid uses the default credentials validator (i.e., `credentialsValidator.type=metadata`), changing the `credentialIterations` value affects the number of hashing iterations only for users created after the change or for users who subsequently update their passwords via the `/druid-ext/basic-security/authentication/db/basic/users/{userName}/credentials` endpoint. If Druid uses the `ldap` validator, the change applies to any user at next log in (as well as to new users or users who update their passwords).
+如果 Druid 使用默认的凭据验证器（即 `credentialsValidator.type=metadata`），更改 `credentialIterations` 的值只会影响在更改之后创建的用户，或之后通过 `/druid-ext/basic-security/authentication/db/basic/users/{userName}/credentials` 端点更新密码的用户的哈希迭代次数。如果 Druid 使用 `ldap` 验证器，则此更改会在任何用户下次登录时生效（同时也适用于新用户或更新密码的用户）。
 
-#### Properties for LDAP user authentication
+#### LDAP 用户认证的属性 {#properties-for-ldap-user-authentication}
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.initialAdminPassword`**
 
-Initial [Password Provider](../../operations/password-provider.md) for the automatically created default admin user. If no password is specified, the default admin user will not be created. If the default admin user already exists, setting this property will not affect its password.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+为自动创建的默认管理员用户设置的初始[密码提供者](../../operations/password-provider.md)。如果未指定密码，则不会创建默认管理员用户。如果默认管理员用户已存在，设置此属性不会影响其密码。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.initialInternalClientPassword`**
 
-Initial [Password Provider](../../operations/password-provider.md) for the default internal system user, used for internal process communication. If no password is specified, the default internal system user will not be created. If the default internal system user already exists, setting this property will not affect its password.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+为默认内部系统用户设置的初始[密码提供者](../../operations/password-provider.md)，用于内部进程通信。如果未指定密码，则不会创建默认内部系统用户。如果默认内部系统用户已存在，设置此属性不会影响其密码。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.enableCacheNotifications`**
 
-If true, the Coordinator will notify Druid processes whenever a configuration change to this Authenticator occurs, allowing them to immediately update their state without waiting for polling.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: true
+如果为 true，每当该 Authenticator 的配置发生变更时，Coordinator 都会通知 Druid 进程，使其无需等待轮询即可立即更新状态。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：true
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.cacheNotificationTimeout`**
 
-The timeout in milliseconds for the cache notifications.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: 5000
+缓存通知的超时时间，单位为毫秒。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：5000
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.credentialIterations`**
 
-Number of iterations to use for password hashing.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: 10000
+用于密码哈希的迭代次数。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：10000
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.credentialsValidator.type`**
 
-The type of credentials store (ldap) to validate requests credentials.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: metadata
+用于验证请求凭据的凭据存储（ldap）类型。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：metadata
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.credentialsValidator.url`**
 
-URL of the LDAP server.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+LDAP 服务器的 URL。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.credentialsValidator.bindUser`**
 
-LDAP bind user username.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+LDAP 绑定用户的用户名。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.credentialsValidator.bindPassword`**
 
-[Password Provider](../../operations/password-provider.md) LDAP bind user password.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+LDAP 绑定用户的[密码提供者](../../operations/password-provider.md)密码。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.credentialsValidator.baseDn`**
 
-The point from where the LDAP server will search for users.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+LDAP 服务器开始搜索用户的起始点。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.credentialsValidator.userSearch`**
 
-The filter/expression to use for the search. For example, (&(sAMAccountName=%s)(objectClass=user))<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+用于搜索的过滤器或表达式。例如，(&(sAMAccountName=%s)(objectClass=user))<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.credentialsValidator.userAttribute`**
 
-The attribute id identifying the attribute that will be returned as part of the search. For example, sAMAccountName.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+标识属性的属性 ID，该属性将作为搜索结果的一部分返回。例如，sAMAccountName。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.credentialsValidator.credentialVerifyDuration`**
 
-The duration in seconds for how long valid credentials are verifiable within the cache when not requested.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: 600
+在未被请求的情况下，有效凭据在缓存中可被验证的时长，单位为秒。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：600
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.credentialsValidator.credentialMaxDuration`**
 
-The max duration in seconds for valid credentials that can reside in cache regardless of how often they are requested.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: 3600
+有效凭据可以留在缓存中的最长时长，单位为秒，与其被请求的频率无关。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：3600
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.credentialsValidator.credentialCacheSize`**
 
-The valid credentials cache size. The cache uses a LRU policy.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: 100
+有效凭据缓存的大小。缓存采用 LRU 策略。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：100
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.credentialsValidator.groupBaseDn`**
 
-The base DN for searching LDAP groups. When set together with `groupSearch`, Druid performs a reverse group lookup to populate the `memberOf` attribute during authentication. This is needed when the LDAP server does not return `memberOf` in user search results. If not set, Druid relies on the `memberOf` attribute being returned directly by the user search.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+搜索 LDAP 组的基础 DN。与 `groupSearch` 一起设置时，Druid 会执行反向组查找，以在认证期间填充 `memberOf` 属性。当 LDAP 服务器在用户搜索结果中不返回 `memberOf` 时需要此设置。如果未设置，Druid 依赖用户搜索直接返回 `memberOf` 属性。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.credentialsValidator.groupSearch`**
 
-The LDAP search filter for finding groups that contain a user. The filter must contain a literal `%s` placeholder, which is replaced with the user's full DN. Note that `%%s` does not count, as it is a placeholder escaped for `String.format`. For example, `(uniqueMember=%s)` for `groupOfUniqueNames` or `(member=%s)` for `groupOfNames`. A filter without the placeholder is rejected at startup because it would match all groups under `groupBaseDn` for every user.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+用于查找包含某用户的组的 LDAP 搜索过滤器。过滤器必须包含字面量占位符 `%s`，它会被替换为用户的完整 DN。注意，`%%s` 不算，因为它是为 `String.format` 转义的占位符。例如，对于 `groupOfUniqueNames` 使用 `(uniqueMember=%s)`，对于 `groupOfNames` 使用 `(member=%s)`。不含该占位符的过滤器会在启动时被拒绝，因为对每个用户它都会匹配 `groupBaseDn` 下的所有组。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.skipOnFailure`**
 
-If true and the request credential doesn't exists or isn't fully configured in the credentials store, the request will proceed to next Authenticator in the chain.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: false
+如果为 true，且请求的凭据在凭据存储中不存在或配置不完整，则请求将继续交由链中的下一个 Authenticator 处理。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：false
 
 **`druid.auth.authenticator.MyBasicLDAPAuthenticator.authorizerName`**
 
-Authorizer that requests should be directed to.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: N/A
+请求应转发到的 Authorizer。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：N/A
 
-### Escalator
+### Escalator {#escalator}
 
-The Escalator determines the authentication scheme to use for internal Druid cluster communications, for example, when a Broker service communicates with a Historical service during query processing.
+Escalator 用于确定 Druid 集群内部通信所使用的认证方式，例如，在查询处理期间 Broker 服务与 Historical 服务之间的通信。
 
-Example configuration:
+配置示例：
 ```
 # Escalator
 druid.escalator.type=basic
@@ -299,131 +298,131 @@ druid.escalator.internalClientPassword=password2
 druid.escalator.authorizerName=MyBasicMetadataAuthorizer
 ```
 
-#### Properties
+#### 属性 {#properties}
 
 **`druid.escalator.internalClientUsername`**
 
-The escalator will use this username for requests made as the internal system user.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: N/A
+Escalator 在以内部系统用户身份发出请求时将使用此用户名。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：N/A
 
 **`druid.escalator.internalClientPassword`**
 
-The escalator will use this [Password Provider](../../operations/password-provider.md) for requests made as the internal system user.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: N/A
+Escalator 在以内部系统用户身份发出请求时将使用此[密码提供者](../../operations/password-provider.md)。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：N/A
 
 **`druid.escalator.authorizerName`**
 
-Authorizer that requests should be directed to.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: N/A
+请求应转发到的 Authorizer。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：N/A
 
 
-### Authorizer
+### Authorizer {#authorizer}
 
-To use the Basic authorizer, add an authorizer with type `basic` to the authorizers list.
+要使用 Basic Authorizer，请在 authorizers 列表中添加一个类型为 `basic` 的 authorizer。
 
-Use the following syntax to configure a named authorizer:
+使用以下语法配置一个命名的 authorizer：
 
 ```
 druid.auth.authorizer.<authorizerName>.<authorizerProperty>
 ```
 
-Example configuration:
+配置示例：
 ```
 # Authorizer
 druid.auth.authorizers=["MyBasicMetadataAuthorizer"]
 druid.auth.authorizer.MyBasicMetadataAuthorizer.type=basic
 ```
 
-The examples in the rest of this article use `MyBasicMetadataAuthorizer` or `MyBasicLDAPAuthorizer` as the authorizer name.
+本文其余示例使用 `MyBasicMetadataAuthorizer` 或 `MyBasicLDAPAuthorizer` 作为 authorizer 名称。
 
-#### Properties for Druid metadata store user authorization
+#### Druid 元数据存储用户授权的属性 {#properties-for-druid-metadata-store-user-authorization}
 
 **`druid.auth.authorizer.MyBasicMetadataAuthorizer.enableCacheNotifications`**
 
-If true, the Coordinator will notify Druid processes whenever a configuration change to this Authorizer occurs, allowing them to immediately update their state without waiting for polling.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: true
+如果为 true，每当该 Authorizer 的配置发生变更时，Coordinator 都会通知 Druid 进程，使其无需等待轮询即可立即更新状态。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：true
 
 **`druid.auth.authorizer.MyBasicMetadataAuthorizer.cacheNotificationTimeout`**
 
-The timeout in milliseconds for the cache notifications.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: 5000
+缓存通知的超时时间，单位为毫秒。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：5000
 
 **`druid.auth.authorizer.MyBasicMetadataAuthorizer.initialAdminUser`**
 
-The initial admin user with role defined in initialAdminRole property if specified, otherwise the default admin role will be assigned.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: admin
+初始管理员用户。如果指定了 initialAdminRole 属性，则赋予其中定义的角色；否则赋予默认的管理员角色。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：admin
 
 **`druid.auth.authorizer.MyBasicMetadataAuthorizer.initialAdminRole`**
 
-The initial admin role to create if it doesn't already exists.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: admin
+如果初始管理员角色尚不存在，则创建该角色。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：admin
 
 **`druid.auth.authorizer.MyBasicMetadataAuthorizer.roleProvider.type`**
 
-The type of role provider to authorize requests credentials.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: metadata
+用于授权请求凭据的角色提供者类型。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：metadata
 
-#### Properties for LDAP user authorization
+#### LDAP 用户授权的属性 {#properties-for-ldap-user-authorization}
 
 **`druid.auth.authorizer.MyBasicLDAPAuthorizer.enableCacheNotifications`**
 
-If true, the Coordinator will notify Druid processes whenever a configuration change to this Authorizer occurs, allowing them to immediately update their state without waiting for polling.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: true
+如果为 true，每当该 Authorizer 的配置发生变更时，Coordinator 都会通知 Druid 进程，使其无需等待轮询即可立即更新状态。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：true
 
 **`druid.auth.authorizer.MyBasicLDAPAuthorizer.cacheNotificationTimeout`**
 
-The timeout in milliseconds for the cache notifications.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: 5000
+缓存通知的超时时间，单位为毫秒。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：5000
 
 **`druid.auth.authorizer.MyBasicLDAPAuthorizer.initialAdminUser`**
 
-The initial admin user with role defined in initialAdminRole property if specified, otherwise the default admin role will be assigned.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: admin
+初始管理员用户。如果指定了 initialAdminRole 属性，则赋予其中定义的角色；否则赋予默认的管理员角色。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：admin
 
 **`druid.auth.authorizer.MyBasicLDAPAuthorizer.initialAdminRole`**
 
-The initial admin role to create if it doesn't already exists.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: admin
+如果初始管理员角色尚不存在，则创建该角色。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：admin
 
 **`druid.auth.authorizer.MyBasicLDAPAuthorizer.initialAdminGroupMapping`**
 
-The initial admin group mapping with role defined in initialAdminRole property if specified, otherwise the default admin role will be assigned. The name of this initial admin group mapping will be set to adminGroupMapping<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+初始管理员组映射。如果指定了 initialAdminRole 属性，则赋予其中定义的角色；否则赋予默认的管理员角色。此初始管理员组映射的名称将设置为 adminGroupMapping<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
 **`druid.auth.authorizer.MyBasicLDAPAuthorizer.roleProvider.type`**
 
-The type of role provider (ldap) to authorize requests credentials.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: metadata
+用于授权请求凭据的角色提供者（ldap）类型。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：metadata
 
 **`druid.auth.authorizer.MyBasicLDAPAuthorizer.roleProvider.groupFilters`**
 
-Array of LDAP group filters used to filter out the allowed set of groups returned from LDAP search. Filters can be begin with *, or end with ,* to provide configurational flexibility to limit or filter allowed set of groups available to LDAP Authorizer.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: null
+LDAP 组过滤器数组，用于过滤 LDAP 搜索返回的允许组集合。过滤器可以以 *开头，或以 ,* 结尾，以便灵活配置，限制或过滤 LDAP Authorizer 可用的允许组集合。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：null
 
-#### ReadOnly Authorizer
+#### ReadOnly Authorizer {#readonly-authorizer}
 
-The ReadOnly authorizer allows READ on **all** resources of every type and denies all other actions (WRITE, DELETE, etc.).
-Please take extra care to consider if you actually intend to grant READ this broadly before using this authorizer. A few of the more sensitive resources that this authorizer grants READ access to include:
+ReadOnly Authorizer 允许对**所有**类型的资源进行 READ 操作，并拒绝所有其他操作（WRITE、DELETE 等）。
+在使用此 Authorizer 之前，请务必慎重考虑您是否真的打算授予如此广泛的 READ 权限。该 Authorizer 授予 READ 访问权限的一些较敏感的资源包括：
 
-- [`CONFIG`](../../operations/security-user-auth.md#config) and [`STATE`](../../operations/security-user-auth.md#state) resources, which expose cluster configuration and state that is generally not intended for low-trust users.
-- The [`EXTERNAL`](../../operations/security-user-auth.md#external) resource, which lets users run SQL queries with the `EXTERN` function and input source table functions. These queries can read any data the Druid services can reach, such as files on the local filesystem of Druid servers, HTTP endpoints, and cloud object storage.
+- [`CONFIG`](../../operations/security-user-auth.md#config) 和 [`STATE`](../../operations/security-user-auth.md#state) 资源，它们会暴露集群配置和状态，通常不适合低信任级别的用户访问。
+- [`EXTERNAL`](../../operations/security-user-auth.md#external) 资源，它允许用户使用 `EXTERN` 函数和输入源表函数运行 SQL 查询。这些查询可以读取 Druid 服务能够访问的任何数据，例如 Druid 服务器本地文件系统上的文件、HTTP 端点以及云对象存储。
 
-Example configuration:
+配置示例：
 
 ```
 druid.auth.authenticatorChain=["basic","anonymous"]
@@ -456,51 +455,51 @@ druid.auth.authorizer.BasicAuthorizer.type=basic
 druid.auth.authorizer.ReadOnlyAuthorizer.type=readOnly
 ```
 
-With this configuration:
-- Internal Druid communications use Basic authentication → AllowAll authorizer → full access
-- External users with no authentication → Anonymous authenticator → ReadOnly authorizer → read-only access
+使用此配置时：
+- Druid 内部通信使用 Basic 认证 → AllowAll 授权器 → 完全访问权限
+- 未经认证的外部用户 → Anonymous 认证器 → ReadOnly 授权器 → 只读访问权限
 
-#### Properties for LDAPS
+#### LDAPS 的属性 {#properties-for-ldaps}
 
-Use the following properties to configure Druid authentication with LDAP over TLS (LDAPS). See [Configure LDAP authentication](../../operations/auth-ldap.md) for more information.
+使用以下属性配置基于 TLS 的 LDAP（LDAPS）的 Druid 认证。更多信息请参见 [配置 LDAP 认证](../../operations/auth-ldap.md)。
 
 **`druid.auth.basic.ssl.protocol`**
 
-SSL protocol to use. The TLS version is 1.2.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: tls
+使用的 SSL 协议。TLS 版本为 1.2。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：tls
 
 **`druid.auth.basic.ssl.trustStorePath`**
 
-Path to the trust store file.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: N/A
+信任库文件的路径。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：N/A
 
 **`druid.auth.basic.ssl.trustStorePassword`**
 
-Password to access the trust store file.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: Yes<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: N/A
+用于访问信任库文件的密码。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：是<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：N/A
 
 **`druid.auth.basic.ssl.trustStoreType`**
 
-Format of the trust store file. For Java the format is jks.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: jks
+信任库文件的格式。对于 Java，格式为 jks。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：jks
 
 **`druid.auth.basic.ssl.trustStoreAlgorithm`**
 
-Algorithm used by the trust manager to validate certificate chains.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: N/A
+信任管理器用于验证证书链的算法。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：N/A
 
 **`druid.auth.basic.ssl.trustStorePassword`**
 
-Password details that enable access to the truststore.<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Required**: No<br />
-&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**Default**: N/A
+用于访问信任库的密码详情。<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**是否必需**：否<br />
+&nbsp; &nbsp; &nbsp; &nbsp; &nbsp;**默认值**：N/A
 
-Example LDAPS configuration:
+LDAPS 配置示例：
 
 ```json
 druid.auth.basic.ssl.protocol=tls
@@ -509,37 +508,37 @@ druid.auth.basic.ssl.trustStorePassword=xxxxx
 druid.auth.basic.ssl.trustStoreType=jks
 druid.auth.basic.ssl.trustStoreAlgorithm=PKIX
 ```
-You can configure `druid.auth.basic.ssl.trustStorePassword` to be a plain text password or you can set the password as an environment variable. See [Password providers](../../operations/password-provider.md) for more information.
+您可以将 `druid.auth.basic.ssl.trustStorePassword` 配置为明文密码，也可以将密码设置为环境变量。更多信息请参见 [密码提供者](../../operations/password-provider.md)。
 
-## Usage
+## 使用 {#usage}
 
-### Coordinator Security API
-To use these APIs, a user needs read/write permissions for the CONFIG resource type with name "security".
+### Coordinator 安全 API {#coordinator-security-api}
+要使用这些 API，用户需要对名为 "security" 的 CONFIG 资源类型具有读写权限。
 
-#### Authentication API
+#### 认证 API {#authentication-api}
 
-Root path: `/druid-ext/basic-security/authentication`
+根路径：`/druid-ext/basic-security/authentication`
 
-Each API endpoint includes \{authenticatorName}, specifying which Authenticator instance is being configured.
+每个 API 端点都包含 \{authenticatorName}，用于指定正在配置的 Authenticator 实例。
 
-##### User/Credential Management
+##### 用户/凭据管理 {#user-credential-management}
 `GET(/druid-ext/basic-security/authentication/db/{authenticatorName}/users)`<br />
-Return a list of all user names.
+返回所有用户名的列表。
 
 `GET(/druid-ext/basic-security/authentication/db/{authenticatorName}/users/{userName})`<br />
-Return the name and credentials information of the user with name \{userName}
+返回名为 \{userName} 的用户的名称和凭据信息。
 
 `POST(/druid-ext/basic-security/authentication/db/{authenticatorName}/users/{userName})`<br />
-Create a new user with name \{userName}
+创建名为 \{userName} 的新用户。
 
 `DELETE(/druid-ext/basic-security/authentication/db/{authenticatorName}/users/{userName})`<br />
-Delete the user with name \{userName}
+删除名为 \{userName} 的用户。
 
 `POST(/druid-ext/basic-security/authentication/db/{authenticatorName}/users/{userName}/credentials)`<br />
-Assign a password used for HTTP basic authentication for \{userName}
-Content: JSON password request object
+为 \{userName} 分配用于 HTTP Basic 认证的密码。
+内容：JSON 密码请求对象
 
-Example request body:
+请求体示例：
 
 ```
 {
@@ -547,24 +546,24 @@ Example request body:
 }
 ```
 
-##### Cache Load Status
+##### 缓存加载状态 {#cache-load-status}
 `GET(/druid-ext/basic-security/authentication/loadStatus)`<br />
-Return the current load status of the local caches of the authentication Druid metadata store.
+返回认证 Druid 元数据存储本地缓存的当前加载状态。
 
-#### Authorization API
+#### 授权 API {#authorization-api}
 
-Root path: `/druid-ext/basic-security/authorization`<br />
+根路径：`/druid-ext/basic-security/authorization`<br />
 
-Each API endpoint includes \{authorizerName}, specifying which Authorizer instance is being configured.
+每个 API 端点都包含 \{authorizerName}，用于指定正在配置的 Authorizer 实例。
 
-##### User Creation/Deletion
+##### 用户创建/删除 {#user-creation-deletion}
 `GET(/druid-ext/basic-security/authorization/db/{authorizerName}/users)`<br />
-Return a list of all user names.
+返回所有用户名的列表。
 
 `GET(/druid-ext/basic-security/authorization/db/{authorizerName}/users/{userName})`<br />
-Return the name and role information of the user with name \{userName}
+返回名为 \{userName} 的用户的名称和角色信息。
 
-Example output:
+输出示例：
 
 ```json
 {
@@ -575,11 +574,11 @@ Example output:
 }
 ```
 
-This API supports the following flags:
+此 API 支持以下标志：
 
-- `?full`: The response will also include the full information for each role currently assigned to the user.
+- `?full`：响应还将包含分配给该用户的每个角色的完整信息。
 
-Example output:
+输出示例：
 
 ```json
 {
@@ -609,22 +608,22 @@ Example output:
 ```
 
 `POST(/druid-ext/basic-security/authorization/db/{authorizerName}/users/{userName})`<br />
-Create a new user with name \{userName}
+创建名为 \{userName} 的新用户。
 
 `DELETE(/druid-ext/basic-security/authorization/db/{authorizerName}/users/{userName})`<br />
-Delete the user with name \{userName}
+删除名为 \{userName} 的用户。
 
-##### Group mapping Creation/Deletion
+##### 组映射创建/删除 {#group-mapping-creation-deletion}
 `GET(/druid-ext/basic-security/authorization/db/{authorizerName}/groupMappings)`<br />
-Return a list of all group mappings.
+返回所有组映射的列表。
 
 `GET(/druid-ext/basic-security/authorization/db/{authorizerName}/groupMappings/{groupMappingName})`<br />
-Return the group mapping and role information of the group mapping with name \{groupMappingName}
+返回名为 \{groupMappingName} 的组映射及其角色信息。
 
 `POST(/druid-ext/basic-security/authorization/db/{authorizerName}/groupMappings/{groupMappingName})`<br />
-Create a new group mapping with name \{groupMappingName}
-Content: JSON group mapping object
-Example request body:
+创建名为 \{groupMappingName} 的新组映射。
+内容：JSON 组映射对象
+请求体示例：
 
 ```
 {
@@ -637,16 +636,16 @@ Example request body:
 ```
 
 `DELETE(/druid-ext/basic-security/authorization/db/{authorizerName}/groupMappings/{groupMappingName})`<br />
-Delete the group mapping with name \{groupMappingName}
+删除名为 \{groupMappingName} 的组映射。
 
-#### Role Creation/Deletion
+#### 角色创建/删除 {#role-creation-deletion}
 `GET(/druid-ext/basic-security/authorization/db/{authorizerName}/roles)`<br />
-Return a list of all role names.
+返回所有角色名称的列表。
 
 `GET(/druid-ext/basic-security/authorization/db/{authorizerName}/roles/{roleName})`<br />
-Return name and permissions for the role named \{roleName}.
+返回名为 \{roleName} 的角色的名称和权限。
 
-Example output:
+输出示例：
 
 ```json
 {
@@ -663,11 +662,11 @@ Example output:
 }
 ```
 
-This API supports the following flags:
+此 API 支持以下标志：
 
-- `?full`: The output will contain additional `users` and `groups` lists, containing the users and group mappings that currently have this role.
+- `?full`：输出将包含额外的 `users` 和 `groups` 列表，分别列出当前拥有该角色的用户和组映射。
 
-Example output:
+输出示例：
 
 ```json
 {
@@ -691,32 +690,32 @@ Example output:
 ```
 
 `POST(/druid-ext/basic-security/authorization/db/{authorizerName}/roles/{roleName})`<br />
-Create a new role with name \{roleName}.
-Content: username string
+创建名为 \{roleName} 的新角色。
+内容：用户名字符串
 
 `DELETE(/druid-ext/basic-security/authorization/db/{authorizerName}/roles/{roleName})`<br />
-Delete the role with name \{roleName}.
+删除名为 \{roleName} 的角色。
 
 
-#### Role Assignment
+#### 角色分配 {#role-assignment}
 `POST(/druid-ext/basic-security/authorization/db/{authorizerName}/users/{userName}/roles/{roleName})`<br />
-Assign role \{roleName} to user \{userName}.
+将角色 \{roleName} 分配给用户 \{userName}。
 
 `DELETE(/druid-ext/basic-security/authorization/db/{authorizerName}/users/{userName}/roles/{roleName})`<br />
-Unassign role \{roleName} from user \{userName}
+取消用户 \{userName} 的角色 \{roleName}。
 
 `POST(/druid-ext/basic-security/authorization/db/{authorizerName}/groupMappings/{groupMappingName}/roles/{roleName})`<br />
-Assign role \{roleName} to group mapping \{groupMappingName}.
+将角色 \{roleName} 分配给组映射 \{groupMappingName}。
 
 `DELETE(/druid-ext/basic-security/authorization/db/{authorizerName}/groupMappings/{groupMappingName}/roles/{roleName})`<br />
-Unassign role \{roleName} from group mapping \{groupMappingName}
+取消组映射 \{groupMappingName} 的角色 \{roleName}。
 
 
-#### Permissions
+#### 权限 {#permissions}
 `POST(/druid-ext/basic-security/authorization/db/{authorizerName}/roles/{roleName}/permissions)`<br />
-Set the permissions of \{roleName}. This replaces the previous set of permissions on the role.
+设置 \{roleName} 的权限。这将替换该角色之前的权限集合。
 
-Content: List of JSON Resource-Action objects, e.g.:
+内容：JSON Resource-Action 对象列表，例如：
 
 ```
 [
@@ -737,20 +736,20 @@ Content: List of JSON Resource-Action objects, e.g.:
 ]
 ```
 
-The "name" field for resources in the permission definitions are regexes used to match resource names during authorization checks.
+权限定义中资源的 "name" 字段是正则表达式，用于在授权检查时匹配资源名称。
 
-Returns a 400 response, naming the index of the first offending entry, if any entry in the posted list is missing a `resource`, a resource `type`, a resource `name`, or an `action`.
+如果列表中任一条目缺少 `resource`、资源 `type`、资源 `name` 或 `action`，将返回 400 响应，并指出第一个有问题条目的索引。
 
-Please see [Defining permissions](../../operations/security-user-auth.md#defining-permissions) for more details.
+更多详情请参见[定义权限](../../operations/security-user-auth.md#defining-permissions)。
 
 `GET(/druid-ext/basic-security/authorization/db/{authorizerName}/roles/{roleName}/permissions)`<br />
-Get the permissions of \{roleName}.
+获取 \{roleName} 的权限。
 
-The default output format of this API is deprecated. Each entry is wrapped as `{"resourceAction": ..., "resourceNamePattern": ...}`, where `resourceNamePattern` is the compiled regex. This wrapped format does not match the format accepted by the POST counterpart on this path, so a read-modify-write using the default output fails with a 400 (previously 500). In a later release the wrapped output will be removed and the flat format below will become the only output.
+此 API 的默认输出格式已弃用。每个条目都被包装为 `{"resourceAction": ..., "resourceNamePattern": ...}`，其中 `resourceNamePattern` 是编译后的正则表达式。此包装格式与该路径上 POST 接口接受的格式不一致，因此使用默认输出进行的读-改-写操作会以 400 失败（之前为 500）。在后续版本中，包装格式的输出将被移除，下面的扁平格式将成为唯一的输出格式。
 
-Additional query parameters:
+附加查询参数：
 
-- `?simplifyPermissions`: The output is the flat `List<ResourceAction>` format, identical to the POST request body on this path. New clients should set this flag. For example:
+- `?simplifyPermissions`：输出为扁平的 `List<ResourceAction>` 格式，与该路径上 POST 请求体的格式相同。新客户端应设置此标志。例如：
 
 ```json
 [
@@ -764,6 +763,6 @@ Additional query parameters:
 ]
 ```
 
-##### Cache Load Status
+##### 缓存加载状态 {#cache-load-status-1}
 `GET(/druid-ext/basic-security/authorization/loadStatus)`<br />
-Return the current load status of the local caches of the authorization Druid metadata store.
+返回授权 Druid 元数据存储本地缓存的当前加载状态。

@@ -1,6 +1,5 @@
 ---
-title: "Apache Druid vs SQL-on-Hadoop"
-untranslated: true
+title: "Apache Druid 与 SQL-on-Hadoop 的对比"
 ---
 
 <!--
@@ -22,62 +21,47 @@ untranslated: true
   ~ under the License.
   -->
 
-# Apache Druid vs SQL-on-Hadoop
+# Apache Druid 与 SQL-on-Hadoop 的对比
 
-SQL-on-Hadoop engines provide an
-execution engine for various data formats and data stores, and
-many can be made to push down computations down to Druid, while providing a SQL interface to Druid.
+SQL-on-Hadoop 引擎为各种数据格式和数据存储提供执行引擎，其中许多引擎可以将计算下推到 Druid，同时为 Druid 提供 SQL 接口。
 
-For a direct comparison between the technologies and when to only use one or the other, things basically comes down to your
-product requirements and what the systems were designed to do.
+要直接比较这两类技术，以及判断何时应只使用其中一种，关键在于你的产品需求，以及这些系统的设计初衷。
 
-Druid was designed to
+Druid 的设计目标是：
 
-1. be an always on service
-1. ingest data in real-time
-1. handle slice-n-dice style ad-hoc queries
+1. 作为始终在线的服务
+1. 实时摄取数据
+1. 处理切片和切块式的临时查询
 
-SQL-on-Hadoop engines generally sidestep Map/Reduce, instead querying data directly from HDFS or, in some cases, other storage systems.
-Some of these engines (including Impala and Presto) can be co-located with HDFS data nodes and coordinate with them to achieve data locality for queries.
-What does this mean?  We can talk about it in terms of three general areas
+SQL-on-Hadoop 引擎通常绕开 Map/Reduce，直接从 HDFS 或其他一些存储系统中查询数据。
+其中一些引擎（包括 Impala 和 Presto）可以与 HDFS 数据节点部署在一起，并与其协调，以实现查询的数据本地性。
+这意味着什么？我们可以从三个大方面来讨论：
 
-1. Queries
-1. Data Ingestion
-1. Query Flexibility
+1. 查询
+1. 数据摄取
+1. 查询灵活性
 
-### Queries
+### 查询 {#queries}
 
-Druid segments stores data in a custom column format. Segments are scanned directly as part of queries and each Druid server
-calculates a set of results that are eventually merged at the Broker level. This means the data that is transferred between servers
-are queries and results, and all computation is done internally as part of the Druid servers.
+Druid 的段以自定义列格式存储数据。段在查询时直接被扫描，每个 Druid 服务器计算出一组结果，最终在 Broker 层合并。这意味着服务器之间传输的数据只有查询和结果，所有计算都在 Druid 服务器内部完成。
 
-Most SQL-on-Hadoop engines are responsible for query planning and execution for underlying storage layers and storage formats.
-They are processes that stay on even if there is no query running (eliminating the JVM startup costs from Hadoop MapReduce).
-Some (Impala/Presto) SQL-on-Hadoop engines have daemon processes that can be run where the data is stored, virtually eliminating network transfer costs. There is still
-some latency overhead (e.g. serialization/deserialization time) associated with pulling data from the underlying storage layer into the computation layer. We are unaware of exactly
-how much of a performance impact this makes.
+大多数 SQL-on-Hadoop 引擎负责底层存储层和存储格式的查询规划与执行。它们是常驻进程，即使没有查询在运行也会保持运行（从而消除了 Hadoop MapReduce 的 JVM 启动开销）。
+部分（Impala/Presto）SQL-on-Hadoop 引擎拥有可以部署在数据所在位置的守护进程，几乎消除了网络传输开销。不过，从底层存储层将数据拉取到计算层仍然存在一些延迟开销（例如序列化与反序列化时间）。我们并不清楚这会对性能造成多大影响。
 
-### Data Ingestion
+### 数据摄取 {#data-ingestion}
 
-Druid is built to allow for real-time ingestion of data.  You can ingest data and query it immediately upon ingestion,
-the latency between how quickly the event is reflected in the data is dominated by how long it takes to deliver the event to Druid.
+Druid 的设计允许实时摄取数据。你可以在摄取数据后立即查询，事件从发生到反映在数据中的延迟，主要取决于将事件投递到 Druid 所需的时间。
 
-SQL-on-Hadoop, being based on data in HDFS or some other backing store, are limited in their data ingestion rates by the
-rate at which that backing store can make data available.  Generally, the backing store is the biggest bottleneck for
-how quickly data can become available.
+SQL-on-Hadoop 基于 HDFS 或其他后端存储中的数据，其数据摄取速率受限于后端存储提供数据的速度。通常，后端存储是数据可用速度的最大瓶颈。
 
-### Query Flexibility
+### 查询灵活性 {#query-flexibility}
 
-Druid's query language is fairly low level and maps to how Druid operates internally. Although Druid can be combined with a high level query
-planner to support most SQL queries and analytic SQL queries (minus joins among large tables),
-base Druid is less flexible than SQL-on-Hadoop solutions for generic processing.
+Druid 的查询语言较为底层，直接映射到 Druid 的内部运行方式。虽然 Druid 可以与高级查询规划器结合，以支持大多数 SQL 查询和分析型 SQL 查询（大表之间的 join 除外），但就通用处理而言，原生 Druid 的灵活性不及 SQL-on-Hadoop 解决方案。
 
-SQL-on-Hadoop support SQL style queries with full joins.
+SQL-on-Hadoop 支持带完整 join 的 SQL 风格查询。
 
-## Druid vs Parquet
+## Druid 与 Parquet 的对比 {#druid-vs-parquet}
 
-Parquet is a column storage format that is designed to work with SQL-on-Hadoop engines. Parquet doesn't have a query execution engine, and instead
-relies on external sources to pull data out of it.
+Parquet 是一种列式存储格式，专为与 SQL-on-Hadoop 引擎协同工作而设计。Parquet 本身没有查询执行引擎，而是依赖外部来源将数据读取出来。
 
-Druid's storage format is highly optimized for linear scans. Although Druid has support for nested data, Parquet's storage format is much
-more hierarchical, and is more designed for binary chunking. In theory, this should lead to faster scans in Druid.
+Druid 的存储格式针对线性扫描进行了高度优化。虽然 Druid 支持嵌套数据，但 Parquet 的存储格式层次性更强，更多是为二进制分块而设计。理论上，这应当使 Druid 的扫描速度更快。

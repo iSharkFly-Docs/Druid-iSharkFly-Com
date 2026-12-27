@@ -1,6 +1,5 @@
 ---
 title: "Druid Redis Cache"
-untranslated: true
 ---
 
 <!--
@@ -24,77 +23,77 @@ untranslated: true
 
 # Druid Redis Cache
 
-A cache implementation for Druid based on [Redis](https://github.com/redis/redis).
+这是一个基于 [Redis](https://github.com/redis/redis) 的 Druid 缓存实现。
 
-Below are guidance and configuration options known to this module.
+以下是此模块的使用指南和已知的配置选项。
 
-## Installation
+## 安装 {#installation}
 
-Use [pull-deps](../../operations/pull-deps.md) tool shipped with Druid to install this [extension](../../configuration/extensions.md#community-extensions) on broker, historical and middle manager nodes.
+使用 Druid 随附的 [pull-deps](../../operations/pull-deps.md) 工具，在 broker、historical 和 middle manager 节点上安装此[扩展](../../configuration/extensions.md#community-extensions)。
 
 ```bash
 java -classpath "druid_dir/lib/*" org.apache.druid.cli.Main tools pull-deps -c org.apache.druid.extensions.contrib:druid-redis-cache:{VERSION}
 ```
 
-## Enabling
+## 启用 {#enabling}
 
-To enable this extension after installation,
+安装完成后，要启用此扩展：
 
-1. [include](../../configuration/extensions.md#loading-extensions) this `druid-redis-cache` extension
-2. to enable cache on broker nodes, follow [broker caching docs](../../configuration/index.md#broker-caching) to set related properties
-3. to enable cache on historical nodes, follow [historical caching docs](../../configuration/index.md#historical-caching) to set related properties
-4. to enable cache on middle manager nodes, follow [peon caching docs](../../configuration/index.md#peon-caching) to set related properties
-5. set `druid.cache.type` to `redis`
-6. add the following properties
+1. [包含](../../configuration/extensions.md#loading-extensions) `druid-redis-cache` 扩展
+2. 要在 broker 节点上启用缓存，请参阅 [broker 缓存文档](../../configuration/index.md#broker-caching) 设置相关属性
+3. 要在 historical 节点上启用缓存，请参阅 [historical 缓存文档](../../configuration/index.md#historical-caching) 设置相关属性
+4. 要在 middle manager 节点上启用缓存，请参阅 [peon 缓存文档](../../configuration/index.md#peon-caching) 设置相关属性
+5. 将 `druid.cache.type` 设置为 `redis`
+6. 添加以下属性
 
-## Configuration
+## 配置 {#configuration}
 
-### Cluster mode 
+### 集群模式 {#cluster-mode}
 
-To utilize a redis cluster, following properties must be set.
+要使用 redis 集群，必须设置以下属性。
 
-Note: some redis cloud service providers provide redis cluster service via a redis proxy, for these clusters, please follow the [Standalone mode](#standalone-mode) configuration below.
+注意：一些 redis 云服务提供商通过 redis 代理提供 redis 集群服务。对于这类集群，请按照下面的[单机模式](#standalone-mode)配置进行设置。
 
-| Properties |Description|Default|Required|
+| 属性 |描述|默认值|是否必需|
 |--------------------|-----------|-------|--------|
-|`druid.cache.cluster.nodes`| Redis nodes in a cluster, represented in comma separated string. See example below | None | yes |
-|`druid.cache.cluster.maxRedirection`| Max retry count | 5 | no |
+|`druid.cache.cluster.nodes`| 集群中的 Redis 节点，以逗号分隔的字符串表示。请参见下面的示例 | 无 | 是 |
+|`druid.cache.cluster.maxRedirection`| 最大重试次数 | 5 | 否 |
 
-#### Example 
+#### 示例 {#example}
 
 ```properties
 # a typical redis cluster with 6 nodes
 druid.cache.cluster.nodes=127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003,127.0.0.1:7004,127.0.0.1:7005,127.0.0.1:7006
 ```
 
-### Standalone mode
+### 单机模式 {#standalone-mode}
 
-To use a standalone redis, following properties must be set.
+要使用单机 redis，必须设置以下属性。
 
-| Properties |Description|Default|Required|
+| 属性 |描述|默认值|是否必需|
 |--------------------|-----------|-------|--------|
-|`druid.cache.host`|Redis server host|None|yes|
-|`druid.cache.port`|Redis server port|None|yes|
-|`druid.cache.database`|Redis database index|0|no|
+|`druid.cache.host`|Redis 服务器主机|无|是|
+|`druid.cache.port`|Redis 服务器端口|无|是|
+|`druid.cache.database`|Redis 数据库索引|0|否|
 
-Note: if both `druid.cache.cluster.nodes` and `druid.cache.host` are provided, cluster mode is preferred.
+注意：如果同时提供了 `druid.cache.cluster.nodes` 和 `druid.cache.host`，则优先使用集群模式。
 
-### Shared Properties
+### 共享属性 {#shared-properties}
 
-Except for the properties above, there are some extra properties which can be customized to meet different needs.
+除上述属性外，还有一些额外属性可以自定义，以满足不同需求。
 
-| Properties |Description|Default|Required|
+| 属性 |描述|默认值|是否必需|
 |--------------------|-----------|-------|--------|
-|`druid.cache.password`| Password to access redis server/cluster | None |no|
-|`druid.cache.enableTls`| Whether to connect to the redis server/cluster over TLS | false |no|
-|`druid.cache.skipTlsHostnameVerification`| When TLS is enabled, skip verifying that the server certificate matches the redis hostname | false |no|
-|`druid.cache.expiration`|Expiration for cache entries | P1D |no|
-|`druid.cache.timeout`|Timeout for connecting to Redis and reading entries from Redis|PT2S|no|
-|`druid.cache.maxTotalConnections`|Max total connections to Redis|8|no|
-|`druid.cache.maxIdleConnections`|Max idle connections to Redis|8|no|
-|`druid.cache.minIdleConnections`|Min idle connections to Redis|0|no|
+|`druid.cache.password`| 访问 redis 服务器/集群的密码 | 无 |否|
+|`druid.cache.enableTls`| 是否通过 TLS 连接 redis 服务器/集群 | false |否|
+|`druid.cache.skipTlsHostnameVerification`| 启用 TLS 时，是否跳过验证服务器证书与 redis 主机名是否匹配 | false |否|
+|`druid.cache.expiration`|缓存条目的过期时间 | P1D |否|
+|`druid.cache.timeout`|连接 Redis 以及从 Redis 读取条目的超时时间|PT2S|否|
+|`druid.cache.maxTotalConnections`|到 Redis 的最大总连接数|8|否|
+|`druid.cache.maxIdleConnections`|到 Redis 的最大空闲连接数|8|否|
+|`druid.cache.minIdleConnections`|到 Redis 的最小空闲连接数|0|否|
 
-For `druid.cache.expiration` and `druid.cache.timeout` properties, values can be format of `Period` or a number in milliseconds.
+对于 `druid.cache.expiration` 和 `druid.cache.timeout` 属性，其值可以是 `Period` 格式，也可以是以毫秒为单位的数字。
 
 ```properties
 # Period format(recommended)
@@ -106,10 +105,10 @@ druid.cache.expiration=PT1H
 druid.cache.expiration=3600000
 ```
 
-## Metrics
+## 指标 {#metrics}
 
-In addition to the normal cache metrics, the redis cache implementation also reports the following in both `total` and `delta`
+除常规缓存指标外，redis 缓存实现还会在 `total` 和 `delta` 中上报以下指标：
 
-|Metric|Description|Normal value|
+|指标|描述|正常值|
 |------|-----------|------------|
-|`query/cache/redis/*/requests`|Count of requests to redis cache|whatever request to redis will increase request count by 1|
+|`query/cache/redis/*/requests`|发送到 redis 缓存的请求数|每次向 redis 发送的请求都会使请求数增加 1|

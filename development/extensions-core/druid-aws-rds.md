@@ -1,6 +1,5 @@
 ---
-title: "Druid AWS RDS Module"
-untranslated: true
+title: "Druid AWS RDS 模块"
 ---
 
 <!--
@@ -22,18 +21,18 @@ untranslated: true
   ~ under the License.
   -->
 
-# Druid AWS RDS Module
+# Druid AWS RDS 模块
 
-[AWS RDS](https://aws.amazon.com/rds/) is a managed service to operate relation databases such as PostgreSQL, Mysql etc. These databases could be accessed using static db password mechanism or via [AWS IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html) temporary tokens. This module provides AWS RDS token [password provider](../../operations/password-provider.md) implementation to be used with [mysql-metadata-store](mysql.md) or [postgresql-metadata-store](postgresql.md) when mysql/postgresql is operated using AWS RDS.
+[AWS RDS](https://aws.amazon.com/rds/) 是一项托管服务，用于运行 PostgreSQL、Mysql 等关系型数据库。访问这些数据库可以使用静态数据库密码，也可以使用 [AWS IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html) 颁发的临时令牌。该模块提供了 AWS RDS 令牌[密码提供程序](../../operations/password-provider.md)的实现，当 MySQL 或 PostgreSQL 运行在 AWS RDS 上时，可与 [mysql-metadata-store](mysql.md) 或 [postgresql-metadata-store](postgresql.md) 配合使用。
 
 ```json
 { "type": "aws-rds-token", "user": "USER", "host": "HOST", "port": PORT, "region": "AWS_REGION" }
 ```
 
-Before using this password provider, please make sure that you have connected all dots for db user to connect using token.
-See [AWS Guide](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/UsingWithRDS.IAMDBAuth.html).
+在使用该密码提供程序之前，请先确保数据库用户已完成使用令牌连接所需的全部配置。
+请参阅 [AWS 指南](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/UsingWithRDS.IAMDBAuth.html)。
 
-To use this extension, make sure you [include](../../configuration/extensions.md#loading-extensions) it in your config file along with other extensions e.g.
+要使用该扩展，请在配置文件中将其与其他扩展一起[加载](../../configuration/extensions.md#loading-extensions)，例如：
 
 ```
 druid.extensions.loadList=["druid-aws-rds-extensions", "postgresql-metadata-storage", ...]

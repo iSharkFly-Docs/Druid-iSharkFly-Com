@@ -1,6 +1,5 @@
 ---
-title: "Cached Lookup Module"
-untranslated: true
+title: "缓存 Lookup 模块"
 ---
 
 <!--
@@ -22,64 +21,64 @@ untranslated: true
   ~ under the License.
   -->
 
-# Cached Lookup Module
+# 缓存 Lookup 模块
 
-## Description
-This Apache&circledR; Druid module provides a per-lookup caching mechanism for JDBC data sources.
-The main goal of this cache is to speed up the access to a high latency lookup sources and to provide a caching isolation for every lookup source.
-Thus user can define various caching strategies or and implementation per lookup, even if the source is the same.
-This module can be used side to side with other lookup module like the global cached lookup module.
+## 描述 {#description}
+该 Apache&circledR; Druid 模块为 JDBC 数据源提供按 lookup 划分的缓存机制。
+该缓存的主要目标是加速对高延迟 lookup 数据源的访问，并为每个 lookup 数据源提供缓存隔离。
+因此，即使数据源相同，用户也可以为每个 lookup 定义不同的缓存策略或实现。
+该模块可以与其他 lookup 模块（例如全局缓存 lookup 模块）并行使用。
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `druid-lookups-cached-single` in the extensions load list.
+要使用该 Apache Druid 扩展，请在扩展加载列表中[加载](../../configuration/extensions.md#loading-extensions) `druid-lookups-cached-single`。
 
 :::info
-To use JDBC, you must add your database client JAR files to the extension's directory.
- For Postgres, the connector JAR is already included.
- See the MySQL extension documentation for instructions to obtain [MySQL](./mysql.md#install-mysql-connectorj) or [MariaDB](./mysql.md#install-mariadb-connectorj) connector libraries.
- Copy or symlink the downloaded file to `extensions/druid-lookups-cached-single` under the distribution root directory.
+要使用 JDBC，你必须将数据库客户端 JAR 文件添加到扩展目录中。
+ 对于 Postgres，连接器 JAR 已包含在内。
+ 有关获取 [MySQL](./mysql.md#install-mysql-connectorj) 或 [MariaDB](./mysql.md#install-mariadb-connectorj) 连接器库的说明，请参阅 MySQL 扩展文档。
+ 将下载的文件复制或符号链接到发行版根目录下的 `extensions/druid-lookups-cached-single`。
 :::
 
-## Architecture
-Generally speaking this module can be divided into two main component, namely, the data fetcher layer and caching layer.
+## 架构 {#architecture}
+一般来说，该模块可以分为两个主要组件：数据获取层和缓存层。
 
-### Data Fetcher layer
+### 数据获取层 {#data-fetcher-layer}
 
-First part is the data fetcher layer API `DataFetcher`, that exposes a set of fetch methods to fetch data from the actual Lookup dimension source.
-For instance `JdbcDataFetcher` provides an implementation of `DataFetcher` that can be used to fetch key/value from a RDBMS via JDBC driver.
-If you need new type of data fetcher, all you need to do, is to implement the interface `DataFetcher` and load it via another druid module.
-### Caching layer
+第一部分是数据获取层 API `DataFetcher`，它提供了一组获取方法，用于从实际的 Lookup 维度数据源中获取数据。
+例如，`JdbcDataFetcher` 提供了 `DataFetcher` 的一种实现，可通过 JDBC 驱动从 RDBMS 中获取键/值。
+如果你需要新类型的数据获取器，只需实现 `DataFetcher` 接口，并通过另一个 Druid 模块加载它即可。
+### 缓存层 {#caching-layer}
 
-This extension comes with two different caching strategies. First strategy is a poll based and the second is a load based.
-#### Poll lookup cache
+该扩展提供两种不同的缓存策略。第一种是基于轮询的，第二种是基于加载的。
+#### 轮询 lookup 缓存 {#poll-lookup-cache}
 
-The poll strategy cache strategy will fetch and swap all the pair of key/values periodically from the lookup source.
-Hence, user should make sure that the cache can fit all the data.
-The current implementation provides 2 type of poll cache, the first is on-heap (uses immutable map), while the second uses MapDB based off-heap map.
-User can also implement a different lookup polling cache by implementing `PollingCacheFactory` and `PollingCache` interfaces.
+轮询缓存策略会定期从 lookup 数据源中获取所有键/值对并进行替换。
+因此，用户应确保缓存能够容纳全部数据。
+当前实现提供两种轮询缓存：第一种是堆内缓存（使用不可变 Map），第二种是基于 MapDB 的堆外 Map。
+用户也可以通过实现 `PollingCacheFactory` 和 `PollingCache` 接口来实现其他轮询缓存。
 
-#### Loading lookup
-Loading cache strategy will load the key/value pair upon request on the key it self, the general algorithm is load key if absent.
-Once the key/value  pair is loaded eviction will occur according to the cache eviction policy.
-This module comes with two loading lookup implementation, the first is on-heap backed by a Guava cache implementation, the second is MapDB off-heap implementation.
-Both implementations offer various eviction strategies.
-Same for Loading cache, developer can implement a new type of loading cache by implementing `LookupLoadingCache` interface.
+#### 加载式 lookup {#loading-lookup}
+加载式缓存策略会在请求某个键时按需加载该键的键/值对，其通用算法是：如果键不存在则加载。
+键/值对加载后，会根据缓存淘汰策略进行淘汰。
+该模块提供两种加载式 lookup 实现：第一种是基于 Guava 缓存实现的堆内缓存，第二种是 MapDB 堆外实现。
+两种实现都提供多种淘汰策略。
+同样，开发者可以通过实现 `LookupLoadingCache` 接口来实现新类型的加载式缓存。
 
-## Configuration and Operation:
+## 配置与运行： {#configuration-and-operation}
 
 
-### Polling Lookup
+### 轮询 Lookup {#polling-lookup}
 
-**Note that the current implementation of `offHeapPolling` and `onHeapPolling` will create two caches one to lookup value based on key and the other to reverse lookup the key from value**
+**注意，`offHeapPolling` 和 `onHeapPolling` 的当前实现会创建两个缓存：一个用于根据键查找值，另一个用于根据值反向查找键**
 
-|Field|Type|Description|Required|default|
+|字段|类型|描述|是否必需|默认值|
 |-----|----|-----------|--------|-------|
-|dataFetcher|JSON object|Specifies the lookup data fetcher type for fetching data|yes|null|
-|cacheFactory|JSON Object|Cache factory implementation|no |onHeapPolling|
-|pollPeriod|Period|polling period |no |null (poll once)|
+|dataFetcher|JSON 对象|指定用于获取数据的 lookup 数据获取器类型|是|null|
+|cacheFactory|JSON 对象|缓存工厂实现|否 |onHeapPolling|
+|pollPeriod|Period|轮询周期 |否 |null（只轮询一次）|
 
 
-#####   Example of Polling On-heap Lookup
-This example demonstrates a polling cache that will update its on-heap cache every 10 minutes
+#####   堆内轮询 Lookup 示例 {#example-of-polling-on-heap-lookup}
+该示例演示了一个轮询缓存，每 10 分钟更新一次其堆内缓存
 
 ```json
 {
@@ -103,8 +102,8 @@ This example demonstrates a polling cache that will update its on-heap cache eve
 
 ```
 
-#####   Example Polling Off-heap Lookup
-This example demonstrates an off-heap lookup that will be cached once and never swapped `(pollPeriod == null)`
+#####   堆外轮询 Lookup 示例 {#example-polling-off-heap-lookup}
+该示例演示了一个堆外 lookup，它只缓存一次，且永不替换 `(pollPeriod == null)`
 
 ```json
 {
@@ -128,26 +127,26 @@ This example demonstrates an off-heap lookup that will be cached once and never 
 ```
 
 
-### Loading lookup
+### 加载式 lookup {#loading-lookup-1}
 
-|Field|Type|Description|Required|default|
+|字段|类型|描述|是否必需|默认值|
 |-----|----|-----------|--------|-------|
-|dataFetcher|JSON object|Specifies the lookup data fetcher type  to use in order to fetch data|yes|null|
-|loadingCacheSpec|JSON Object|Lookup cache spec implementation|yes |null|
-|reverseLoadingCacheSpec|JSON Object| Reverse lookup cache  implementation|yes |null|
+|dataFetcher|JSON 对象|指定用于获取数据的 lookup 数据获取器类型|是|null|
+|loadingCacheSpec|JSON 对象|Lookup 缓存规范实现|是 |null|
+|reverseLoadingCacheSpec|JSON 对象| 反向 lookup 缓存实现|是 |null|
 
 
-##### Example Loading On-heap Guava
+##### 堆内 Guava 加载式示例 {#example-loading-on-heap-guava}
 
-Guava cache configuration spec.
+Guava 缓存配置规范。
 
-|Field|Type|Description|Required|default|
+|字段|类型|描述|是否必需|默认值|
 |-----|----|-----------|--------|-------|
-|concurrencyLevel|int|Allowed concurrency among update operations|no|4|
-|initialCapacity|int|Initial capacity size|no |null|
-|maximumSize|long| Specifies the maximum number of entries the cache may contain.|no |null (infinite capacity)|
-|expireAfterAccess|long| Specifies the eviction time after last read in milliseconds.|no |null (No read-time-based eviction when set to null)|
-|expireAfterWrite|long| Specifies the eviction time after last write in milliseconds.|no |null (No write-time-based eviction when set to null)|
+|concurrencyLevel|int|更新操作之间允许的并发级别|否|4|
+|initialCapacity|int|初始容量大小|否 |null|
+|maximumSize|long| 指定缓存可包含的最大条目数。|否 |null（无限容量）|
+|expireAfterAccess|long| 指定上次读取后的淘汰时间，单位为毫秒。|否 |null（设置为 null 时不基于读取时间淘汰）|
+|expireAfterWrite|long| 指定上次写入后的淘汰时间，单位为毫秒。|否 |null（设置为 null 时不基于写入时间淘汰）|
 
 ```json
 {
@@ -175,16 +174,16 @@ Guava cache configuration spec.
 }
 ```
 
-##### Example Loading Off-heap MapDB
+##### 堆外 MapDB 加载式示例 {#example-loading-off-heap-mapdb}
 
-Off heap cache is backed by [MapDB](http://www.mapdb.org/) implementation. MapDB is using direct memory as memory pool, please take that into account when limiting the JVM direct memory setup.
+堆外缓存由 [MapDB](http://www.mapdb.org/) 实现提供支持。MapDB 使用直接内存作为内存池，因此在限制 JVM 直接内存设置时请考虑这一点。
 
-|Field|Type|Description|Required|default|
+|字段|类型|描述|是否必需|默认值|
 |-----|----|-----------|--------|-------|
-|maxStoreSize|double|maximal size of store in GiB, if store is larger entries will start expiring|no |0|
-|maxEntriesSize|long| Specifies the maximum number of entries the cache may contain.|no |0 (infinite capacity)|
-|expireAfterAccess|long| Specifies the eviction time after last read in milliseconds.|no |0 (No read-time-based eviction when set to null)|
-|expireAfterWrite|long| Specifies the eviction time after last write in milliseconds.|no |0 (No write-time-based eviction when set to null)|
+|maxStoreSize|double|存储的最大大小（单位为 GiB），如果存储超过该大小，条目将开始过期|否 |0|
+|maxEntriesSize|long| 指定缓存可包含的最大条目数。|否 |0（无限容量）|
+|expireAfterAccess|long| 指定上次读取后的淘汰时间，单位为毫秒。|否 |0（设置为 null 时不基于读取时间淘汰）|
+|expireAfterWrite|long| 指定上次写入后的淘汰时间，单位为毫秒。|否 |0（设置为 null 时不基于写入时间淘汰）|
 
 
 ```json
@@ -214,12 +213,12 @@ Off heap cache is backed by [MapDB](http://www.mapdb.org/) implementation. MapDB
 }
 ```
 
-### JDBC Data Fetcher
+### JDBC 数据获取器 {#jdbc-data-fetcher}
 
-|Field|Type|Description|Required|default|
+|字段|类型|描述|是否必需|默认值|
 |-----|----|-----------|--------|-------|
-|`connectorConfig`|JSON object|Specifies the database connection details. You can set `connectURI`, `user` and `password`. You can selectively allow JDBC properties in `connectURI`. See [JDBC connections security config](../../configuration/index.md#jdbc-connections-to-external-databases) for more details.|yes||
-|`table`|string|The table name to read from.|yes||
-|`keyColumn`|string|The column name that contains the lookup key.|yes||
-|`valueColumn`|string|The column name that contains the lookup value.|yes||
-|`streamingFetchSize`|int|Fetch size used in JDBC connections.|no|1000|
+|`connectorConfig`|JSON 对象|指定数据库连接详情。可以设置 `connectURI`、`user` 和 `password`。可以有选择地允许 `connectURI` 中的 JDBC 属性。更多详情请参阅 [JDBC 连接安全配置](../../configuration/index.md#jdbc-connections-to-external-databases)。|是||
+|`table`|string|要读取的表名。|是||
+|`keyColumn`|string|包含 lookup 键的列名。|是||
+|`valueColumn`|string|包含 lookup 值的列名。|是||
+|`streamingFetchSize`|int|JDBC 连接中使用的获取大小。|否|1000|

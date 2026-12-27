@@ -1,6 +1,6 @@
 ---
-title: "Migration guides"
-untranslated: true
+title: "迁移指南"
+sidebar_label: "迁移指南"
 ---
 
 <!--
@@ -22,27 +22,26 @@ untranslated: true
   ~ under the License.
   -->
 
-# Migration guides
+# 迁移指南
 
-In general, when we introduce new features and behaviors into Apache&circledR; Druid, we make every effort to avoid breaking existing features when introducing new behaviors. However, sometimes there are either bugs or performance limitations with the old behaviors that are not possible to fix in a backward-compatible way. In these cases, we must introduce breaking changes for the future maintainability of Druid. 
+通常情况下，在 Apache&circledR; Druid 中引入新功能和新行为时，我们会尽力避免破坏现有功能。但是，有时旧行为中存在的缺陷或性能限制无法以向后兼容的方式修复。在这种情况下，为了 Druid 未来的可维护性，我们必须引入破坏性变更。
 
-The guides in this section outline breaking changes introduced in Druid 25.0.0 and later. Each guide provides instructions to migrate to new features.
+本节中的指南介绍 Druid 25.0.0 及更高版本中引入的破坏性变更。每份指南都提供了迁移到新功能的操作说明。
 
 
-## Migrate from multi-value dimensions to arrays
+## 从多值维度迁移到数组 {#migrate-from-multi-value-dimensions-to-arrays}
 
-Druid now supports SQL-compliant array types. Whenever possible, you should use the array type over multi-value dimensions. See [Migration guide: MVDs to arrays](./migr-mvd-array.md).
+Druid 现在支持符合 SQL 标准的数组类型。在可能的情况下，应优先使用数组类型而不是多值维度。请参阅[迁移指南：MVD 迁移到数组](./migr-mvd-array.md)。
 
-## Migrate to front-coded dictionary encoding
+## 迁移到前端编码字典编码 {#migrate-to-front-coded-dictionary-encoding}
 
-Druid encodes string columns into dictionaries for better compression. Front-coded dictionary encoding reduces storage and improves performance by optimizing for strings that share similar beginning substrings. See [Migration guide: front-coded dictionaries](./migr-front-coded-dict.md) for more information.
+Druid 会将字符串列编码为字典以获得更好的压缩率。前端编码字典编码通过针对具有相似前缀子串的字符串进行优化，减少存储空间并提升性能。更多信息请参阅[迁移指南：前端编码字典](./migr-front-coded-dict.md)。
 
-## Migrate from `maxSubqueryRows` to `maxSubqueryBytes`
+## 从 `maxSubqueryRows` 迁移到 `maxSubqueryBytes` {#migrate-from-maxsubqueryrows-to-maxsubquerybytes}
 
-Druid allows you to set a byte-based limit on subquery size to prevent Brokers from running out of memory when handling large subqueries. The byte-based subquery limit overrides Druid's row-based subquery limit. We recommend that you move towards using byte-based limits starting in Druid 30.0.0. See [Migration guide: subquery limit](./migr-subquery-limit.md) for more information.
+Druid 允许你设置基于字节的子查询大小限制，以防止 Broker 在处理大型子查询时耗尽内存。基于字节的子查询限制会覆盖 Druid 基于行的子查询限制。我们建议从 Druid 30.0.0 开始使用基于字节的限制。更多信息请参阅[迁移指南：子查询限制](./migr-subquery-limit.md)。
 
-## Migrate to SQL compliant null handling mode
+## 迁移到符合 SQL 标准的 null 处理模式 {#migrate-to-sql-compliant-null-handling-mode}
 
-By default, the Druid [null handling](../querying/sql-data-types.md#null-values) mode is now compliant with ANSI SQL.
-This guide provides strategies for Druid operators and users who rely on the legacy Druid null handling behavior in their applications to transition to ANSI SQL compliant mode.  See [Migration guide: SQL compliant mode](./migr-ansi-sql-null.md
-) for more information.
+默认情况下，Druid 的 [null 处理](../querying/sql-data-types.md#null-values)模式现已符合 ANSI SQL。本指南为依赖旧版 Druid null 处理行为的 Druid 运维人员和用户提供了迁移到符合 ANSI SQL 模式的策略。更多信息请参阅[迁移指南：SQL 兼容模式](./migr-ansi-sql-null.md
+)。

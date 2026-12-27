@@ -1,6 +1,5 @@
 ---
 title: "Protobuf"
-untranslated: true
 ---
 
 <!--
@@ -24,23 +23,22 @@ untranslated: true
 
 # Protobuf
 
-This Apache&circledR; Druid extension enables Druid to ingest and understand the Protobuf data format. Make sure to [include](../../configuration/extensions.md#loading-extensions) `druid-protobuf-extensions` in the extensions load list.
+这个 Apache&circledR; Druid 扩展使 Druid 能够摄取并解析 Protobuf 数据格式。请确保在扩展加载列表中[加入](../../configuration/extensions.md#loading-extensions) `druid-protobuf-extensions`。
 
-The `druid-protobuf-extensions` provides the [Protobuf InputFormat](../../ingestion/data-formats.md#protobuf)
-for [stream ingestion](../../ingestion/index.md#streaming). See corresponding docs for details.
+`druid-protobuf-extensions` 为[流式摄取](../../ingestion/index.md#streaming)提供了 [Protobuf 输入格式](../../ingestion/data-formats.md#protobuf)。详情请参阅相应文档。
 
-## Example: Load Protobuf messages from Kafka
+## 示例：从 Kafka 加载 Protobuf 消息 {#example-load-protobuf-messages-from-kafka}
 
-This example demonstrates how to load Protobuf messages from Kafka.  Please read the [Load from Kafka tutorial](../../tutorials/tutorial-kafka.md) first, and see [Kafka Indexing Service](../../ingestion/kafka-ingestion.md) documentation for more details.
+本示例演示如何从 Kafka 加载 Protobuf 消息。请先阅读[从 Kafka 加载教程](../../tutorials/tutorial-kafka.md)，更多详情请参阅 [Kafka 索引服务](../../ingestion/kafka-ingestion.md)文档。
 
-The files used in this example are found at [`./examples/quickstart/protobuf` in your Druid directory](https://github.com/apache/druid/tree/master/examples/quickstart/protobuf).
+本示例所用文件位于 Druid 目录下的 [`./examples/quickstart/protobuf`](https://github.com/apache/druid/tree/master/examples/quickstart/protobuf)。
 
-For this example:
-- Kafka broker host is `localhost:9092`
-- Kafka topic is `metrics_pb`
-- Datasource name is `metrics-protobuf`
+在本示例中：
+- Kafka broker 主机为 `localhost:9092`
+- Kafka topic 为 `metrics_pb`
+- 数据源名称为 `metrics-protobuf`
 
-Here is a JSON example of the 'metrics' data schema used in the example.
+以下是本示例所用 “metrics” 数据模式的 JSON 示例。
 
 ```json
 {
@@ -55,9 +53,9 @@ Here is a JSON example of the 'metrics' data schema used in the example.
 }
 ```
 
-### Proto file
+### Proto 文件 {#proto-file}
 
-The corresponding proto file for our 'metrics' dataset looks like this. You can use Protobuf `inputFormat` with a proto file or [Confluent Schema Registry](https://docs.confluent.io/platform/current/schema-registry/index.html).
+“metrics” 数据集对应的 proto 文件如下所示。你可以将 Protobuf `inputFormat` 与 proto 文件或 [Confluent Schema Registry](https://docs.confluent.io/platform/current/schema-registry/index.html) 配合使用。
 ```
 syntax = "proto3";
 message Metrics {
@@ -72,17 +70,17 @@ message Metrics {
 }
 ```
 
-### When using a descriptor file
+### 使用描述符文件时 {#when-using-a-descriptor-file}
 
-Next, we use the `protoc` Protobuf compiler to generate the descriptor file and save it as `metrics.desc`. The descriptor file must be either in the classpath or reachable by URL.  In this example the descriptor file was saved at `/tmp/metrics.desc`, however this file is also available in the example files. From your Druid install directory:
+接下来，我们使用 `protoc` Protobuf 编译器生成描述符文件，并将其保存为 `metrics.desc`。描述符文件必须位于类路径中，或者可以通过 URL 访问。在本示例中，描述符文件保存在 `/tmp/metrics.desc`，不过该文件也包含在示例文件中。在 Druid 安装目录下运行：
 
 ```
 protoc -o /tmp/metrics.desc ./quickstart/protobuf/metrics.proto
 ```
 
-### When using Schema Registry
+### 使用 Schema Registry 时 {#when-using-schema-registry}
 
-Make sure your Schema Registry version is later than 5.5. Next, we can post a schema to add it to the registry:
+请确保你的 Schema Registry 版本高于 5.5。接下来，我们可以提交一个 schema，将其添加到注册表中：
 
 ```
 POST /subjects/test/versions HTTP/1.1
@@ -95,25 +93,25 @@ Accept: application/vnd.schemaregistry.v1+json, application/vnd.schemaregistry+j
 }
 ```
 
-This feature uses Confluent's Protobuf provider which is not included in the Druid distribution and must be installed separately. You can fetch it and its dependencies from the Confluent repository and Maven Central at: 
+此功能使用 Confluent 的 Protobuf 提供者，该提供者未包含在 Druid 发行版中，需要单独安装。你可以从 Confluent 仓库和 Maven Central 获取它及其依赖：
 - https://packages.confluent.io/maven/io/confluent/kafka-protobuf-provider/6.0.1/kafka-protobuf-provider-6.0.1.jar
 - https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.4.0/kotlin-stdlib-1.4.0.jar
 - https://repo1.maven.org/maven2/com/squareup/wire/wire-schema/3.2.2/wire-schema-3.2.2.jar
 
-Copy or symlink those files inside the folder `extensions-core/protobuf-extensions` under the distribution root directory.
+将这些文件复制或符号链接到发行版根目录下的 `extensions-core/protobuf-extensions` 文件夹中。
 
-## Create Kafka Supervisor
+## 创建 Kafka Supervisor {#create-kafka-supervisor}
 
-Below is the complete Supervisor spec JSON to be submitted to the Overlord.
-Make sure these keys are properly configured for successful ingestion.
+以下是需要提交给 Overlord 的完整 Supervisor 规范 JSON。
+请确保这些键配置正确，以便摄取成功。
 
-### When using a descriptor file
+### 使用描述符文件时 {#when-using-a-descriptor-file-1}
 
-Important supervisor properties
-- `protoBytesDecoder.descriptor` for the descriptor file URL
-- `protoBytesDecoder.protoMessageType` from the proto definition
-- `protoBytesDecoder.type` set to `file`, indicate use descriptor file to decode Protobuf file
-- `inputFormat` should have `type` set to `protobuf`
+重要的 supervisor 属性：
+- `protoBytesDecoder.descriptor`：描述符文件的 URL
+- `protoBytesDecoder.protoMessageType`：来自 proto 定义的消息类型
+- `protoBytesDecoder.type`：设置为 `file`，表示使用描述符文件解码 Protobuf 数据
+- `inputFormat` 的 `type` 应设置为 `protobuf`
 
 ```json
 {
@@ -196,15 +194,15 @@ Important supervisor properties
 }
 ```
 
-### When using Schema Registry
+### 使用 Schema Registry 时 {#when-using-schema-registry-1}
 
-Important supervisor properties
-- `protoBytesDecoder.url` for the schema registry URL with single instance.
-- `protoBytesDecoder.urls` for the schema registry URLs with multi instances.
-- `protoBytesDecoder.capacity` capacity for schema registry cached schemas.
-- `protoBytesDecoder.config` to send additional configurations, configured for Schema Registry.
-- `protoBytesDecoder.headers` to send headers to the Schema Registry.
-- `protoBytesDecoder.type` set to `schema_registry`, indicate use schema registry to decode Protobuf file..
+重要的 supervisor 属性：
+- `protoBytesDecoder.url`：单实例 Schema Registry 的 URL。
+- `protoBytesDecoder.urls`：多实例 Schema Registry 的 URL。
+- `protoBytesDecoder.capacity`：Schema Registry 缓存 schema 的容量。
+- `protoBytesDecoder.config`：用于发送为 Schema Registry 配置的其他配置。
+- `protoBytesDecoder.headers`：用于向 Schema Registry 发送的请求头。
+- `protoBytesDecoder.type`：设置为 `schema_registry`，表示使用 Schema Registry 解码 Protobuf 数据。
 
 ```json
 
@@ -230,55 +228,57 @@ Important supervisor properties
 }
 ```
 
-## Adding Protobuf messages to Kafka
+## 向 Kafka 添加 Protobuf 消息 {#adding-protobuf-messages-to-kafka}
 
-If necessary, from your Kafka installation directory run the following command to create the Kafka topic
+如有需要，请在 Kafka 安装目录下运行以下命令创建 Kafka topic：
 
 ```
 ./bin/kafka-topics.sh --create --bootstrap-server localhost:9092 --replication-factor 1 --partitions 1 --topic metrics_pb
 ```
 
-This example script requires `protobuf` and `kafka-python` modules. With the topic in place, messages can be inserted running the following command from your Druid installation directory
+本示例脚本需要 `protobuf` 和 `kafka-python` 模块。topic 创建完成后，在 Druid 安装目录下运行以下命令即可插入消息：
 
 ```
 ./bin/generate-example-metrics | python /quickstart/protobuf/pb_publisher.py
 ```
 
-You can confirm that data has been inserted to your Kafka topic using the following command from your Kafka installation directory
+你可以在 Kafka 安装目录下使用以下命令确认数据已写入 Kafka topic：
 
 ```
 ./bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic metrics_pb --from-beginning
 ```
 
-which should print messages like this
+该命令应会输出类似如下的消息：
 
 ```
 millisecondsGETR"2017-04-06T03:23:56Z*2002/list:request/latencyBwww1.example.com
 ```
 
-If your supervisor created in the previous step is running, the indexing tasks should begin producing the messages and the data will soon be available for querying in Druid.
+如果上一步创建的 supervisor 正在运行，索引任务就会开始处理这些消息，数据很快即可在 Druid 中查询。
 
-## Generating the example files
+## 生成示例文件 {#generating-the-example-files}
 
-The files provided in the example quickstart can be generated in the following manner starting with only `metrics.proto`.
+快速入门示例中提供的文件可以从 `metrics.proto` 开始，按以下方式生成。
 
-### `metrics.desc`
+### `metrics.desc` {#metrics-desc}
 
-The descriptor file is generated using `protoc` Protobuf compiler. Given a `.proto` file, a `.desc` file can be generated like so.
+描述符文件使用 `protoc` Protobuf 编译器生成。给定一个 `.proto` 文件，可以这样生成 `.desc` 文件：
 
 ```
 protoc -o metrics.desc metrics.proto
 ```
 
-### `metrics_pb2.py`
-`metrics_pb2.py` is also generated with `protoc`
+### `metrics_pb2.py` {#metrics-pb2-py}
+
+`metrics_pb2.py` 同样使用 `protoc` 生成：
 
 ```
  protoc -o metrics.desc metrics.proto --python_out=.
 ```
 
-### `pb_publisher.py`
-After `metrics_pb2.py` is generated, another script can be constructed to parse JSON data, convert it to Protobuf, and produce to a Kafka topic
+### `pb_publisher.py` {#pb-publisher-py}
+
+生成 `metrics_pb2.py` 之后，还可以编写另一个脚本，用于解析 JSON 数据、将其转换为 Protobuf，并发送到 Kafka topic：
 
 ```python
 #!/usr/bin/env python

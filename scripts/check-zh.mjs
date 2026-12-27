@@ -53,6 +53,12 @@ function structure(body) {
   };
 }
 
+// 结构检查项的中文名称
+const KEY_LABELS = {
+  headings: '标题层级', containers: '提示框（:::）', tableRows: '表格行', tabs: 'Tabs', tabItems: 'TabItem',
+  details: 'details', listItems: '列表项',
+};
+
 let errors = 0, checked = 0, skipped = 0;
 for (const rel of targets) {
   const zhFile = path.join(ROOT_DIR, rel);
@@ -66,41 +72,41 @@ for (const rel of targets) {
   const problems = [];
   const warnings = [];
 
-  if (!zh.data.title) problems.push('frontmatter has no title');
-  if (en.data.sidebar_label && !zh.data.sidebar_label) problems.push('frontmatter is missing sidebar_label');
+  if (!zh.data.title) problems.push('frontmatter 缺少 title');
+  if (en.data.sidebar_label && !zh.data.sidebar_label) problems.push('frontmatter 缺少 sidebar_label');
 
   const a = structure(en.body), b = structure(zh.body);
   for (const key of Object.keys(a)) {
     if (a[key] === b[key]) continue;
-    const msg = `${key}: English ${JSON.stringify(a[key])}, Chinese ${JSON.stringify(b[key])}`;
+    const msg = `${KEY_LABELS[key] ?? key}不一致：英文 ${JSON.stringify(a[key])}，中文 ${JSON.stringify(b[key])}`;
     (key === 'listItems' ? warnings : problems).push(msg);
   }
 
   const enBlocks = fencedBlocks(en.body), zhBlocks = fencedBlocks(zh.body);
-  if (enBlocks.length !== zhBlocks.length) problems.push(`code blocks: English ${enBlocks.length}, Chinese ${zhBlocks.length}`);
+  if (enBlocks.length !== zhBlocks.length) problems.push(`代码块数量不一致：英文 ${enBlocks.length}，中文 ${zhBlocks.length}`);
   else enBlocks.forEach((block, i) => {
-    if (block !== zhBlocks[i]) problems.push(`code block #${i + 1} differs from English (code must not be changed): ${JSON.stringify(block.split('\n')[0])}`);
+    if (block !== zhBlocks[i]) problems.push(`第 ${i + 1} 个代码块与英文不同（代码不得修改）：${JSON.stringify(block.split('\n')[0])}`);
   });
 
   const enLinks = linkTargets(en.body, enFile), zhLinks = linkTargets(zh.body, zhFile);
   const missing = enLinks.filter(l => !zhLinks.includes(l));
   const extra = zhLinks.filter(l => !enLinks.includes(l));
   if (missing.length || extra.length)
-    problems.push(`links differ. missing: ${JSON.stringify([...new Set(missing)])} extra: ${JSON.stringify([...new Set(extra)])}`);
+    problems.push(`链接不一致。缺少：${JSON.stringify([...new Set(missing)])}，多出：${JSON.stringify([...new Set(extra)])}`);
 
   const cjk = count(CJK, zh.body);
   const enWords = count(/[A-Za-z]{2,}/g, linesOutsideFences(en.body).map(l => l.line).join('\n').replace(/`[^`]*`/g, '').replace(/<!--[\s\S]*?-->/g, ''));
   // 只有一两句话的页面（如跳转说明）按英文长度降低要求
-  if (cjk < Math.min(20, enWords * 0.5)) problems.push('page contains almost no Chinese');
-  if (enWords > 200 && cjk < enWords * 0.5) warnings.push(`little Chinese relative to the English length (${cjk} CJK chars vs ${enWords} English words); part of the page may be untranslated`);
+  if (cjk < Math.min(20, enWords * 0.5)) problems.push('页面几乎没有中文');
+  if (enWords > 200 && cjk < enWords * 0.5) warnings.push(`中文相对英文篇幅偏少（中文 ${cjk} 字，英文 ${enWords} 个单词），可能有部分内容未翻译`);
 
   if (problems.length || warnings.length) {
     console.log(`\n${rel}`);
-    for (const p of problems) console.log(`  ERROR ${p}`);
-    for (const w of warnings) console.log(`  warn  ${w}`);
+    for (const p of problems) console.log(`  错误  ${p}`);
+    for (const w of warnings) console.log(`  警告  ${w}`);
   }
   errors += problems.length ? 1 : 0;
 }
 
-console.log(`\nChecked ${checked} translated page(s), skipped ${skipped} untranslated, ${errors} with errors.`);
+console.log(`\n共检查 ${checked} 个已翻译页面，跳过 ${skipped} 个未翻译页面，${errors} 个页面有错误。`);
 process.exitCode = errors ? 1 : 0;

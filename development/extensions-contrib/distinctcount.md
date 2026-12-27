@@ -1,6 +1,5 @@
 ---
 title: "DistinctCount Aggregator"
-untranslated: true
 ---
 
 <!--
@@ -22,20 +21,20 @@ untranslated: true
   ~ under the License.
   -->
 
-# DistinctCount Aggregator
+# DistinctCount 聚合器
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) the `druid-distinctcount` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `druid-distinctcount`。
 
-Additionally, follow these steps:
+此外，请按照以下步骤操作：
 
-1. First, use a single dimension hash-based partition spec to partition data by a single dimension. For example visitor_id. This to make sure all rows with a particular value for that dimension will go into the same segment, or this might over count.
-2. Second, use distinctCount to calculate the distinct count, make sure queryGranularity is divided exactly by segmentGranularity or else the result will be wrong.
+1. 首先，使用单维度的基于哈希的分区规范，按单个维度对数据进行分区。例如 visitor_id。这样可以确保该维度上具有特定值的所有行都进入同一个段，否则可能会导致计数偏多。
+2. 其次，使用 distinctCount 计算去重计数，确保 queryGranularity 能被 segmentGranularity 整除，否则结果将不正确。
 
-There are some limitations, when used with groupBy, the groupBy keys' numbers should not exceed maxIntermediateRows in every segment. If exceeded the result will be wrong. When used with topN, numValuesPerPass should not be too big. If too big the distinctCount will use a lot of memory and might cause the JVM to go our of memory.
+存在一些限制：与 groupBy 一起使用时，每个段中 groupBy 键的数量不应超过 maxIntermediateRows，否则结果将不正确。与 topN 一起使用时，numValuesPerPass 不应过大，否则 distinctCount 会占用大量内存，并可能导致 JVM 内存溢出。
 
-Example:
+示例：
 
-## Timeseries query
+## Timeseries 查询 {#timeseries-query}
 
 ```json
 {
@@ -55,7 +54,7 @@ Example:
 }
 ```
 
-## TopN query
+## TopN 查询 {#topn-query}
 
 ```json
 {
@@ -78,7 +77,7 @@ Example:
 }
 ```
 
-## GroupBy query
+## GroupBy 查询 {#groupby-query}
 
 ```json
 {

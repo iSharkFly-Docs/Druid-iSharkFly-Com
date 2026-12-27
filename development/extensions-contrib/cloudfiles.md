@@ -1,6 +1,5 @@
 ---
 title: "Rackspace Cloud Files"
-untranslated: true
 ---
 
 <!--
@@ -24,20 +23,20 @@ untranslated: true
 
 # Rackspace Cloud Files
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `druid-cloudfiles-extensions` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `druid-cloudfiles-extensions`。
 
-## Deep Storage
+## 深度存储 {#deep-storage}
 
-[Rackspace Cloud Files](https://docs.rackspace.com/docs/cloud-files) is another option for deep storage. This requires some additional Druid configuration.
+[Rackspace Cloud Files](https://docs.rackspace.com/docs/cloud-files) 是另一种深度存储选项。这需要一些额外的 Druid 配置。
 
-|Property|Possible Values|Description|Default|
+|属性|可选值|描述|默认值|
 |--------|---------------|-----------|-------|
-|`druid.storage.type`|cloudfiles||Must be set.|
-|`druid.storage.region`||Rackspace Cloud Files region.|Must be set.|
-|`druid.storage.container`||Rackspace Cloud Files container name.|Must be set.|
-|`druid.storage.basePath`||Rackspace Cloud Files base path to use in the container.|Must be set.|
-|`druid.storage.operationMaxRetries`||Number of tries before cancel a Rackspace operation.|10|
-|`druid.cloudfiles.userName`||Rackspace Cloud username|Must be set.|
-|`druid.cloudfiles.apiKey`||Rackspace Cloud API key.|Must be set.|
-|`druid.cloudfiles.provider`|rackspace-cloudfiles-us,rackspace-cloudfiles-uk|Name of the provider depending on the region.|Must be set.|
-|`druid.cloudfiles.useServiceNet`|true,false|Whether to use the internal service net.|true|
+|`druid.storage.type`|cloudfiles||必须设置。|
+|`druid.storage.region`||Rackspace Cloud Files 的区域。|必须设置。|
+|`druid.storage.container`||Rackspace Cloud Files 的容器名称。|必须设置。|
+|`druid.storage.basePath`||容器中用于 Rackspace Cloud Files 的基础路径。|必须设置。|
+|`druid.storage.operationMaxRetries`||取消 Rackspace 操作之前的重试次数。|10|
+|`druid.cloudfiles.userName`||Rackspace Cloud 用户名|必须设置。|
+|`druid.cloudfiles.apiKey`||Rackspace Cloud API 密钥。|必须设置。|
+|`druid.cloudfiles.provider`|rackspace-cloudfiles-us,rackspace-cloudfiles-uk|根据区域确定的提供商名称。|必须设置。|
+|`druid.cloudfiles.useServiceNet`|true,false|是否使用内部服务网络。|true|

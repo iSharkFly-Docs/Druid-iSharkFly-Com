@@ -1,6 +1,5 @@
 ---
 title: "Thrift"
-untranslated: true
 ---
 
 <!--
@@ -24,26 +23,26 @@ untranslated: true
 
 # Thrift
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `druid-thrift-extensions` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `druid-thrift-extensions`。
 
-This extension enables Druid to ingest Thrift-encoded data from streaming sources such as Kafka and Kinesis.
+此扩展使 Druid 能够从 Kafka、Kinesis 等流式数据源摄取 Thrift 编码的数据。
 
-You may want to use another version of thrift, change the dependency in pom and compile yourself.
+如果你需要使用其他版本的 thrift，请修改 pom 中的依赖并自行编译。
 
-## Thrift input format
+## Thrift 输入格式 {#thrift-input-format}
 
-Thrift-encoded data for streaming ingestion (Kafka, Kinesis) can be ingested using the Thrift [input format](../../ingestion/data-formats.md#input-format). It supports `flattenSpec` for extracting fields from nested Thrift structs using JSONPath expressions.
+可以使用 Thrift [输入格式](../../ingestion/data-formats.md#input-format) 摄取用于流式摄取（Kafka、Kinesis）的 Thrift 编码数据。它支持 `flattenSpec`，可以使用 JSONPath 表达式提取嵌套 Thrift 结构体中的字段。
 
-| Field | Type | Description | Required |
+| 字段 | 类型 | 描述 | 是否必需 |
 |-------|------|-------------|----------|
-| type | String | Must be `thrift` | yes |
-| thriftClass | String | Fully qualified class name of the Thrift-generated `TBase` class to deserialize into. | yes |
-| thriftJar | String | Path to a JAR file containing the Thrift class. If not provided, the class is looked up from the classpath. | no |
-| flattenSpec | JSON Object | Specifies flattening of nested Thrift structs. See [Flattening nested data](../../ingestion/data-formats.md#flattenspec) for details. | no |
+| type | String | 必须为 `thrift` | 是 |
+| thriftClass | String | 要反序列化为的 Thrift 生成的 `TBase` 类的全限定类名。 | 是 |
+| thriftJar | String | 包含 Thrift 类的 JAR 文件路径。如果未提供，则从类路径中查找该类。 | 否 |
+| flattenSpec | JSON Object | 指定对嵌套 Thrift 结构体的扁平化方式。详见[扁平化嵌套数据](../../ingestion/data-formats.md#flattenspec)。 | 否 |
 
-### Example: Kafka ingestion
+### 示例：Kafka 摄取 {#example-kafka-ingestion}
 
-Consider the following Thrift schema definition:
+假设有以下 Thrift schema 定义：
 
 ```
 namespace java com.example.druid
@@ -61,9 +60,9 @@ struct Book {
 }
 ```
 
-Compile it to produce `com.example.druid.Book` (and `com.example.druid.Author`) and make the resulting JAR available on the classpath of your Druid processes, or reference it via `thriftJar`.
+编译它以生成 `com.example.druid.Book`（以及 `com.example.druid.Author`），并使生成的 JAR 可在 Druid 进程的类路径上使用，或通过 `thriftJar` 引用它。
 
-The following Kafka supervisor spec ingests compact-encoded `Book` messages, using a `flattenSpec` to extract the nested `author.lastName` field:
+以下 Kafka supervisor 规范会摄取 compact 编码的 `Book` 消息，并使用 `flattenSpec` 提取嵌套的 `author.lastName` 字段：
 
 ```json
 {
@@ -117,4 +116,3 @@ The following Kafka supervisor spec ingests compact-encoded `Book` messages, usi
   }
 }
 ```
-

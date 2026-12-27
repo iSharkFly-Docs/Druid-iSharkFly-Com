@@ -1,6 +1,5 @@
 ---
 title: "Open Policy Agent (OPA) Authorizer"
-untranslated: true
 ---
 
 <!--
@@ -22,25 +21,25 @@ untranslated: true
   ~ under the License.
   -->
 
-# Open Policy Agent (OPA) Authorizer
+# Open Policy Agent (OPA) 授权器
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `druid-opa-authorizer` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `druid-opa-authorizer`。
 
-This extension requests policy decisions from [Open Policy Agent](https://www.openpolicyagent.org/) (OPA).
+此扩展会向 [Open Policy Agent](https://www.openpolicyagent.org/)（OPA）请求策略决策。
 
-## Configuration
+## 配置 {#configuration}
 
-The OPA authorizer needs to be referenced in your authenticator. The OPA authorizer is configured like so:
+OPA 授权器需要在认证器中引用。OPA 授权器的配置方式如下：
 
-|Property|Description|Default|Required|
+|属性|描述|默认值|是否必需|
 |--------|-----------|-------|--------|
-|`druid.auth.authorizer.<authorizerName>.type`|Must be `opa`.|none|yes|
-|`druid.auth.authorizer.<authorizerName>.opaUri`|The URI for the OPA server (e.g. `http://<host>:<port>/v1/data/my/druid/allow`).|none|yes|
-|`druid.auth.authorizer.<authorizerName>.timeoutMs`|Timeout in milliseconds for OPA HTTP requests. Applies to both connection and request timeout. If OPA does not respond within this duration, authorization is denied.|5000|no|
+|`druid.auth.authorizer.<authorizerName>.type`|必须为 `opa`。|none|是|
+|`druid.auth.authorizer.<authorizerName>.opaUri`|OPA 服务器的 URI（例如 `http://<host>:<port>/v1/data/my/druid/allow`）。|none|是|
+|`druid.auth.authorizer.<authorizerName>.timeoutMs`|OPA HTTP 请求的超时时间（毫秒）。同时适用于连接超时和请求超时。如果 OPA 在此时长内没有响应，则拒绝授权。|5000|否|
 
-## Write Rego rules
+## 编写 Rego 规则 {#write-rego-rules}
 
-The authorizer will send a request to the `opaUri` specified in the configuration. The input will be:
+授权器会向配置中指定的 `opaUri` 发送请求。输入内容为：
 
 ```json
 {
@@ -58,33 +57,33 @@ The authorizer will send a request to the `opaUri` specified in the configuratio
 }
 ```
 
-For the details, especially the resources types, consult the Druid documentation on the [Authentication and Authorization Model](../../operations/security-user-auth.md#authentication-and-authorization-model).
+具体细节，尤其是资源类型，请参阅 Druid 文档中的[认证和授权模型](../../operations/security-user-auth.md#authentication-and-authorization-model)。
 
-Inside your Rego rules, this snippet of data will be available as `input`.
-For the details on how to write Rego rules, have a look at the [OPA documentation](https://www.openpolicyagent.org/docs/latest/).
+在你的 Rego 规则中，此数据片段可通过 `input` 获取。
+有关如何编写 Rego 规则的详细信息，请参阅 [OPA 文档](https://www.openpolicyagent.org/docs/latest/)。
 
-## Example: Setting up OPA locally to test
+## 示例：在本地设置 OPA 进行测试 {#example-setting-up-opa-locally-to-test}
 
-The `druid-opa-authorizer` extension source contains an [example](https://github.com/apache/druid/tree/39.0.0/extensions-contrib/druid-opa-authorizer/example/) directory with some test files.
+`druid-opa-authorizer` 扩展的源代码中包含一个[示例](https://github.com/apache/druid/tree/39.0.0/extensions-contrib/druid-opa-authorizer/example/)目录，其中有一些测试文件。
 
-### Run a local OPA server with example files
+### 使用示例文件运行本地 OPA 服务器 {#run-a-local-opa-server-with-example-files}
 
-Download the [OPA binary](https://www.openpolicyagent.org/docs/latest/#running-opa) into the `extensions-contrib/druid-opa-authorizer/example/` directory and follow the instructions (setting execute permissions).
+将 [OPA 二进制文件](https://www.openpolicyagent.org/docs/latest/#running-opa)下载到 `extensions-contrib/druid-opa-authorizer/example/` 目录中，并按照说明操作（设置执行权限）。
 
-Start the server with the provided example files: `./opa run -s druid.rego druid.json`.
-By default, the server will then run on port `8181`.
+使用提供的示例文件启动服务器：`./opa run -s druid.rego druid.json`。
+默认情况下，服务器将运行在端口 `8181` 上。
 
-The example files define 6 users and 4 roles, with rules that work based on the roles.
-There is a fifth special `admin` role that grants full access to everything.
+示例文件定义了 6 个用户和 4 个角色，规则基于角色工作。
+另有一个特殊的第五个角色 `admin`，可授予对所有内容的完全访问权限。
 
-### Configure Druid
+### 配置 Druid {#configure-druid}
 
-In Druid, in your common `runtime.properties`:
-- Add `druid-opa-authorizer` and `druid-basic-security` extensions to the load list:
+在 Druid 的通用 `runtime.properties` 中：
+- 将 `druid-opa-authorizer` 和 `druid-basic-security` 扩展添加到加载列表：
 ```properties
 druid.extensions.loadList=[..., "druid-opa-authorizer", "druid-basic-security"]
 ```
-- Add the following entries:
+- 添加以下条目：
 ```properties
 # Druid basic security
 druid.auth.authenticatorChain=["basicAuthenticator"]
@@ -114,24 +113,24 @@ druid.auth.authorizer.opaAuthorizer.type=opa
 druid.auth.authorizer.opaAuthorizer.opaUri=http://localhost:8181/v1/data/app/druid/allow
 ```
 
-### Setup Users and Verify
+### 设置用户并验证 {#setup-users-and-verify}
 
-Run the `setup.sh` script in the `extensions-contrib/druid-opa-authorizer/example/setup/` directory to create the example users.
-Five users will be created: alice, bob, christy, dylan, and eve. The password for each user is the same as their username.
+在 `extensions-contrib/druid-opa-authorizer/example/setup/` 目录中运行 `setup.sh` 脚本，以创建示例用户。
+将创建五个用户：alice、bob、christy、dylan 和 eve。每个用户的密码与其用户名相同。
 
-When connecting to the dashboard you will now be prompted to log in.
-- If you log in with alice (admin), you will be able to access everything.
-- If you log in with eve (no access grants) you should see 403 errors inside the Druid Console.
-- If you log in with christy (Datasource and State read grants), you should be able to see the Services tab in the Druid Console, but not the cluster configs.
+连接到控制台时，现在会提示你登录。
+- 如果以 alice（管理员）身份登录，你将可以访问所有内容。
+- 如果以 eve（没有任何访问授权）身份登录，你应该会在 Druid 控制台中看到 403 错误。
+- 如果以 christy（拥有 Datasource 和 State 读取权限）身份登录，你应该可以看到控制台中的 Services 标签页，但无法看到集群配置。
 
 
-## Troubleshooting
+## 故障排除 {#troubleshooting}
 
-If you get 401/403 type errors, check the OPA logs (you might need to enable debug level).
+如果遇到 401/403 类型的错误，请检查 OPA 日志（可能需要启用 debug 级别）。
 
-If you get 500 type errors, it might be that the internal `druid_system` user doesn't have full permissions.
+如果遇到 500 类型的错误，可能是内部的 `druid_system` 用户没有完整的权限。
 
-You can increase log output for the authorizer by adding this snippet to your `log4j2.xml`:
+你可以在 `log4j2.xml` 中添加以下代码片段，以增加授权器的日志输出：
 
 ```xml
 <Logger name="org.apache.druid.security.opa.OpaAuthorizer" level="trace" additivity="false">
@@ -139,23 +138,23 @@ You can increase log output for the authorizer by adding this snippet to your `l
 </Logger>
 ```
 
-## Example: Testing with LDAP Authentication
+## 示例：使用 LDAP 认证进行测试 {#example-testing-with-ldap-authentication}
 
-To test LDAP authentication with the OPA authorizer, you can use the provided LDAP example files in the `extensions-contrib/druid-opa-authorizer/example/ldap/` directory.
+要使用 OPA 授权器测试 LDAP 认证，可以使用 `extensions-contrib/druid-opa-authorizer/example/ldap/` 目录中提供的 LDAP 示例文件。
 
-### Run a local LDAP server
+### 运行本地 LDAP 服务器 {#run-a-local-ldap-server}
 
-Navigate to the `extensions-contrib/druid-opa-authorizer/example/ldap/` directory and run the `run-ldap.sh` script to start a mock LDAP server:
+进入 `extensions-contrib/druid-opa-authorizer/example/ldap/` 目录，运行 `run-ldap.sh` 脚本以启动模拟 LDAP 服务器：
 
 ```bash
 ./run-ldap.sh
 ```
 
-This will start an OpenLDAP server on port `8389` with the users `alice`, `bob`, `christy`, `dylan`, `eve`, and `druid_system`.
+这将启动一个 OpenLDAP 服务器，端口为 `8389`，其中包含用户 `alice`、`bob`、`christy`、`dylan`、`eve` 和 `druid_system`。
 
-### Configure Druid for LDAP and OPA
+### 为 LDAP 和 OPA 配置 Druid {#configure-druid-for-ldap-and-opa}
 
-In your common `runtime.properties`, replace the `basicAuthenticator` configuration with the following:
+在通用 `runtime.properties` 中，将 `basicAuthenticator` 配置替换为以下内容：
 
 ```properties
 # Druid basic security with LDAP
@@ -186,6 +185,6 @@ druid.auth.authorizer.opaAuthorizer.type=opa
 druid.auth.authorizer.opaAuthorizer.opaUri=http://localhost:8181/v1/data/app/druid/allow
 ```
 
-### Verify
+### 验证 {#verify}
 
-Log in to the Druid Console as `alice` with password `alice`. OPA will receive the identity `alice` and authorize based on the roles defined in your OPA policy.
+使用用户名 `alice` 和密码 `alice` 登录 Druid 控制台。OPA 将接收到身份 `alice`，并根据你的 OPA 策略中定义的角色进行授权。

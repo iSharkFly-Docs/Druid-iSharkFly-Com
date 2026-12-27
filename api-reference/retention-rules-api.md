@@ -1,7 +1,6 @@
 ---
-title: "Retention rules API"
-sidebar_label: "Retention rules"
-untranslated: true
+title: "保留规则 API"
+sidebar_label: "保留规则"
 ---
 
 
@@ -27,59 +26,59 @@ untranslated: true
   ~ under the License.
   -->
 
-# Retention rules API
+# 保留规则 API
 
-This topic describes the API endpoints for managing retention rules in Apache&circledR; Druid. You can configure retention rules in the Druid web console or API.
+本文介绍用于管理 Apache&circledR; Druid 中保留规则的 API 端点。你可以通过 Druid Web 控制台或 API 配置保留规则。
 
-Druid uses retention rules to determine what data is retained in the cluster. Druid supports load, drop, and broadcast rules. For more information, see [Using rules to drop and retain data](../operations/rule-configuration.md).
+Druid 使用保留规则来决定集群中保留哪些数据。Druid 支持加载规则、删除规则和广播规则。更多信息请参阅[使用规则删除和保留数据](../operations/rule-configuration.md)。
 
-In this topic, `http://ROUTER_IP:ROUTER_PORT` is a placeholder for your Router service address and port. Replace it with the information for your deployment. For example, use `http://localhost:8888` for quickstart deployments.
+本文中，`http://ROUTER_IP:ROUTER_PORT` 是 Router 服务地址和端口的占位符。请将其替换为你的部署信息。例如，快速入门部署可使用 `http://localhost:8888`。
 
-## Update retention rules for a datasource
+## 更新数据源的保留规则 {#update-retention-rules-for-a-datasource}
 
-Updates one or more retention rules for a datasource. The request body takes an array of retention rule objects. For details on defining retention rules, see the following sources:
+更新数据源的一条或多条保留规则。请求体接收保留规则对象数组。有关定义保留规则的详细信息，请参阅以下内容：
 
-* [Load rules](../operations/rule-configuration.md#load-rules)
-* [Drop rules](../operations/rule-configuration.md#drop-rules)
-* [Broadcast rules](../operations/rule-configuration.md#broadcast-rules)
+* [加载规则](../operations/rule-configuration.md#load-rules)
+* [删除规则](../operations/rule-configuration.md#drop-rules)
+* [广播规则](../operations/rule-configuration.md#broadcast-rules)
 
-This request overwrites any existing rules for the datasource.
-Druid reads rules in the order in which they appear; for more information, see [rule structure](../operations/rule-configuration.md).
+此请求会覆盖该数据源已有的所有规则。
+Druid 按规则的出现顺序读取规则；更多信息请参阅[规则结构](../operations/rule-configuration.md)。
 
-Note that this endpoint returns an HTTP `200 OK` even if the datasource does not exist.
+请注意，即使数据源不存在，此端点也会返回 HTTP `200 OK`。
 
-### URL
+### URL {#url}
 
 `POST` `/druid/coordinator/v1/rules/{dataSource}`
 
-### Header parameters
+### 请求头参数 {#header-parameters}
 
-The endpoint supports a set of optional header parameters to populate the `author` and `comment` fields in the `auditInfo` property for audit history.
+该端点支持一组可选的请求头参数，用于填充审计历史中 `auditInfo` 属性的 `author` 和 `comment` 字段。
 
-* `X-Druid-Author` (optional)
-  * Type: String
-  * A string representing the author making the configuration change.
-* `X-Druid-Comment` (optional)
-  * Type: String
-  * A string describing the update.
+* `X-Druid-Author`（可选）
+  * 类型：String
+  * 表示进行配置变更的作者的字符串。
+* `X-Druid-Comment`（可选）
+  * 类型：String
+  * 描述此次更新的字符串。
 
-### Responses
+### 响应 {#responses}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"1"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"1"}]'>
 
 <TabItem value="1">
 
 
-*Successfully updated retention rules for specified datasource*
+*成功更新指定数据源的保留规则*
 
 </TabItem>
 </Tabs>
 
 ---
 
-### Sample request
+### 请求示例 {#sample-request}
 
-The following example sets a set of broadcast, load, and drop retention rules for the `kttm1` datasource.
+以下示例为 `kttm1` 数据源设置一组广播、加载和删除保留规则。
 
 <Tabs :tabs='[{"label":"cURL","value":"2"},{"label":"HTTP","value":"3"}]'>
 
@@ -142,58 +141,58 @@ Content-Length: 273
 </TabItem>
 </Tabs>
 
-### Sample response
+### 响应示例 {#sample-response}
 
-A successful request returns an HTTP `200 OK` message code and an empty response body.
+成功的请求会返回 HTTP `200 OK` 状态码和空的响应体。
 
-## Update default retention rules for all datasources
+## 更新所有数据源的默认保留规则 {#update-default-retention-rules-for-all-datasources}
 
-Updates one or more default retention rules for all datasources. Submit retention rules as an array of objects in the request body. For details on defining retention rules, see the following sources:
+更新所有数据源的一条或多条默认保留规则。请在请求体中以对象数组的形式提交保留规则。有关定义保留规则的详细信息，请参阅以下内容：
 
-* [Load rules](../operations/rule-configuration.md#load-rules)
-* [Drop rules](../operations/rule-configuration.md#drop-rules)
-* [Broadcast rules](../operations/rule-configuration.md#broadcast-rules)
+* [加载规则](../operations/rule-configuration.md#load-rules)
+* [删除规则](../operations/rule-configuration.md#drop-rules)
+* [广播规则](../operations/rule-configuration.md#broadcast-rules)
 
-This request overwrites any existing rules for all datasources. To remove default retention rules for all datasources, submit an empty rule array in the request body. Rules are read in the order in which they appear; for more information, see [rule structure](../operations/rule-configuration.md).
+此请求会覆盖所有数据源已有的规则。若要删除所有数据源的默认保留规则，请在请求体中提交空的规则数组。规则按其出现顺序读取；更多信息请参阅[规则结构](../operations/rule-configuration.md)。
 
-### URL
+### URL {#url-1}
 
 `POST` `/druid/coordinator/v1/rules/_default`
 
-### Header parameters
+### 请求头参数 {#header-parameters-1}
 
-The endpoint supports a set of optional header parameters to populate the `author` and `comment` fields in the `auditInfo` property for audit history.
+该端点支持一组可选的请求头参数，用于填充审计历史中 `auditInfo` 属性的 `author` 和 `comment` 字段。
 
-* `X-Druid-Author` (optional)
-  * Type: String
-  * A string representing the author making the configuration change.
-* `X-Druid-Comment` (optional)
-  * Type: String
-  * A string describing the update.
+* `X-Druid-Author`（可选）
+  * 类型：String
+  * 表示进行配置变更的作者的字符串。
+* `X-Druid-Comment`（可选）
+  * 类型：String
+  * 描述此次更新的字符串。
 
-### Responses
+### 响应 {#responses-1}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"4"},{"label":"500 SERVER ERROR","value":"5"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"4"},{"label":"500 服务器错误","value":"5"}]'>
 
 <TabItem value="4">
 
 
-*Successfully updated default retention rules*
+*成功更新默认保留规则*
 
 </TabItem>
 <TabItem value="5">
 
 
-*Error with request body*
+*请求体有误*
 
 </TabItem>
 </Tabs>
 
 ---
 
-### Sample request
+### 请求示例 {#sample-request-1}
 
-The following example updates the default retention rule for all datasources with a `loadByInterval` rule.
+以下示例将所有数据源的默认保留规则更新为 `loadByInterval` 规则。
 
 <Tabs :tabs='[{"label":"cURL","value":"6"},{"label":"HTTP","value":"7"}]'>
 
@@ -236,33 +235,33 @@ Content-Length: 205
 </TabItem>
 </Tabs>
 
-### Sample response
+### 响应示例 {#sample-response-1}
 
-A successful request returns an HTTP `200 OK` message code and an empty response body.
+成功的请求会返回 HTTP `200 OK` 状态码和空的响应体。
 
-## Get an array of all retention rules
+## 获取所有保留规则的数组 {#get-an-array-of-all-retention-rules}
 
-Retrieves all current retention rules in the cluster including the default retention rule. Returns an array of objects for each datasource and their associated retention rules.
+检索集群中所有当前的保留规则，包括默认保留规则。返回一个数组，其中每个对象对应一个数据源及其关联的保留规则。
 
-### URL
+### URL {#url-2}
 
 `GET` `/druid/coordinator/v1/rules`
 
-### Responses
+### 响应 {#responses-2}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"8"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"8"}]'>
 
 <TabItem value="8">
 
 
-*Successfully retrieved retention rules*
+*成功检索保留规则*
 
 </TabItem>
 </Tabs>
 
 ---
 
-### Sample request
+### 请求示例 {#sample-request-2}
 
 <Tabs :tabs='[{"label":"cURL","value":"9"},{"label":"HTTP","value":"10"}]'>
 
@@ -285,10 +284,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-### Sample response
+### 响应示例 {#sample-response-2}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -311,38 +310,38 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-## Get an array of retention rules for a datasource
+## 获取数据源的保留规则数组 {#get-an-array-of-retention-rules-for-a-datasource}
 
-Retrieves an array of rule objects for a single datasource. Returns an empty array if there are no retention rules.
+检索单个数据源的规则对象数组。如果没有保留规则，则返回空数组。
 
-Note that this endpoint returns an HTTP `200 OK` message code even if the datasource doesn't exist.
+请注意，即使数据源不存在，此端点也会返回 HTTP `200 OK` 状态码。
 
-### URL
+### URL {#url-3}
 
 `GET` `/druid/coordinator/v1/rules/{dataSource}`
 
-### Query parameters
+### 查询参数 {#query-parameters}
 
-* `full` (optional)
-  * Includes the default retention rule for the datasource in the response.
+* `full`（可选）
+  * 在响应中包含该数据源的默认保留规则。
 
-### Responses
+### 响应 {#responses-3}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"11"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"11"}]'>
 
 <TabItem value="11">
 
 
-*Successfully retrieved retention rules*
+*成功检索保留规则*
 
 </TabItem>
 </Tabs>
 
 ---
 
-### Sample request
+### 请求示例 {#sample-request-3}
 
-The following example retrieves the custom retention rules and default retention rules for datasource with the name `social_media`.
+以下示例检索名为 `social_media` 的数据源的自定义保留规则和默认保留规则。
 
 <Tabs :tabs='[{"label":"cURL","value":"12"},{"label":"HTTP","value":"13"}]'>
 
@@ -365,10 +364,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-### Sample response
+### 响应示例 {#sample-response-3}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 [
@@ -394,54 +393,54 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-## Get audit history for all datasources
+## 获取所有数据源的审计历史 {#get-audit-history-for-all-datasources}
 
-Retrieves the audit history of rules for all datasources over an interval of time. The default interval is 1 week. You can change this period by setting `druid.audit.manager.auditHistoryMillis` in the `runtime.properties` file for the Coordinator.
+检索所有数据源在一段时间间隔内的保留规则审计历史。默认间隔为 1 周。你可以在 Coordinator 的 `runtime.properties` 文件中设置 `druid.audit.manager.auditHistoryMillis` 来更改该时长。
 
-### URL
+### URL {#url-4}
 
 `GET` `/druid/coordinator/v1/rules/history`
 
-### Query parameters
+### 查询参数 {#query-parameters-1}
 
-Note that the following query parameters cannot be chained.
+请注意，以下查询参数不能串联使用。
 
-* `interval` (optional)
-  * Type: ISO 8601.
-  * Limits the number of results to the specified time interval. Delimit with `/`. For example, `2023-07-13/2023-07-19`.
-* `count` (optional)
-  * Type: Int
-  * Limits the number of results to the last `n` entries.
+* `interval`（可选）
+  * 类型：ISO 8601。
+  * 将结果数量限制在指定的时间间隔内。使用 `/` 分隔。例如，`2023-07-13/2023-07-19`。
+* `count`（可选）
+  * 类型：Int
+  * 将结果数量限制为最近的 `n` 条记录。
 
-### Responses
+### 响应 {#responses-4}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"14"},{"label":"400 BAD REQUEST","value":"15"},{"label":"404 NOT FOUND","value":"16"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"14"},{"label":"400 错误请求","value":"15"},{"label":"404 未找到","value":"16"}]'>
 
 <TabItem value="14">
 
 
-*Successfully retrieved audit history*
+*成功检索审计历史*
 
 </TabItem>
 <TabItem value="15">
 
 
-*Request in the incorrect format*
+*请求格式不正确*
 
 </TabItem>
 <TabItem value="16">
 
 
-*`count` query parameter too large*
+*`count` 查询参数过大*
 
 </TabItem>
 </Tabs>
 
 ---
 
-### Sample request
+### 请求示例 {#sample-request-4}
 
-The following example retrieves the audit history for all datasources from `2023-07-13` to `2023-07-19`.
+以下示例检索所有数据源从 `2023-07-13` 到 `2023-07-19` 的审计历史。
 
 <Tabs :tabs='[{"label":"cURL","value":"17"},{"label":"HTTP","value":"18"}]'>
 
@@ -464,10 +463,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-### Sample response
+### 响应示例 {#sample-response-4}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 [

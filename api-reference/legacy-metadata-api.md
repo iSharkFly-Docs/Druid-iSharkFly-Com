@@ -1,7 +1,6 @@
 ---
-title: "Legacy metadata API"
-sidebar_label: "Legacy metadata"
-untranslated: true
+title: "旧版元数据 API"
+sidebar_label: "旧版元数据"
 ---
 
 <!--
@@ -23,332 +22,313 @@ untranslated: true
   ~ under the License.
   -->
 
-# Legacy metadata API
+# 旧版元数据 API
 
-This document describes the legacy API endpoints to retrieve datasource metadata from Apache&circledR; Druid. Use the [SQL metadata tables](../querying/sql-metadata-tables.md) to retrieve datasource metadata instead.
+本文档介绍从 Apache&circledR; Druid 获取数据源元数据的旧版 API 端点。如需获取数据源元数据，请改用 [SQL 元数据表](../querying/sql-metadata-tables.md)。
 
-## Segment loading
+## 段加载 {#segment-loading}
 
 `GET /druid/coordinator/v1/loadstatus`
 
-Returns the percentage of segments actually loaded in the cluster versus segments that should be loaded in the cluster.
+返回集群中实际已加载的段占应加载段的百分比。
 
 `GET /druid/coordinator/v1/loadstatus?simple`
 
-Returns the number of segments left to load until segments that should be loaded in the cluster are available for queries. This does not include segment replication counts.
+返回在集群中应加载的段全部可供查询之前，仍需加载的段数量。不包括段副本计数。
 
 `GET /druid/coordinator/v1/loadstatus?full`
 
-Returns the number of segments left to load in each tier until segments that should be loaded in the cluster are all available. This includes segment replication counts.
+返回在集群中应加载的段全部可用之前，每个 tier 中仍需加载的段数量。包括段副本计数。
 
 `GET /druid/coordinator/v1/loadstatus?full&computeUsingClusterView`
 
-Returns the number of segments not yet loaded for each tier until all segments loading in the cluster are available.
-The result includes segment replication counts. It also factors in the number of available nodes that are of a service type that can load the segment when computing the number of segments remaining to load.
-A segment is considered fully loaded when:
-- Druid has replicated it the number of times configured in the corresponding load rule.
-- Or the number of replicas for the segment in each tier where it is configured to be replicated equals the available nodes of a service type that are currently allowed to load the segment in the tier.
+返回在集群中加载的所有段全部可用之前，每个 tier 中尚未加载的段数量。
+结果包括段副本计数。在计算剩余待加载段数时，还会考虑可加载该段的服务类型的可用节点数量。
+满足以下任一条件时，段被视为已完全加载：
+- Druid 已将该段复制到对应加载规则中配置的副本数。
+- 段在每个配置了复制的 tier 中的副本数，等于该 tier 中当前允许加载该段的服务类型的可用节点数。
 
 `GET /druid/coordinator/v1/loadstatus?full&queryableSegmentsOnly`
 
-Returns the same result as `loadstatus?full`, but skips these segments:
-- Segments that are currently being served by a realtime task and are waiting for handoff.
-- Segments that overwrite other used segments but are not available to queries yet. For example, immediately after compaction of an interval, queries use the original segments in that interval until all the compacted segments have been loaded.
+返回的结果与 `loadstatus?full` 相同，但会跳过以下段：
+- 当前由实时任务提供服务、正在等待交接的段。
+- 覆盖了其他已使用的段、但尚不可供查询的段。例如，在对某个时间间隔执行压缩后，在所有压缩后的段加载完成之前，查询仍会使用该时间间隔内的原始段。
 
-All other segments count as usual, including new segments from batch ingestion and segments that lost their replicas.
+其他所有段均按常规计算，包括批量摄取产生的新段以及丢失副本的段。
 
 `GET /druid/coordinator/v1/loadqueue`
 
-Returns the ids of segments to load and drop for each Historical process.
+返回每个 Historical 进程需要加载和删除的段的 ID。
 
 `GET /druid/coordinator/v1/loadqueue?simple`
 
-Returns the number of segments to load and drop, as well as the total segment load and drop size in bytes for each Historical process.
+返回每个 Historical 进程需要加载和删除的段数量，以及需要加载和删除的段总大小（字节）。
 
 `GET /druid/coordinator/v1/loadqueue?full`
 
-Returns the serialized JSON of segments to load and drop for each Historical process.
+返回每个 Historical 进程需要加载和删除的段的序列化 JSON。
 
-## Segment loading by datasource
+## 按数据源查看段加载 {#segment-loading-by-datasource}
 
-Note that all _interval_ query parameters are ISO 8601 strings&mdash;for example, 2016-06-27/2016-06-28.
-Also note that these APIs only guarantees that the segments are available at the time of the call.
-Segments can still become missing because of historical process failures or any other reasons afterward.
+请注意，所有 _interval_ 查询参数都是 ISO 8601 字符串，例如 2016-06-27/2016-06-28。
+另外请注意，这些 API 仅保证调用时段是可用的。之后，由于 Historical 进程故障或其他原因，段仍可能变得不可用。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/loadstatus?forceMetadataRefresh={boolean}&interval={myInterval}`
 
-Returns the percentage of segments actually loaded in the cluster versus segments that should be loaded in the cluster for the given 
-datasource over the given interval (or last 2 weeks if interval is not given). `forceMetadataRefresh` is required to be set. 
-* Setting `forceMetadataRefresh` to true will force the coordinator to poll latest segment metadata from the metadata store 
-(Note: `forceMetadataRefresh=true` refreshes Coordinator's metadata cache of all datasources. This can be a heavy operation in terms 
-of the load on the metadata store but can be necessary to make sure that we verify all the latest segments' load status)
-* Setting `forceMetadataRefresh` to false will use the metadata cached on the coordinator from the last force/periodic refresh. 
-If no used segments are found for the given inputs, this API returns `204 No Content`
+返回在给定时间间隔（如果未指定 interval，则为最近 2 周）内，给定数据源在集群中实际已加载的段占应加载段的百分比。必须设置 `forceMetadataRefresh`。
+* 将 `forceMetadataRefresh` 设置为 true 会强制 Coordinator 从元数据存储拉取最新的段元数据。
+（注意：`forceMetadataRefresh=true` 会刷新 Coordinator 中所有数据源的元数据缓存。这对元数据存储的负载可能较大，但为了确保核实所有最新段的加载状态，有时是必要的。）
+* 将 `forceMetadataRefresh` 设置为 false 则会使用 Coordinator 上次强制刷新或定期刷新时缓存的元数据。
+如果对于给定的输入未找到已使用的段，此 API 返回 `204 No Content`。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/loadstatus?simple&forceMetadataRefresh={boolean}&interval={myInterval}`
 
-Returns the number of segments left to load until segments that should be loaded in the cluster are available for the given datasource 
-over the given interval (or last 2 weeks if interval is not given). This does not include segment replication counts. `forceMetadataRefresh` is required to be set. 
-* Setting `forceMetadataRefresh` to true will force the coordinator to poll latest segment metadata from the metadata store 
-(Note: `forceMetadataRefresh=true` refreshes Coordinator's metadata cache of all datasources. This can be a heavy operation in terms 
-of the load on the metadata store but can be necessary to make sure that we verify all the latest segments' load status)
-* Setting `forceMetadataRefresh` to false will use the metadata cached on the coordinator from the last force/periodic refresh. 
-If no used segments are found for the given inputs, this API returns `204 No Content`
+返回在给定时间间隔（如果未指定 interval，则为最近 2 周）内，给定数据源中应加载的段全部可供使用之前，仍需加载的段数量。不包括段副本计数。必须设置 `forceMetadataRefresh`。
+* 将 `forceMetadataRefresh` 设置为 true 会强制 Coordinator 从元数据存储拉取最新的段元数据。
+（注意：`forceMetadataRefresh=true` 会刷新 Coordinator 中所有数据源的元数据缓存。这对元数据存储的负载可能较大，但为了确保核实所有最新段的加载状态，有时是必要的。）
+* 将 `forceMetadataRefresh` 设置为 false 则会使用 Coordinator 上次强制刷新或定期刷新时缓存的元数据。
+如果对于给定的输入未找到已使用的段，此 API 返回 `204 No Content`。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/loadstatus?full&forceMetadataRefresh={boolean}&interval={myInterval}`
 
-Returns the number of segments left to load in each tier until segments that should be loaded in the cluster are all available for the given datasource  over the given interval (or last 2 weeks if interval is not given). This includes segment replication counts. `forceMetadataRefresh` is required to be set. 
-* Setting `forceMetadataRefresh` to true will force the coordinator to poll latest segment metadata from the metadata store 
-(Note: `forceMetadataRefresh=true` refreshes Coordinator's metadata cache of all datasources. This can be a heavy operation in terms 
-of the load on the metadata store but can be necessary to make sure that we verify all the latest segments' load status)
-* Setting `forceMetadataRefresh` to false will use the metadata cached on the coordinator from the last force/periodic refresh. 
+返回在给定时间间隔（如果未指定 interval，则为最近 2 周）内，给定数据源中应加载的段全部可用之前，每个 tier 中仍需加载的段数量。包括段副本计数。必须设置 `forceMetadataRefresh`。
+* 将 `forceMetadataRefresh` 设置为 true 会强制 Coordinator 从元数据存储拉取最新的段元数据。
+（注意：`forceMetadataRefresh=true` 会刷新 Coordinator 中所有数据源的元数据缓存。这对元数据存储的负载可能较大，但为了确保核实所有最新段的加载状态，有时是必要的。）
+* 将 `forceMetadataRefresh` 设置为 false 则会使用 Coordinator 上次强制刷新或定期刷新时缓存的元数据。
   
-You can pass the optional query parameter `computeUsingClusterView` to factor in the available cluster services when calculating
-the segments left to load. See [Coordinator Segment Loading](#segment-loading) for details.
-If no used segments are found for the given inputs, this API returns `204 No Content`
+你可以传入可选的查询参数 `computeUsingClusterView`，在计算剩余待加载段数时考虑集群中可用的服务。详见 [Coordinator 段加载](#segment-loading)。
+如果对于给定的输入未找到已使用的段，此 API 返回 `204 No Content`。
 
-## Metadata store information
+## 元数据存储信息 {#metadata-store-information}
 
 :::info
- Note: Much of this information is available in a simpler, easier-to-use form through the Druid SQL
- [`sys.segments`](../querying/sql-metadata-tables.md#segments-table) table.
+ 注意：其中大部分信息也可以通过更简单易用的 Druid SQL [`sys.segments`](../querying/sql-metadata-tables.md#segments-table) 表获取。
 :::
 
 `GET /druid/coordinator/v1/metadata/segments`
 
-Returns a list of all segments for each datasource enabled in the cluster.
+返回集群中已启用的每个数据源的所有段列表。
 
 `GET /druid/coordinator/v1/metadata/segments?datasources={dataSourceName1}&datasources={dataSourceName2}`
 
-Returns a list of all segments for one or more specific datasources enabled in the cluster.
+返回集群中已启用的一个或多个指定数据源的所有段列表。
 
 `GET /druid/coordinator/v1/metadata/segments?includeOvershadowedStatus`
 
-Returns a list of all segments for each datasource with the full segment metadata and an extra field `overshadowed`.
+返回每个数据源的所有段列表，包含完整的段元数据以及额外字段 `overshadowed`。
 
 `GET /druid/coordinator/v1/metadata/segments?includeOvershadowedStatus&includeRealtimeSegments`
 
-Returns a list of all published and realtime segments for each datasource with the full segment metadata and extra fields `overshadowed`, `realtime`, `published` & `numRows`. Realtime segments are returned only when `druid.centralizedDatasourceSchema.enabled` is set on the Coordinator. In that case the list also includes segments that are no longer used but that a Historical still serves. `published` is false for these and for realtime segments.
+返回每个数据源已发布和实时段的列表，包含完整的段元数据以及额外字段 `overshadowed`、`realtime`、`published` 和 `numRows`。仅当 Coordinator 上设置了 `druid.centralizedDatasourceSchema.enabled` 时才会返回实时段。此时，列表还会包括已不再使用、但仍由 Historical 提供服务的段。对于这些段以及实时段，`published` 为 false。
 
 `GET /druid/coordinator/v1/metadata/segments?includeOvershadowedStatus&datasources={dataSourceName1}&datasources={dataSourceName2}`
 
-Returns a list of all segments for one or more specific datasources with the full segment metadata and an extra field `overshadowed`.
+返回一个或多个指定数据源的所有段列表，包含完整的段元数据以及额外字段 `overshadowed`。
 
 `GET /druid/coordinator/v1/metadata/segments?includeOvershadowedStatus&includeRealtimeSegments&datasources={dataSourceName1}&datasources={dataSourceName2}`
 
-Returns a list of all published and realtime segments for the specified datasources with the full segment metadata and extra fields `overshadowed`, `realtime`, `published` & `numRows`. Realtime segments are returned only when `druid.centralizedDatasourceSchema.enabled` is set on the Coordinator. In that case the list also includes segments that are no longer used but that a Historical still serves. `published` is false for these and for realtime segments.
+返回指定数据源已发布和实时段的列表，包含完整的段元数据以及额外字段 `overshadowed`、`realtime`、`published` 和 `numRows`。仅当 Coordinator 上设置了 `druid.centralizedDatasourceSchema.enabled` 时才会返回实时段。此时，列表还会包括已不再使用、但仍由 Historical 提供服务的段。对于这些段以及实时段，`published` 为 false。
 
 `GET /druid/coordinator/v1/metadata/datasources`
 
-Returns a list of the names of datasources with at least one used segment in the cluster, retrieved from the metadata database. Users should call this API to get the eventual state that the system will be in.
+返回集群中至少有一个已使用段的数据源名称列表，数据来自元数据数据库。用户应调用此 API 来获取系统最终所处的状态。
 
 `GET /druid/coordinator/v1/metadata/datasources?includeUnused`
 
-Returns a list of the names of datasources, regardless of whether there are used segments belonging to those datasources in the cluster or not.
+返回数据源名称列表，无论集群中这些数据源是否存在已使用的段。
 
 `GET /druid/coordinator/v1/metadata/datasources?includeDisabled`
 
-Returns a list of the names of datasources, regardless of whether the datasource is disabled or not.
+返回数据源名称列表，无论数据源是否已禁用。
 
 `GET /druid/coordinator/v1/metadata/datasources?full`
 
-Returns a list of all datasources with at least one used segment in the cluster. Returns all metadata about those datasources as stored in the metadata store.
+返回集群中至少有一个已使用段的所有数据源列表，并返回元数据存储中保存的这些数据源的全部元数据。
 
 `GET /druid/coordinator/v1/metadata/datasources/{dataSourceName}`
 
-Returns full metadata for a datasource as stored in the metadata store.
+返回元数据存储中保存的数据源的完整元数据。
 
 `GET /druid/coordinator/v1/metadata/datasources/{dataSourceName}/segments`
 
-Returns a list of all segments for a datasource as stored in the metadata store.
+返回元数据存储中保存的数据源的所有段列表。
 
 `GET /druid/coordinator/v1/metadata/datasources/{dataSourceName}/segments?full`
 
-Returns a list of all segments for a datasource with the full segment metadata as stored in the metadata store.
+返回元数据存储中保存的数据源的所有段列表，包含完整的段元数据。
 
 `GET /druid/coordinator/v1/metadata/datasources/{dataSourceName}/segments/{segmentId}`
 
-Returns full segment metadata for a specific segment as stored in the metadata store, if the segment is used. If the
-segment is unused, or is unknown, a 404 response is returned.
+如果指定段已被使用，则返回元数据存储中保存的该段的完整段元数据。如果段未被使用或不存在，则返回 404 响应。
 
 `GET /druid/coordinator/v1/metadata/datasources/{dataSourceName}/segments/{segmentId}?includeUnused=true`
 
-Returns full segment metadata for a specific segment as stored in the metadata store. If it is unknown, a 404 response
-is returned.
+返回元数据存储中保存的指定段的完整段元数据。如果段不存在，则返回 404 响应。
 
 `GET /druid/coordinator/v1/metadata/datasources/{dataSourceName}/segments`
 
-Returns a list of all segments, overlapping with any of given intervals,  for a datasource as stored in the metadata store. Request body is array of string IS0 8601 intervals like `[interval1, interval2,...]`&mdash;for example, `["2012-01-01T00:00:00.000/2012-01-03T00:00:00.000", "2012-01-05T00:00:00.000/2012-01-07T00:00:00.000"]`.
+返回元数据存储中保存的数据源中，与任一给定时间间隔有重叠的所有段列表。请求体为 ISO 8601 时间间隔字符串数组，格式为 `[interval1, interval2,...]`，例如 `["2012-01-01T00:00:00.000/2012-01-03T00:00:00.000", "2012-01-05T00:00:00.000/2012-01-07T00:00:00.000"]`。
 
 `GET /druid/coordinator/v1/metadata/datasources/{dataSourceName}/segments?full`
 
-Returns a list of all segments, overlapping with any of given intervals, for a datasource with the full segment metadata as stored in the metadata store. Request body is array of string ISO 8601 intervals like `[interval1, interval2,...]`&mdash;for example, `["2012-01-01T00:00:00.000/2012-01-03T00:00:00.000", "2012-01-05T00:00:00.000/2012-01-07T00:00:00.000"]`.
+返回元数据存储中保存的数据源中，与任一给定时间间隔有重叠的所有段列表，包含完整的段元数据。请求体为 ISO 8601 时间间隔字符串数组，格式为 `[interval1, interval2,...]`，例如 `["2012-01-01T00:00:00.000/2012-01-03T00:00:00.000", "2012-01-05T00:00:00.000/2012-01-07T00:00:00.000"]`。
 
 `POST /druid/coordinator/v1/metadata/dataSourceInformation`
 
-Returns information about the specified datasources, including the datasource schema.
+返回指定数据源的信息，包括数据源 schema。
 
 `POST /druid/coordinator/v1/metadata/bootstrapSegments`
 
-Returns information about bootstrap segments for all datasources. The returned set includes all broadcast segments if broadcast rules are configured.
+返回所有数据源的引导段（bootstrap segments）信息。如果配置了广播规则，返回结果包括所有广播段。
 
 <a name="coordinator-datasources"></a>
 
-## Datasources
+## 数据源 {#datasources}
 
-Note that all _interval_ URL parameters are ISO 8601 strings delimited by a `_` instead of a `/`&mdash;for example, `2016-06-27_2016-06-28`.
+请注意，所有 _interval_ URL 参数都是 ISO 8601 字符串，并以 `_` 而不是 `/` 作为分隔符，例如 `2016-06-27_2016-06-28`。
 
 `GET /druid/coordinator/v1/datasources`
 
-Returns a list of datasource names found in the cluster as seen by the coordinator. This view is updated every [`druid.coordinator.period`](../configuration/index.md#coordinator-operation).
+返回 Coordinator 所见的集群中数据源名称列表。此视图每隔 [`druid.coordinator.period`](../configuration/index.md#coordinator-operation) 更新一次。
 
 `GET /druid/coordinator/v1/datasources?simple`
 
-Returns a list of JSON objects containing the name and properties of datasources found in the cluster. Properties include segment count, total segment byte size, replicated total segment byte size, minTime, and maxTime.
+返回 JSON 对象列表，每个对象包含集群中数据源的名称和属性。属性包括段数量、段总字节大小、复制后的段总字节大小、minTime 和 maxTime。
 
 `GET /druid/coordinator/v1/datasources?full`
 
-Returns a list of datasource names found in the cluster with all metadata about those datasources.
+返回集群中数据源名称列表，并包含这些数据源的全部元数据。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}`
 
-Returns a JSON object containing the name and properties of a datasource. Properties include segment count, total segment byte size, replicated total segment byte size, minTime, and maxTime.
+返回包含数据源名称和属性的 JSON 对象。属性包括段数量、段总字节大小、复制后的段总字节大小、minTime 和 maxTime。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}?full`
 
-Returns full metadata for a datasource.
+返回数据源的完整元数据。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/intervals`
 
-Returns a set of segment intervals.
+返回一组段时间间隔。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/intervals?simple`
 
-Returns a map of an interval to a JSON object containing the total byte size of segments and number of segments for that interval.
+返回一个映射，键为时间间隔，值为包含该时间间隔内段的总字节大小和段数量的 JSON 对象。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/intervals?full`
 
-Returns a map of an interval to a map of segment metadata to a set of server names that contain the segment for that interval.
+返回一个映射，键为时间间隔，值为段元数据到服务器名称集合的映射，表示包含该时间间隔内段的服务器。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/intervals/{interval}`
 
-Returns a set of segment ids for an interval.
+返回一个时间间隔内的段 ID 集合。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/intervals/{interval}?simple`
 
-Returns a map of segment intervals contained within the specified interval to a JSON object containing the total byte size of segments and number of segments for an interval.
+返回一个映射，键为指定时间间隔内包含的段时间间隔，值为包含该时间间隔内段的总字节大小和段数量的 JSON 对象。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/intervals/{interval}?full`
 
-Returns a map of segment intervals contained within the specified interval to a map of segment metadata to a set of server names that contain the segment for an interval.
+返回一个映射，键为指定时间间隔内包含的段时间间隔，值为段元数据到服务器名称集合的映射，表示包含该时间间隔内段的服务器。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/intervals/{interval}/serverview`
 
-Returns a map of segment intervals contained within the specified interval to information about the servers that contain the segment for an interval.
+返回一个映射，键为指定时间间隔内包含的段时间间隔，值为包含该时间间隔内段的服务器信息。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/segments`
 
-Returns a list of all segments for a datasource in the cluster.
+返回集群中数据源的所有段列表。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/segments?full`
 
-Returns a list of all segments for a datasource in the cluster with the full segment metadata.
+返回集群中数据源的所有段列表，包含完整的段元数据。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/segments/{segmentId}`
 
-Returns full segment metadata for a specific segment in the cluster.
+返回集群中指定段的完整段元数据。
 
 `GET /druid/coordinator/v1/datasources/{dataSourceName}/tiers`
 
-Return the tiers that a datasource exists in.
+返回数据源所在的 tier。
 
-## Intervals
+## 时间间隔 {#intervals}
 
-Note that all _interval_ URL parameters are ISO 8601 strings delimited by a `_` instead of a `/` as in `2016-06-27_2016-06-28`.
+请注意，所有 _interval_ URL 参数都是 ISO 8601 字符串，并以 `_` 而不是 `/` 作为分隔符，例如 `2016-06-27_2016-06-28`。
 
 `GET /druid/coordinator/v1/intervals`
 
-Returns all intervals for all datasources with total size and count.
+返回所有数据源的所有时间间隔，以及总大小和数量。
 
 `GET /druid/coordinator/v1/intervals/{interval}`
 
-Returns aggregated total size and count for all intervals that intersect given ISO interval.
+返回与给定 ISO 时间间隔相交的所有时间间隔的汇总总大小和数量。
 
 `GET /druid/coordinator/v1/intervals/{interval}?simple`
 
-Returns total size and count for each interval within given ISO interval.
+返回给定 ISO 时间间隔内每个时间间隔的总大小和数量。
 
 `GET /druid/coordinator/v1/intervals/{interval}?full`
 
-Returns total size and count for each datasource for each interval within given ISO interval.
+返回给定 ISO 时间间隔内每个时间间隔中，每个数据源的总大小和数量。
 
-## Server information
+## 服务器信息 {#server-information}
 
 `GET /druid/coordinator/v1/servers`
 
-Returns a list of servers URLs using the format `{hostname}:{port}`. Note that
-processes that run with different types will appear multiple times with different
-ports.
+返回服务器 URL 列表，格式为 `{hostname}:{port}`。请注意，以不同类型运行的进程会以不同端口多次出现。
 
 `GET /druid/coordinator/v1/servers?simple`
  
-Returns a list of server data objects in which each object has the following keys:
-* `host`: host URL include (`{hostname}:{port}`)
-* `type`: process type (`indexer-executor`, `historical`)
-* `currSize`: storage size currently used
-* `maxSize`: maximum storage size
+返回服务器数据对象列表，每个对象包含以下键：
+* `host`：主机 URL，包含 `{hostname}:{port}`
+* `type`：进程类型（`indexer-executor`、`historical`）
+* `currSize`：当前已使用的存储大小
+* `maxSize`：最大存储大小
 * `priority`
 * `tier`
 
 
-## Query server
+## 查询服务器 {#query-server}
 
-This section documents the API endpoints for the services that reside on Query servers (Brokers) in the suggested [three-server configuration](../design/architecture.md#druid-servers).
+本节介绍建议的[三服务器配置](../design/architecture.md#druid-servers)中，驻留在查询服务器（Broker）上的服务的 API 端点。
 
-### Broker
+### Broker {#broker}
 
-#### Datasource information
+#### 数据源信息 {#datasource-information}
 
-Note that all _interval_ URL parameters are ISO 8601 strings delimited by a `_` instead of a `/`
-as in `2016-06-27_2016-06-28`.
+请注意，所有 _interval_ URL 参数都是 ISO 8601 字符串，并以 `_` 而不是 `/` 作为分隔符，
+例如 `2016-06-27_2016-06-28`。
 
 :::info
- Note: Much of this information is available in a simpler, easier-to-use form through the Druid SQL
- [`INFORMATION_SCHEMA.TABLES`](../querying/sql-metadata-tables.md#tables-table),
- [`INFORMATION_SCHEMA.COLUMNS`](../querying/sql-metadata-tables.md#columns-table), and
- [`sys.segments`](../querying/sql-metadata-tables.md#segments-table) tables.
+ 注意：其中大部分信息也可以通过更简单易用的 Druid SQL [`INFORMATION_SCHEMA.TABLES`](../querying/sql-metadata-tables.md#tables-table)、[`INFORMATION_SCHEMA.COLUMNS`](../querying/sql-metadata-tables.md#columns-table) 和 [`sys.segments`](../querying/sql-metadata-tables.md#segments-table) 表获取。
 :::
 
 `GET /druid/v2/datasources`
 
-Returns a list of queryable datasources.
+返回可查询数据源的列表。
 
 `GET /druid/v2/datasources/{dataSourceName}`
 
-Returns the dimensions and metrics of the datasource. Optionally, you can provide request parameter "full" to get list of served intervals with dimensions and metrics being served for those intervals. You can also provide request param "interval" explicitly to refer to a particular interval.
+返回数据源的维度和指标。你也可以传入请求参数 "full"，以获取已提供服务的时间间隔列表，以及这些时间间隔内提供服务的维度和指标。你还可以显式传入请求参数 "interval"，以指定某个时间间隔。
 
-If no interval is specified, a default interval spanning a configurable period before the current time will be used. The default duration of this interval is specified in ISO 8601 duration format via: `druid.query.segmentMetadata.defaultHistory`
+如果未指定时间间隔，将使用一个默认时间间隔，该间隔覆盖当前时间之前的一段可配置时长。该时间间隔的默认时长以 ISO 8601 持续时间格式通过 `druid.query.segmentMetadata.defaultHistory` 指定。
 
 `GET /druid/v2/datasources/{dataSourceName}/dimensions`
 
 :::info
- This API is deprecated and will be removed in future releases. Please use [SegmentMetadataQuery](../querying/segmentmetadataquery.md) instead
- which provides more comprehensive information and supports all dataSource types including streaming dataSources. It's also encouraged to use [INFORMATION_SCHEMA tables](../querying/sql-metadata-tables.md)
- if you're using SQL.
+ 此 API 已弃用，将在未来版本中移除。请改用 [SegmentMetadataQuery](../querying/segmentmetadataquery.md)，它提供更全面的信息，并支持所有数据源类型，包括流式数据源。如果你使用 SQL，还建议使用 [INFORMATION_SCHEMA 表](../querying/sql-metadata-tables.md)。
 :::
 
-Returns the dimensions of the datasource.
+返回数据源的维度。
 
 `GET /druid/v2/datasources/{dataSourceName}/metrics`
 
 :::info
- This API is deprecated and will be removed in future releases. Please use [SegmentMetadataQuery](../querying/segmentmetadataquery.md) instead
- which provides more comprehensive information and supports all dataSource types including streaming dataSources. It's also encouraged to use [INFORMATION_SCHEMA tables](../querying/sql-metadata-tables.md)
- if you're using SQL.
+ 此 API 已弃用，将在未来版本中移除。请改用 [SegmentMetadataQuery](../querying/segmentmetadataquery.md)，它提供更全面的信息，并支持所有数据源类型，包括流式数据源。如果你使用 SQL，还建议使用 [INFORMATION_SCHEMA 表](../querying/sql-metadata-tables.md)。
 :::
 
-Returns the metrics of the datasource.
+返回数据源的指标。
 
 `GET /druid/v2/datasources/{dataSourceName}/candidates?intervals={comma-separated-intervals}&numCandidates={numCandidates}`
 
-Returns segment information lists including server locations for the given datasource and intervals. If "numCandidates" is not specified, it will return all servers for each interval.
+返回给定数据源和时间间隔的段信息列表，包括服务器位置。如果未指定 "numCandidates"，将为每个时间间隔返回所有服务器。

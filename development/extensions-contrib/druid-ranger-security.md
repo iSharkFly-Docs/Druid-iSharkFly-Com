@@ -1,6 +1,5 @@
 ---
 title: "Apache Ranger Security"
-untranslated: true
 ---
 
 <!--
@@ -22,31 +21,31 @@ untranslated: true
   ~ under the License.
   -->
 
-# Apache Ranger Security
+# Apache Ranger 安全
 
-This Apache&circledR; Druid extension adds an Authorizer which implements access control for Druid using [Apache&circledR; Ranger](https://ranger.apache.org/). See [Authentication and authorization](../../operations/auth.md) for more information.
+这个 Apache&circledR; Druid 扩展添加了一个授权器，使用 [Apache&circledR; Ranger](https://ranger.apache.org/) 为 Druid 实现访问控制。更多信息请参阅[认证和授权](../../operations/auth.md)。
 
-Make sure to [include](../../configuration/extensions.md#loading-extensions) `druid-ranger-security` in the extensions load list.
+请确保在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `druid-ranger-security`。
 
 
-## Configuration
+## 配置 {#configuration}
 
-Support for Apache Ranger authorization consists of three elements:
-* configuring the extension in Apache Druid
-* configuring the connection to Apache Ranger
-* providing the service definition for Druid to Apache Ranger
+Apache Ranger 授权支持由三个部分组成：
+* 在 Apache Druid 中配置扩展
+* 配置与 Apache Ranger 的连接
+* 为 Apache Ranger 提供 Druid 的服务定义
 
-### Enabling the extension
-Ensure that you have a valid authenticator chain and escalator set in your `common.runtime.properties`. For every authenticator your wish to use the authorizer for, set `druid.auth.authenticator.<authenticatorName>.authorizerName` to the name you will give the authorizer, e.g. `ranger`.
+### 启用扩展 {#enabling-the-extension}
+请确保在 `common.runtime.properties` 中设置了有效的认证器链和 escalator。对于你希望使用该授权器的每个认证器，将 `druid.auth.authenticator.<authenticatorName>.authorizerName` 设置为你为授权器起的名称，例如 `ranger`。
 
-Then add the following and amend to your needs (in case you need to use multiple authorizers):
+然后添加以下内容，并根据需要进行修改（如果需要使用多个授权器）：
 
 ```
 druid.auth.authorizers=["ranger"]
 druid.auth.authorizer.ranger.type=ranger
 ```
 
-The following is an example that showcases using `druid-basic-security` for authentication and `druid-ranger-security` for authorization.
+以下示例展示了使用 `druid-basic-security` 进行认证、使用 `druid-ranger-security` 进行授权的配置。
 
 ```
 druid.auth.authenticatorChain=["basic"]
@@ -69,60 +68,60 @@ druid.escalator.authorizerName=ranger
 ```
 
 :::info
- Contrary to the documentation of `druid-basic-auth` Ranger does not automatically provision a highly privileged system user, you will need to do this yourself. This system user in the case of `druid-basic-auth` is named `druid_system` and for the escalator it is configurable, as shown above. Make sure to take note of these user names and configure `READ` access to `state:STATE` and to `config:security` in your ranger policies, otherwise system services will not work properly.
+ 与 `druid-basic-auth` 文档的说明不同，Ranger 不会自动创建拥有高权限的系统用户，你需要自行创建。在 `druid-basic-auth` 中，该系统用户名为 `druid_system`；而 escalator 的用户名则可配置，如上所示。请务必记下这些用户名，并在 Ranger 策略中为 `state:STATE` 和 `config:security` 配置 `READ` 权限，否则系统服务将无法正常工作。
 :::
 
-#### Properties to configure the extension in Apache Druid
-|Property|Description|Default|required|
+#### 在 Apache Druid 中配置扩展的属性 {#properties-to-configure-the-extension-in-apache-druid}
+|属性|描述|默认值|是否必需|
 |--------|-----------|-------|--------|
-|`druid.auth.ranger.keytab`|Defines the keytab to be used while authenticating against Apache Ranger to obtain policies and provide auditing|null|No|
-|`druid.auth.ranger.principal`|Defines the principal to be used while authenticating against Apache Ranger to obtain policies and provide auditing|null|No|
-|`druid.auth.ranger.use_ugi`|Determines if groups that the authenticated user belongs to should be obtained from Hadoop's `UserGroupInformation`|null|No|
+|`druid.auth.ranger.keytab`|定义在认证 Apache Ranger 以获取策略并提供审计时使用的 keytab|null|否|
+|`druid.auth.ranger.principal`|定义在认证 Apache Ranger 以获取策略并提供审计时使用的 principal|null|否|
+|`druid.auth.ranger.use_ugi`|确定是否应从 Hadoop 的 `UserGroupInformation` 获取已认证用户所属的组|null|否|
 
-### Configuring the connection to Apache Ranger
+### 配置与 Apache Ranger 的连接 {#configuring-the-connection-to-apache-ranger}
 
-The Apache Ranger authorization extension will read several configuration files. Discussing the contents of those files is beyond the scope of this document. Depending on your needs you will need to create them. The minimum you will need to have is a `ranger-druid-security.xml` file that you will need to put in the classpath (e.g. `_common`). For auditing, the configuration is in `ranger-druid-audit.xml`.
+Apache Ranger 授权扩展会读取多个配置文件。这些文件的具体内容超出了本文档的范围。根据你的需求，你可能需要创建它们。最低限度需要一个 `ranger-druid-security.xml` 文件，并将其放入类路径中（例如 `_common`）。审计配置位于 `ranger-druid-audit.xml` 中。
 
-### Adding the service definition for Apache Druid to Apache Ranger
+### 将 Apache Druid 的服务定义添加到 Apache Ranger {#adding-the-service-definition-for-apache-druid-to-apache-ranger}
 
-At the time of writing of this document Apache Ranger (2.0) does not include an out of the box service and service definition for Druid. You can add the service definition to Apache Ranger by entering the following command:
+在编写本文档时，Apache Ranger (2.0) 并未内置 Druid 的服务和服务定义。你可以通过执行以下命令将服务定义添加到 Apache Ranger：
 
 `curl -u <user>:<password> -d "@ranger-servicedef-druid.json" -X POST -H "Accept: application/json" -H "Content-Type: application/json" http://localhost:6080/service/public/v2/api/servicedef/`
 
-You should get back `json` describing the service definition you just added. You can now go to the web interface of Apache Ranger which should now include a widget for "Druid". Click the plus sign and create the new service. Ensure your service name is equal to what you configured in `ranger-druid-security.xml`.
+你应该会收到描述刚刚添加的服务定义的 `json` 响应。现在可以进入 Apache Ranger 的 Web 界面，此时应会出现一个 "Druid" 组件。点击加号并创建新服务。确保服务名称与你在 `ranger-druid-security.xml` 中配置的名称一致。
 
-#### Configuring Apache Ranger policies
+#### 配置 Apache Ranger 策略 {#configuring-apache-ranger-policies}
 
-When installing a new Druid service in Apache Ranger for the first time, Ranger will provision the policies to allow the administrative user `read/write` access to all properties and data sources. You might want to limit this. Do not forget to add the correct policies for the `druid_system` user and the `internalClientUserName` of the escalator.
+首次在 Apache Ranger 中安装新的 Druid 服务时，Ranger 会预先配置策略，允许管理员用户对所有属性和数据源进行 `read/write` 访问。你可能希望对此加以限制。请务必为 `druid_system` 用户以及 escalator 的 `internalClientUserName` 添加正确的策略。
 
 :::info
- Loading new data sources requires `write` access to the `datasource` prior to the loading itself. So if you want to create a datasource `wikipedia` you are required to have an `allow` policy inside Apache Ranger before trying to load the spec.
+ 加载新数据源之前，需要先对 `datasource` 拥有 `write` 权限。因此，如果你想创建数据源 `wikipedia`，则必须先在 Apache Ranger 中配置允许的策略，然后才能尝试加载规范。
 :::
 
-## Usage
+## 使用 {#usage}
 
-### HTTP methods
+### HTTP 方法 {#http-methods}
 
-For information on what HTTP methods are supported for a particular request endpoint, please refer to the [API documentation](../../api-reference/api-reference.md).
+有关特定请求端点支持哪些 HTTP 方法，请参阅 [API 文档](../../api-reference/api-reference.md)。
 
-GET requires READ permission, while POST and DELETE require WRITE permission.
+GET 需要 READ 权限，而 POST 和 DELETE 需要 WRITE 权限。
 
-### SQL Permissions
+### SQL 权限 {#sql-permissions}
 
-Queries on Druid datasources require DATASOURCE READ permissions for the specified datasource.
+对 Druid 数据源的查询需要对指定数据源拥有 DATASOURCE READ 权限。
 
-Queries on the [INFORMATION_SCHEMA tables](../../querying/sql-metadata-tables.md#information-schema) will return information about datasources that the caller has DATASOURCE READ access to. Other datasources will be omitted.
+对 [INFORMATION_SCHEMA 表](../../querying/sql-metadata-tables.md#information-schema)的查询只会返回调用者拥有 DATASOURCE READ 访问权限的数据源相关信息，其他数据源将被省略。
 
-Queries on the [system schema tables](../../querying/sql-metadata-tables.md#system-schema) require the following permissions:
-- `segments`: Segments will be filtered based on DATASOURCE READ permissions.
-- `servers`: The user requires STATE READ permissions.
-- `server_segments`: The user requires STATE READ permissions and segments will be filtered based on DATASOURCE READ permissions.
-- `tasks`: Tasks will be filtered based on DATASOURCE READ permissions.
+对[系统 schema 表](../../querying/sql-metadata-tables.md#system-schema)的查询需要以下权限：
+- `segments`：段将根据 DATASOURCE READ 权限进行过滤。
+- `servers`：用户需要 STATE READ 权限。
+- `server_segments`：用户需要 STATE READ 权限，并且段将根据 DATASOURCE READ 权限进行过滤。
+- `tasks`：任务将根据 DATASOURCE READ 权限进行过滤。
 
 
-### Debugging
+### 调试 {#debugging}
 
-If you face difficulty grasping why access is denied to certain elements, and the `audit` section in Apache Ranger does not give you any detail, you can enable debug logging for `org.apache.druid.security.ranger`. To do so add the following in your `log4j2.xml`:
+如果你难以理解为何某些元素被拒绝访问，并且 Apache Ranger 中的 `audit` 部分也没有提供足够的细节，你可以为 `org.apache.druid.security.ranger` 启用调试日志。为此，请在 `log4j2.xml` 中添加以下内容：
 
 ```xml
 <!-- Set level="debug" to see access requests to Apache Ranger -->

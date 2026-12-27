@@ -1,6 +1,5 @@
 ---
-title: "PostgreSQL metadata store"
-untranslated: true
+title: "PostgreSQL 元数据存储"
 ---
 
 <!--
@@ -22,47 +21,43 @@ untranslated: true
   ~ under the License.
   -->
 
-# PostgreSQL metadata store
+# PostgreSQL 元数据存储
 
-To use this Apache&circledR; Druid extension, [include](../../configuration/extensions.md#loading-extensions) `postgresql-metadata-storage` in the extensions load list.
+要使用这个 Apache&circledR; Druid 扩展，请在扩展加载列表中[加入](../../configuration/extensions.md#loading-extensions) `postgresql-metadata-storage`。
 
-With the  PostgreSQL extension, you can use PostgreSQL as a metadata store or ingest from a PostgreSQL database.
+借助 PostgreSQL 扩展，你可以将 PostgreSQL 用作元数据存储，也可以从 PostgreSQL 数据库中摄取数据。
 
-## Set up PostgreSQL
+## 设置 PostgreSQL {#set-up-postgresql}
 
-To avoid issues with upgrades that require schema changes to a large metadata table, consider a PostgreSQL version that supports instant ADD COLUMN semantics.
+为了避免升级时需要对大型元数据表进行结构变更而引发的问题，建议选择支持即时 ADD COLUMN 语义的 PostgreSQL 版本。
 
-1. Install PostgreSQL
+1. 安装 PostgreSQL
 
-  Use your favorite package manager to install PostgreSQL, e.g.:
-  - on Ubuntu/Debian using apt `apt-get install postgresql`
-  - on OS X, using [Homebrew](http://brew.sh/) `brew install postgresql`
+  使用你习惯的包管理器安装 PostgreSQL，例如：
+  - 在 Ubuntu/Debian 上使用 apt：`apt-get install postgresql`
+  - 在 OS X 上使用 [Homebrew](http://brew.sh/)：`brew install postgresql`
 
-2. Create a druid database and user
+2. 创建 druid 数据库和用户
 
-  On the machine where PostgreSQL is installed, using an account with proper
-  postgresql permissions:
+  在安装了 PostgreSQL 的机器上，使用具有适当 PostgreSQL 权限的账户：
 
-  Create a druid user, enter `diurd` when prompted for the password.
+  创建一个 druid 用户，在提示输入密码时输入 `diurd`。
 
   ```bash
   createuser druid -P
   ```
 
-  Create a druid database owned by the user we just created
+  创建一个由刚才创建的用户拥有的 druid 数据库。
 
   ```bash
   createdb druid -O druid
   ```
 
-  *Note:* On Ubuntu / Debian you may have to prefix the `createuser` and
-  `createdb` commands with `sudo -u postgres` in order to gain proper
-  permissions.
+  *注意：* 在 Ubuntu / Debian 上，你可能需要在 `createuser` 和 `createdb` 命令前加上 `sudo -u postgres`，以获得足够的权限。
 
-3. Configure your Druid metadata storage extension:
+3. 配置 Druid 元数据存储扩展：
 
-  Add the following parameters to your Druid configuration, replacing `<host>`
-  with the location (host name and port) of the database.
+  将以下参数添加到 Druid 配置中，并将 `<host>` 替换为数据库的位置（主机名和端口）。
 
   ```properties
   druid.extensions.loadList=["postgresql-metadata-storage"]
@@ -72,28 +67,27 @@ To avoid issues with upgrades that require schema changes to a large metadata ta
   druid.metadata.storage.connector.password=diurd
   ```
 
-## Configuration properties
+## 配置属性 {#configuration-properties}
 
-In most cases, the configuration options map directly to the [postgres JDBC connection options](https://jdbc.postgresql.org/documentation/use/#connecting-to-the-database).
+在大多数情况下，配置选项直接对应于 [PostgreSQL JDBC 连接选项](https://jdbc.postgresql.org/documentation/use/#connecting-to-the-database)。
 
-|Property|Description|Default|Required|
+|属性|描述|默认值|是否必需|
 |--------|-----------|-------|--------|
-| `druid.metadata.postgres.ssl.useSSL` | Enables SSL | `false` | no |
-| `druid.metadata.postgres.ssl.sslPassword` | The [Password Provider](../../operations/password-provider.md) or String password for the client's key. | none | no |
-| `druid.metadata.postgres.ssl.sslFactory` | The class name to use as the `SSLSocketFactory` | none | no |
-| `druid.metadata.postgres.ssl.sslFactoryArg` | An optional argument passed to the sslFactory's constructor | none | no |
-| `druid.metadata.postgres.ssl.sslMode` | The sslMode. Possible values are "disable", "require", "verify-ca", "verify-full", "allow" and "prefer"| none | no |
-| `druid.metadata.postgres.ssl.sslCert` | The full path to the certificate file. | none | no |
-| `druid.metadata.postgres.ssl.sslKey` | The full path to the key file. | none | no |
-| `druid.metadata.postgres.ssl.sslRootCert` | The full path to the root certificate. | none | no |
-| `druid.metadata.postgres.ssl.sslHostNameVerifier` | The classname of the hostname verifier. | none | no |
-| `druid.metadata.postgres.ssl.sslPasswordCallback` | The classname of the SSL password provider. | none | no |
-| `druid.metadata.postgres.dbTableSchema` | druid meta table schema | `public` | no |
+| `druid.metadata.postgres.ssl.useSSL` | 启用 SSL | `false` | 否 |
+| `druid.metadata.postgres.ssl.sslPassword` | 客户端密钥的[密码提供者](../../operations/password-provider.md)或字符串密码。 | 无 | 否 |
+| `druid.metadata.postgres.ssl.sslFactory` | 用作 `SSLSocketFactory` 的类名 | 无 | 否 |
+| `druid.metadata.postgres.ssl.sslFactoryArg` | 传递给 sslFactory 构造函数的可选参数 | 无 | 否 |
+| `druid.metadata.postgres.ssl.sslMode` | sslMode。可选值为 "disable"、"require"、"verify-ca"、"verify-full"、"allow" 和 "prefer" | 无 | 否 |
+| `druid.metadata.postgres.ssl.sslCert` | 证书文件的完整路径。 | 无 | 否 |
+| `druid.metadata.postgres.ssl.sslKey` | 密钥文件的完整路径。 | 无 | 否 |
+| `druid.metadata.postgres.ssl.sslRootCert` | 根证书的完整路径。 | 无 | 否 |
+| `druid.metadata.postgres.ssl.sslHostNameVerifier` | 主机名校验器的类名。 | 无 | 否 |
+| `druid.metadata.postgres.ssl.sslPasswordCallback` | SSL 密码提供者的类名。 | 无 | 否 |
+| `druid.metadata.postgres.dbTableSchema` | Druid 元数据表的 schema | `public` | 否 |
 
-## PostgreSQL input source
+## PostgreSQL 输入源 {#postgresql-input-source}
 
-The PostgreSQL extension provides an implementation of an SQL input source to ingest data into Druid from a PostgreSQL database.
-For more information on the input source parameters, see [SQL input source](../../ingestion/input-sources.md#sql-input-source).
+PostgreSQL 扩展提供了一个 SQL 输入源的实现，用于从 PostgreSQL 数据库向 Druid 摄取数据。有关输入源参数的更多信息，请参阅 [SQL 输入源](../../ingestion/input-sources.md#sql-input-source)。
 
 ```json
 {

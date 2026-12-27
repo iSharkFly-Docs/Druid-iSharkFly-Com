@@ -1,6 +1,5 @@
 ---
-title: "Creating extensions"
-untranslated: true
+title: "创建扩展"
 ---
 
 <!--
@@ -22,69 +21,66 @@ untranslated: true
   ~ under the License.
   -->
 
-# Creating extensions
+# 创建扩展
 
-Druid uses a module system that allows for the addition of extensions at runtime.
+Druid 使用模块系统，允许在运行时添加扩展。
 
-## Writing your own extensions
+## 编写你自己的扩展 {#writing-your-own-extensions}
 
-Druid's extensions leverage Guice in order to add things at runtime. Basically, Guice is a framework for Dependency Injection, but we use it to hold the expected object graph of the Druid process. Extensions can make any changes they want/need to the object graph via adding Guice bindings. While the extensions actually give you the capability to change almost anything however you want, in general, we expect people to want to extend one of the things listed below. This means that we honor our [versioning strategy](./versioning.md) for changes that affect the interfaces called out on this page, but other interfaces are deemed "internal" and can be changed in an incompatible manner even between patch releases.
+Druid 的扩展利用 Guice 在运行时添加功能。Guice 基本上是一个依赖注入框架，而我们用它来持有 Druid 进程预期的对象图。扩展可以通过添加 Guice 绑定，对对象图做任何它们想要或需要的修改。虽然扩展确实能让你以任意方式修改几乎所有内容，但通常我们期望人们扩展以下列出的某一类内容。这意味着，对于本页列出的接口所做的更改，我们会遵循[版本策略](./versioning.md)；而其他接口都被视为“内部”接口，即使在补丁版本之间也可能以不兼容的方式进行更改。
 
-1. Add a new deep storage implementation by extending the `org.apache.druid.segment.loading.DataSegment*` and
-   `org.apache.druid.tasklogs.TaskLog*` classes.
-1. Add a new input source by extending `org.apache.druid.data.input.InputSource`.
-1. Add a new input entity by extending `org.apache.druid.data.input.InputEntity`.
-1. Add a new input source reader if necessary by extending `org.apache.druid.data.input.InputSourceReader`. You can use `org.apache.druid.data.input.impl.InputEntityIteratingReader` in most cases.
-1. Add a new input format by extending `org.apache.druid.data.input.InputFormat`.
-1. Add a new input entity reader by extending `org.apache.druid.data.input.TextReader` for text formats or `org.apache.druid.data.input.IntermediateRowParsingReader` for binary formats.
-1. Add Aggregators by extending `org.apache.druid.query.aggregation.AggregatorFactory`, `org.apache.druid.query.aggregation.Aggregator`,
-   and `org.apache.druid.query.aggregation.BufferAggregator`.
-1. Add PostAggregators by extending `org.apache.druid.query.aggregation.PostAggregator`.
-1. Add ExtractionFns by extending `org.apache.druid.query.extraction.ExtractionFn`.
-1. Add Complex metrics by extending `org.apache.druid.segment.serde.ComplexMetricSerde`.
-1. Add new Query types by extending `org.apache.druid.query.QueryRunnerFactory`, `org.apache.druid.query.QueryToolChest`, and
-   `org.apache.druid.query.Query`.
-1. Add new Jersey resources by calling `Jerseys.addResource(binder, clazz)`.
-1. Add new Jetty filters by extending `org.apache.druid.server.initialization.jetty.ServletFilterHolder`.
-1. Add new secret providers by extending `org.apache.druid.metadata.PasswordProvider`.
-1. Add new dynamic configuration providers by extending `org.apache.druid.metadata.DynamicConfigProvider`.
-1. Add new ingest transform by implementing the `org.apache.druid.segment.transform.Transform` interface from the `druid-processing` package.
-1. Bundle your extension with all the other Druid extensions
+1. 通过扩展 `org.apache.druid.segment.loading.DataSegment*` 和 `org.apache.druid.tasklogs.TaskLog*` 类，添加新的深度存储实现。
+1. 通过扩展 `org.apache.druid.data.input.InputSource`，添加新的输入源。
+1. 通过扩展 `org.apache.druid.data.input.InputEntity`，添加新的输入实体。
+1. 如有必要，通过扩展 `org.apache.druid.data.input.InputSourceReader`，添加新的输入源读取器。大多数情况下可以使用 `org.apache.druid.data.input.impl.InputEntityIteratingReader`。
+1. 通过扩展 `org.apache.druid.data.input.InputFormat`，添加新的输入格式。
+1. 对于文本格式，通过扩展 `org.apache.druid.data.input.TextReader`；对于二进制格式，通过扩展 `org.apache.druid.data.input.IntermediateRowParsingReader`，添加新的输入实体读取器。
+1. 通过扩展 `org.apache.druid.query.aggregation.AggregatorFactory`、`org.apache.druid.query.aggregation.Aggregator` 和 `org.apache.druid.query.aggregation.BufferAggregator`，添加聚合器。
+1. 通过扩展 `org.apache.druid.query.aggregation.PostAggregator`，添加后聚合器。
+1. 通过扩展 `org.apache.druid.query.extraction.ExtractionFn`，添加提取函数。
+1. 通过扩展 `org.apache.druid.segment.serde.ComplexMetricSerde`，添加复杂指标。
+1. 通过扩展 `org.apache.druid.query.QueryRunnerFactory`、`org.apache.druid.query.QueryToolChest` 和 `org.apache.druid.query.Query`，添加新的查询类型。
+1. 通过调用 `Jerseys.addResource(binder, clazz)`，添加新的 Jersey 资源。
+1. 通过扩展 `org.apache.druid.server.initialization.jetty.ServletFilterHolder`，添加新的 Jetty 过滤器。
+1. 通过扩展 `org.apache.druid.metadata.PasswordProvider`，添加新的密钥提供者。
+1. 通过扩展 `org.apache.druid.metadata.DynamicConfigProvider`，添加新的动态配置提供者。
+1. 通过实现 `druid-processing` 包中的 `org.apache.druid.segment.transform.Transform` 接口，添加新的摄取转换。
+1. 将你的扩展与其他所有 Druid 扩展一起打包。
 
-Extensions are added to the system via an implementation of `org.apache.druid.initialization.DruidModule`.
+扩展通过实现 `org.apache.druid.initialization.DruidModule` 添加到系统中。
 
-### Creating a Druid Module
+### 创建 Druid 模块 {#creating-a-druid-module}
 
-The DruidModule class is has two methods
+DruidModule 类有两个方法：
 
-1. A `configure(Binder)` method
-2. A `getJacksonModules()` method
+1. `configure(Binder)` 方法
+2. `getJacksonModules()` 方法
 
-The `configure(Binder)` method is the same method that a normal Guice module would have.
+`configure(Binder)` 方法与普通 Guice 模块的同名方法相同。
 
-The `getJacksonModules()` method provides a list of Jackson modules that are used to help initialize the Jackson ObjectMapper instances used by Druid. This is how you add extensions that are instantiated via Jackson (like AggregatorFactory and InputSource objects) to Druid.
+`getJacksonModules()` 方法提供一组 Jackson 模块，用于帮助初始化 Druid 使用的 Jackson ObjectMapper 实例。通过它，你可以向 Druid 添加由 Jackson 实例化的扩展（例如 AggregatorFactory 和 InputSource 对象）。
 
-### Registering your Druid Module
+### 注册你的 Druid 模块 {#registering-your-druid-module}
 
-Once you have your DruidModule created, you will need to package an extra file in the `META-INF/services` directory of your jar. This is easiest to accomplish with a maven project by creating files in the `src/main/resources` directory. There are examples of this in the Druid code under the `cassandra-storage`, `hdfs-storage` and `s3-extensions` modules, for examples.
+创建好 DruidModule 后，你需要在 JAR 包的 `META-INF/services` 目录中打包一个额外的文件。对于 Maven 项目来说，最简单的方式是在 `src/main/resources` 目录中创建文件。Druid 代码中的 `cassandra-storage`、`hdfs-storage` 和 `s3-extensions` 模块都有相关示例。
 
-The file that should exist in your jar is
+JAR 包中应包含的文件是：
 
 `META-INF/services/org.apache.druid.initialization.DruidModule`
 
-It should be a text file with a new-line delimited list of package-qualified classes that implement DruidModule like
+该文件应为文本文件，内容为以换行符分隔的、实现 DruidModule 的完整包名类名列表，例如：
 
 ```txt
 org.apache.druid.storage.cassandra.CassandraDruidModule
 ```
 
-If your jar has this file, then when it is added to the classpath or as an extension, Druid will notice the file and will instantiate instances of the Module. Your Module should have a default constructor, but if you need access to runtime configuration properties, it can have a method with @Inject on it to get a Properties object injected into it from Guice.
+如果你的 JAR 包中包含此文件，那么当它被添加到类路径或作为扩展加载时，Druid 会发现该文件并实例化该模块。你的模块应具有默认构造函数；但如果你需要访问运行时配置属性，可以在某个方法上添加 @Inject 注解，以便由 Guice 将 Properties 对象注入其中。
 
-### Adding a new deep storage implementation
+### 添加新的深度存储实现 {#adding-a-new-deep-storage-implementation}
 
-Check the `druid-azure-extensions`, `druid-google-extensions`, `druid-cassandra-storage`, `druid-hdfs-storage` and `druid-s3-extensions` modules for examples of how to do this.
+可以参考 `druid-azure-extensions`、`druid-google-extensions`、`druid-cassandra-storage`、`druid-hdfs-storage` 和 `druid-s3-extensions` 模块，了解具体做法。
 
-The basic idea behind the extension is that you need to add bindings for your [`DataSegmentPusher`](https://github.com/apache/druid/blob/master/processing/src/main/java/org/apache/druid/segment/loading/DataSegmentPusher.java) and [`URIDataPuller`](https://github.com/apache/druid/blob/master/processing/src/main/java/org/apache/druid/segment/loading/URIDataPuller.java) objects. The way to add them is something like (taken from HdfsStorageDruidModule)
+该扩展的基本思路是，你需要为你的 [`DataSegmentPusher`](https://github.com/apache/druid/blob/master/processing/src/main/java/org/apache/druid/segment/loading/DataSegmentPusher.java) 和 [`URIDataPuller`](https://github.com/apache/druid/blob/master/processing/src/main/java/org/apache/druid/segment/loading/URIDataPuller.java) 对象添加绑定。添加方式大致如下（摘自 HdfsStorageDruidModule）：
 
 ```java
 Binders.dataSegmentPullerBinder(binder)
@@ -96,54 +92,53 @@ Binders.dataSegmentPusherBinder(binder)
        .to(HdfsDataSegmentPusher.class).in(LazySingleton.class);
 ```
 
-`Binders.dataSegment*Binder()` is a call provided by the druid-core jar which sets up a Guice [multibind](https://github.com/google/guice/wiki/Multibindings) "MapBinder". If that doesn't make sense, don't worry about it; just think of it as a magical incantation.
+`Binders.dataSegment*Binder()` 是 druid-core JAR 提供的一个调用，它会设置一个 Guice [multibind](https://github.com/google/guice/wiki/Multibindings) “MapBinder”。如果你对此不理解，也不必担心；就把它当作一段固定写法即可。
 
-`addBinding("hdfs")` for the Puller binder creates a new handler for loadSpec objects of type "hdfs". For the Pusher binder it creates a new type value that you can specify for the `druid.storage.type` parameter.
+Puller 绑定器调用 `addBinding("hdfs")` 会为类型为 "hdfs" 的 loadSpec 对象创建一个新的处理器。对于 Pusher 绑定器，它会创建一个新的类型值，你可以将其指定给 `druid.storage.type` 参数。
 
-`to(...).in(...);` is normal Guice stuff.
+`to(...).in(...);` 是常规的 Guice 用法。
 
-In addition to `DataSegmentPusher` and `URIDataPuller`, you can also bind:
+除了 `DataSegmentPusher` 和 `URIDataPuller` 之外，你还可以绑定以下接口：
 
-* [`DataSegmentKiller`](https://github.com/apache/druid/blob/master/processing/src/main/java/org/apache/druid/segment/loading/DataSegmentKiller.java): Removes segments, used as part of the Kill Task to delete unused segments, i.e. perform garbage collection of segments that are either superseded by newer versions or that have been dropped from the cluster.
-* [`DataSegmentMover`](https://github.com/apache/druid/blob/master/processing/src/main/java/org/apache/druid/segment/loading/DataSegmentMover.java): Allow migrating segments from one place to another, currently this is only used as part of the MoveTask to move unused segments to a different S3 bucket or prefix, typically to reduce storage costs of unused data (e.g. move to glacier or cheaper storage)
-* [`DataSegmentArchiver`](https://github.com/apache/druid/blob/master/processing/src/main/java/org/apache/druid/segment/loading/DataSegmentArchiver.java): Just a wrapper around Mover, but comes with a preconfigured target bucket/path, so it doesn't have to be specified at runtime as part of the ArchiveTask.
+* [`DataSegmentKiller`](https://github.com/apache/druid/blob/master/processing/src/main/java/org/apache/druid/segment/loading/DataSegmentKiller.java)：删除段，用于 Kill 任务中删除未使用的段，即对已被更新版本取代或已从集群中删除的段进行垃圾回收。
+* [`DataSegmentMover`](https://github.com/apache/druid/blob/master/processing/src/main/java/org/apache/druid/segment/loading/DataSegmentMover.java)：允许将段从一个位置迁移到另一个位置。目前仅用于 MoveTask，将未使用的段移动到不同的 S3 存储桶或前缀下，通常是为了降低未使用数据的存储成本（例如移动到 Glacier 或更便宜的存储）。
+* [`DataSegmentArchiver`](https://github.com/apache/druid/blob/master/processing/src/main/java/org/apache/druid/segment/loading/DataSegmentArchiver.java)：只是 Mover 的一层封装，但带有预先配置好的目标存储桶/路径，因此无需在 ArchiveTask 运行时指定。
 
-### Validating your deep storage implementation
+### 验证你的深度存储实现 {#validating-your-deep-storage-implementation}
 
-**WARNING!** This is not a formal procedure, but a collection of hints to validate if your new deep storage implementation is able do push, pull and kill segments.
+**警告！** 这不是一个正式的流程，而只是一组用于验证新深度存储实现能否推送、拉取和删除段的提示。
 
-It's recommended to use batch ingestion tasks to validate your implementation.
-The segment will be automatically rolled up to a Historical node after ~1 minute.
-In this way, you can validate both push (at realtime process) and pull (at Historical process) segments.
+建议使用批量摄取任务来验证你的实现。
+段会在约 1 分钟后自动滚动到 Historical 节点。
+通过这种方式，你可以同时验证段的推送（在实时进程中）和拉取（在 Historical 进程中）。
 
-#### DataSegmentPusher
+#### DataSegmentPusher {#datasegmentpusher}
 
-Wherever your data storage (cloud storage service, distributed file system, etc.) is, you should be able to see one new file: `index.zip` (`partitionNum_index.zip` for HDFS data storage) after your ingestion task ends.
+无论你的数据存储位于何处（云存储服务、分布式文件系统等），摄取任务结束后，你应该能看到一个新文件：`index.zip`（对于 HDFS 数据存储，为 `partitionNum_index.zip`）。
 
-#### URIDataPuller
+#### URIDataPuller {#uridatapuller}
 
-After ~1 minute your ingestion task ends, you should be able to see your Historical process trying to load the new segment.
+摄取任务结束约 1 分钟后，你应该能看到 Historical 进程正在尝试加载新段。
 
-#### DataSegmentKiller
+#### DataSegmentKiller {#datasegmentkiller}
 
-The easiest way of testing the segment killing is marking a segment as not used and then starting a killing task in the [web console](../operations/web-console.md).
+测试段删除最简单的方法是将某个段标记为未使用，然后在 [Web 控制台](../operations/web-console.md)中启动一个删除任务。
 
-To mark a segment as not used, you need to connect to your metadata storage and update the `used` column to `false` on the segment table rows.
+要将段标记为未使用，你需要连接到元数据存储，并将段表中相应行的 `used` 列更新为 `false`。
 
-To start a segment killing task, you need to access the web console then select `issue kill task` for the appropriate datasource.
+要启动段删除任务，请访问 Web 控制台，然后为相应的数据源选择 `issue kill task`。
 
-After the killing task ends, `index.zip` (`partitionNum_index.zip` for HDFS data storage) file should be deleted from the data storage.
+删除任务结束后，数据存储中的 `index.zip`（对于 HDFS 数据存储，为 `partitionNum_index.zip`）文件应已被删除。
 
-### Adding support for a new input source
+### 添加对新输入源的支持 {#adding-support-for-a-new-input-source}
 
-Adding support for a new input source requires to implement three interfaces, i.e., `InputSource`, `InputEntity`, and `InputSourceReader`.
-`InputSource` is to define where the input data is stored. `InputEntity` is to define how data can be read in parallel
-in [native parallel indexing](../ingestion/native-batch.md).
-`InputSourceReader` defines how to read your new input source and you can simply use the provided `InputEntityIteratingReader` in most cases.
+添加对新输入源的支持需要实现三个接口，即 `InputSource`、`InputEntity` 和 `InputSourceReader`。
+`InputSource` 用于定义输入数据的存储位置。`InputEntity` 用于定义在[原生并行摄取](../ingestion/native-batch.md)中如何并行读取数据。
+`InputSourceReader` 定义如何读取新的输入源，大多数情况下你可以直接使用提供的 `InputEntityIteratingReader`。
 
-There is an example of this in the `druid-s3-extensions` module with the `S3InputSource` and `S3Entity`.
+`druid-s3-extensions` 模块中的 `S3InputSource` 和 `S3Entity` 提供了一个示例。
 
-Adding an InputSource is done almost entirely through the Jackson Modules instead of Guice. Specifically, note the implementation
+添加 InputSource 几乎完全通过 Jackson 模块完成，而不是通过 Guice。具体来说，注意以下实现：
 
 ```java
 @Override
@@ -155,36 +150,36 @@ public List<? extends Module> getJacksonModules()
 }
 ```
 
-This is registering the InputSource with Jackson's polymorphic serialization/deserialization layer. More concretely, having this will mean that if you specify a `"inputSource": { "type": "s3", ... }` in your IO config, then the system will load this InputSource for your `InputSource` implementation.
+这会将 InputSource 注册到 Jackson 的多态序列化/反序列化层。更具体地说，有了它，如果你在 IO 配置中指定 `"inputSource": { "type": "s3", ... }`，系统就会为你的 `InputSource` 实现加载此 InputSource。
 
-Note that inside of Druid, we have made the `@JacksonInject` annotation for Jackson deserialized objects actually use the base Guice injector to resolve the object to be injected. So, if your InputSource needs access to some object, you can add a `@JacksonInject` annotation on a setter and it will get set on instantiation.
+需要注意的是，在 Druid 内部，我们已经让 Jackson 反序列化对象上的 `@JacksonInject` 注解实际使用基础 Guice 注入器来解析要注入的对象。因此，如果你的 InputSource 需要访问某个对象，可以在 setter 上添加 `@JacksonInject` 注解，该对象会在实例化时被设置。
 
-### Adding support for a new data format
+### 添加对新数据格式的支持 {#adding-support-for-a-new-data-format}
 
-Adding support for a new data format requires implementing two interfaces, i.e., `InputFormat` and `InputEntityReader`.
-`InputFormat` is to define how your data is formatted. `InputEntityReader` is to define how to parse your data and convert into Druid `InputRow`.
+添加对新数据格式的支持需要实现两个接口，即 `InputFormat` 和 `InputEntityReader`。
+`InputFormat` 用于定义数据的格式。`InputEntityReader` 用于定义如何解析数据并将其转换为 Druid 的 `InputRow`。
 
-There is an example in the `druid-orc-extensions` module with the `OrcInputFormat` and `OrcReader`.
+`druid-orc-extensions` 模块中的 `OrcInputFormat` 和 `OrcReader` 提供了一个示例。
 
-Adding an InputFormat is very similar to adding an InputSource. They operate purely through Jackson and thus should just be additions to the Jackson modules returned by your DruidModule.
+添加 InputFormat 与添加 InputSource 非常相似。它们完全通过 Jackson 工作，因此只需将其添加到 DruidModule 返回的 Jackson 模块中即可。
 
-### Adding Aggregators
+### 添加聚合器 {#adding-aggregators}
 
-Adding AggregatorFactory objects is very similar to InputSource objects. They operate purely through Jackson and thus should just be additions to the Jackson modules returned by your DruidModule.
+添加 AggregatorFactory 对象与添加 InputSource 对象非常相似。它们完全通过 Jackson 工作，因此只需将其添加到 DruidModule 返回的 Jackson 模块中即可。
 
-### Adding Complex Metrics
+### 添加复杂指标 {#adding-complex-metrics}
 
-Adding ComplexMetrics is a little ugly in the current version. The method of getting at complex metrics is through registration with the `ComplexMetrics.registerSerde()` method. There is no special Guice stuff to get this working, just in your `configure(Binder)` method register the serialization/deserialization.
+在当前版本中，添加 ComplexMetrics 的方式有些繁琐。获取复杂指标的方法是通过 `ComplexMetrics.registerSerde()` 方法进行注册。这里没有特殊的 Guice 用法，只需在 `configure(Binder)` 方法中注册序列化/反序列化即可。
 
-### Adding new Query types
+### 添加新的查询类型 {#adding-new-query-types}
 
-Adding a new Query type requires the implementation of three interfaces.
+添加新的查询类型需要实现三个接口：
 
 1. `org.apache.druid.query.Query`
 1. `org.apache.druid.query.QueryToolChest`
 1. `org.apache.druid.query.QueryRunnerFactory`
 
-Registering these uses the same general strategy as a deep storage mechanism does. You do something like
+注册这些接口的策略与深度存储机制基本相同。你可以这样做：
 
 ```java
 DruidBinders.queryToolChestBinder(binder)
@@ -196,21 +191,21 @@ DruidBinders.queryRunnerFactoryBinder(binder)
             .to(SegmentMetadataQueryRunnerFactory.class);
 ```
 
-The first one binds the SegmentMetadataQueryQueryToolChest for usage when a SegmentMetadataQuery is used. The second one does the same thing but for the QueryRunnerFactory instead.
+第一条语句将 SegmentMetadataQueryQueryToolChest 绑定到 SegmentMetadataQuery 的使用场景中。第二条语句对 QueryRunnerFactory 做同样的事情。
 
-### Adding new Jersey resources
+### 添加新的 Jersey 资源 {#adding-new-jersey-resources}
 
-Adding new Jersey resources to a module requires calling the following code to bind the resource in the module:
+要在模块中添加新的 Jersey 资源，需要调用以下代码在模块中绑定该资源：
 
 ```java
 Jerseys.addResource(binder, NewResource.class);
 ```
 
-### Adding a new Password Provider implementation
+### 添加新的 Password Provider 实现 {#adding-a-new-password-provider-implementation}
 
-You will need to implement `org.apache.druid.metadata.PasswordProvider` interface. For every place where Druid uses PasswordProvider, a new instance of the implementation will be created,
-thus make sure all the necessary information required for fetching each password is supplied during object instantiation.
-In your implementation of `org.apache.druid.initialization.DruidModule`, `getJacksonModules` should look something like this -
+你需要实现 `org.apache.druid.metadata.PasswordProvider` 接口。Druid 每使用一次 PasswordProvider，都会创建一个新的实现实例，
+因此请确保在对象实例化时提供获取每个密码所需的全部信息。
+在你实现的 `org.apache.druid.initialization.DruidModule` 中，`getJacksonModules` 应类似于以下写法：
 
 ```java
     return ImmutableList.of(
@@ -221,13 +216,13 @@ In your implementation of `org.apache.druid.initialization.DruidModule`, `getJac
     );
 ```
 
-where `SomePasswordProvider` is the implementation of `PasswordProvider` interface, you can have a look at `org.apache.druid.metadata.EnvironmentVariablePasswordProvider` for example.
+其中 `SomePasswordProvider` 是 `PasswordProvider` 接口的实现。例如，你可以参考 `org.apache.druid.metadata.EnvironmentVariablePasswordProvider`。
 
-### Adding a new DynamicConfigProvider implementation
+### 添加新的 DynamicConfigProvider 实现 {#adding-a-new-dynamicconfigprovider-implementation}
 
-You will need to implement `org.apache.druid.metadata.DynamicConfigProvider` interface. For every place where Druid uses DynamicConfigProvider, a new instance of the implementation will be created,
-thus make sure all the necessary information required for fetching all information is supplied during object instantiation.
-In your implementation of `org.apache.druid.initialization.DruidModule`, `getJacksonModules` should look something like this -
+你需要实现 `org.apache.druid.metadata.DynamicConfigProvider` 接口。Druid 每使用一次 DynamicConfigProvider，都会创建一个新的实现实例，
+因此请确保在对象实例化时提供获取全部信息所需的所有内容。
+在你实现的 `org.apache.druid.initialization.DruidModule` 中，`getJacksonModules` 应类似于以下写法：
 
 ```java
     return ImmutableList.of(
@@ -238,11 +233,11 @@ In your implementation of `org.apache.druid.initialization.DruidModule`, `getJac
     );
 ```
 
-where `SomeDynamicConfigProvider` is the implementation of `DynamicConfigProvider` interface, you can have a look at `org.apache.druid.metadata.MapStringDynamicConfigProvider` for example.
+其中 `SomeDynamicConfigProvider` 是 `DynamicConfigProvider` 接口的实现。例如，你可以参考 `org.apache.druid.metadata.MapStringDynamicConfigProvider`。
 
-### Adding a Transform Extension
+### 添加转换扩展 {#adding-a-transform-extension}
 
-To create a transform extension implement the `org.apache.druid.segment.transform.Transform` interface. You'll need to install the `druid-processing` package to import `org.apache.druid.segment.transform`.
+要创建转换扩展，请实现 `org.apache.druid.segment.transform.Transform` 接口。你需要安装 `druid-processing` 包，才能导入 `org.apache.druid.segment.transform`。
 
 ```java
 import com.fasterxml.jackson.annotation.JsonCreator;
@@ -280,7 +275,7 @@ public class MyTransform implements Transform {
 }
 ```
 
-Then register your transform as a Jackson module.
+然后将你的转换注册为 Jackson 模块。
 
 ```java
 import com.fasterxml.jackson.databind.Module;
@@ -306,13 +301,13 @@ public class MyTransformModule implements DruidModule {
 }
 ```
 
-### Adding your own custom pluggable Coordinator Duty
+### 添加自定义可插拔的 Coordinator 职责 {#adding-your-own-custom-pluggable-coordinator-duty}
 
-The coordinator periodically runs jobs, so-called `CoordinatorDuty` which include loading new segments, segment balancing, etc.
-Druid users can add custom pluggable coordinator duties, which are not part of Core Druid, without modifying any Core Druid classes.
-Users can do this by writing their own custom coordinator duty implementing the interface `CoordinatorCustomDuty` and setting the `JsonTypeName`.
-Next, users will need to register their custom coordinator as subtypes in their Module's `DruidModule#getJacksonModules()`.
-Once these steps are done, user will be able to load their custom coordinator duty using the following properties:
+Coordinator 会定期运行称为 `CoordinatorDuty` 的任务，其中包括加载新段、段均衡等。
+Druid 用户可以添加自定义的可插拔 Coordinator 职责，这些职责不属于 Druid 核心功能，无需修改任何 Druid 核心类。
+用户可以通过编写自己的 Coordinator 职责来实现此目的，该职责需实现 `CoordinatorCustomDuty` 接口，并设置 `JsonTypeName`。
+接下来，用户需要在其模块的 `DruidModule#getJacksonModules()` 中，将自定义 Coordinator 注册为子类型。
+完成这些步骤后，用户即可使用以下属性加载自定义 Coordinator 职责：
 
 ```properties
 druid.coordinator.dutyGroups=[<GROUP_NAME_1>, <GROUP_NAME_2>, ...]
@@ -323,23 +318,22 @@ druid.coordinator.<GROUP_NAME_1>.duty.<DUTY_NAME_MATCHING_JSON_TYPE_NAME_1>.<SOM
 druid.coordinator.<GROUP_NAME_1>.duty.<DUTY_NAME_MATCHING_JSON_TYPE_NAME_1>.<SOME_CONFIG_2_KEY>=<SOME_CONFIG_2_VALUE>
 ```
 
-In the new system for pluggable Coordinator duties, similar to what coordinator already does today, the duties can be grouped together.
-The duties will be grouped into multiple groups as per the elements in list `druid.coordinator.dutyGroups`.
-All duties in the same group will have the same run period configured by `druid.coordinator.<GROUP_NAME>.period`.
-Currently, there is a single thread running the duties sequentially for each group.
+在可插拔 Coordinator 职责的新系统中，与 Coordinator 目前的做法类似，职责可以按组进行归类。
+职责会根据 `druid.coordinator.dutyGroups` 列表中的元素被分到多个组中。
+同一组中的所有职责都具有由 `druid.coordinator.<GROUP_NAME>.period` 配置的相同运行周期。
+目前，每个组由一个线程按顺序运行其职责。
 
-For example, see `KillSupervisorsCustomDuty` for a custom coordinator duty implementation and the `KillSupervisorsCustomDutyTest`
-for sample properties that may be used to configure the `KillSupervisorsCustomDuty`.
+例如，可以参考 `KillSupervisorsCustomDuty` 这一自定义 Coordinator 职责实现，以及 `KillSupervisorsCustomDutyTest`，其中给出了可用于配置 `KillSupervisorsCustomDuty` 的示例属性。
 
-### Routing data through a HTTP proxy for your extension
+### 为扩展通过 HTTP 代理路由数据 {#routing-data-through-a-http-proxy-for-your-extension}
 
-You can add the ability for the `HttpClient` of your extension to connect through an HTTP proxy.
+你可以为扩展的 `HttpClient` 添加通过 HTTP 代理连接的功能。
 
-To support proxy connection for your extension's HTTP client:
+要为扩展的 HTTP 客户端支持代理连接：
 
-1. Add `HttpClientProxyConfig` as a `@JsonProperty` to the HTTP config class of your extension.
-2. In the extension's module class, add `HttpProxyConfig` config to `HttpClientConfig`.
-For example, where `config` is the extension's HTTP config from step 1 and `getReadTimeout()` returns a `java.time.Duration`:
+1. 将 `HttpClientProxyConfig` 作为 `@JsonProperty` 添加到扩展的 HTTP 配置类中。
+2. 在扩展的模块类中，将 `HttpProxyConfig` 配置添加到 `HttpClientConfig` 中。
+例如，其中 `config` 是第 1 步中扩展的 HTTP 配置，`getReadTimeout()` 返回 `java.time.Duration`：
 
 ```java
 final HttpClientConfig.Builder builder = HttpClientConfig
@@ -349,19 +343,18 @@ final HttpClientConfig.Builder builder = HttpClientConfig
     .withHttpProxyConfig(config.getProxyConfig());
 ```
 
-### Bundle your extension with all the other Druid extensions
+### 将你的扩展与所有其他 Druid 扩展一起打包 {#bundle-your-extension-with-all-the-other-druid-extensions}
 
-When you do `mvn install`, Druid extensions will be packaged within the Druid tarball and `extensions` directory, which are both underneath `distribution/target/`.
+执行 `mvn install` 时，Druid 扩展会被打包到 Druid 压缩包和 `extensions` 目录中，这两者都位于 `distribution/target/` 下。
 
-If you want your extension to be included, you can add your extension's maven coordinate as an argument at
-[distribution/pom.xml](https://github.com/apache/druid/blob/master/distribution/pom.xml#L95)
+如果希望你的扩展被包含进来，可以将扩展的 Maven 坐标添加为
+[distribution/pom.xml](https://github.com/apache/druid/blob/master/distribution/pom.xml#L95) 中的一个参数。
 
-During `mvn install`, maven will install your extension to the local maven repository, and then call [pull-deps](../operations/pull-deps.md) to pull your extension from
-there. In the end, you should see your extension underneath `distribution/target/extensions` and within Druid tarball.
+在执行 `mvn install` 期间，Maven 会将你的扩展安装到本地 Maven 仓库中，然后调用 [pull-deps](../operations/pull-deps.md) 从该仓库拉取你的扩展。最终，你应该能在 `distribution/target/extensions` 目录下以及 Druid 压缩包中看到你的扩展。
 
-### Managing dependencies
+### 管理依赖 {#managing-dependencies}
 
-Managing library collisions can be daunting for extensions which draw in commonly used libraries. Here is a list of group IDs for libraries that are suggested to be specified with a `provided` scope to prevent collision with versions used in druid:
+对于引入常用库的扩展来说，管理库冲突可能会很棘手。以下是建议以 `provided` 作用域声明的库的组 ID 列表，以避免与 Druid 所用版本发生冲突：
 
 ```txt
 "org.apache.druid",
@@ -397,4 +390,4 @@ Managing library collisions can be daunting for extensions which draw in commonl
 "net.java.dev.jets3t"
 ```
 
-See the documentation in `org.apache.druid.cli.PullDependencies` for more information.
+更多信息请参阅 `org.apache.druid.cli.PullDependencies` 中的文档。

@@ -1,7 +1,6 @@
 ---
 title: "Lookups API"
 sidebar_label: "Lookups"
-untranslated: true
 ---
 
 <!--
@@ -25,13 +24,13 @@ untranslated: true
 
 # Lookups API
 
-This document describes the API endpoints to configure, update, retrieve, and manage lookups for Apache&circledR; Druid.
+本文档介绍用于配置、更新、获取和管理 Apache&circledR; Druid 中 lookup 的 API 端点。
 
-## Configure lookups
+## 配置 lookup {#configure-lookups}
 
-### Bulk update
+### 批量更新 {#bulk-update}
 
-Lookups can be updated in bulk by posting a JSON object to `/druid/coordinator/v1/lookups/config`. The format of the json object is as follows:
+通过向 `/druid/coordinator/v1/lookups/config` 发送 JSON 对象，可以批量更新 lookup。该 JSON 对象的格式如下：
 
 ```json
 {
@@ -47,9 +46,9 @@ Lookups can be updated in bulk by posting a JSON object to `/druid/coordinator/v
 }
 ```
 
-Note that "version" is an arbitrary string assigned by the user, when making updates to existing lookup then user would need to specify a lexicographically higher version.
+注意，"version" 是用户指定的任意字符串。在更新已有的 lookup 时，用户需要指定一个字典序更大的 version。
 
-For example, a config might look something like:
+例如，配置可能如下所示：
 
 ```json
 {
@@ -146,13 +145,13 @@ For example, a config might look something like:
 }
 ```
 
-All entries in the map will UPDATE existing entries. No entries will be deleted.
+映射中的所有条目都会更新已有条目，不会删除任何条目。
 
-### Update lookup
+### 更新 lookup {#update-lookup}
 
-A `POST` to a particular lookup extractor factory via `/druid/coordinator/v1/lookups/config/{tier}/{id}` creates or updates that specific extractor factory.
+向 `/druid/coordinator/v1/lookups/config/{tier}/{id}` 发送 `POST` 请求，可以创建或更新特定的 lookup extractor factory。
 
-For example, a post to `/druid/coordinator/v1/lookups/config/realtime_customer1/site_id_customer1` might contain the following:
+例如，向 `/druid/coordinator/v1/lookups/config/realtime_customer1/site_id_customer1` 发送的 POST 请求可能包含以下内容：
 
 ```json
 {
@@ -166,19 +165,19 @@ For example, a post to `/druid/coordinator/v1/lookups/config/realtime_customer1/
 }
 ```
 
-This will replace the `site_id_customer1` lookup in the `realtime_customer1` with the definition above.
+这会使用上述定义替换 `realtime_customer1` 中的 `site_id_customer1` lookup。
 
-Assign a unique version identifier each time you update a lookup extractor factory. Otherwise the call will fail.
+每次更新 lookup extractor factory 时，都要分配一个唯一的版本标识符。否则，调用将失败。
 
-### Get all lookups
+### 获取所有 lookup {#get-all-lookups}
 
-A `GET` to `/druid/coordinator/v1/lookups/config/all` will return all known lookup specs for all tiers.
+向 `/druid/coordinator/v1/lookups/config/all` 发送 `GET` 请求，将返回所有层级中所有已知的 lookup 规范。
 
-### Get lookup
+### 获取 lookup {#get-lookup}
 
-A `GET` to a particular lookup extractor factory is accomplished via `/druid/coordinator/v1/lookups/config/{tier}/{id}`
+向 `/druid/coordinator/v1/lookups/config/{tier}/{id}` 发送 `GET` 请求，可以获取特定的 lookup extractor factory。
 
-Using the prior example, a `GET` to `/druid/coordinator/v1/lookups/config/realtime_customer2/site_id_customer2` should return
+沿用上面的示例，向 `/druid/coordinator/v1/lookups/config/realtime_customer2/site_id_customer2` 发送 `GET` 请求应返回：
 
 ```json
 {
@@ -192,62 +191,61 @@ Using the prior example, a `GET` to `/druid/coordinator/v1/lookups/config/realti
 }
 ```
 
-### Delete lookup
+### 删除 lookup {#delete-lookup}
 
-A `DELETE` to `/druid/coordinator/v1/lookups/config/{tier}/{id}` will remove that lookup from the cluster. If it was last lookup in the tier, then tier is deleted as well.
+向 `/druid/coordinator/v1/lookups/config/{tier}/{id}` 发送 `DELETE` 请求，将从集群中移除该 lookup。如果它是该层级中的最后一个 lookup，则该层级也会被一并删除。
 
-### Delete tier
+### 删除层级 {#delete-tier}
 
-A `DELETE` to `/druid/coordinator/v1/lookups/config/{tier}` will remove that tier from the cluster.
+向 `/druid/coordinator/v1/lookups/config/{tier}` 发送 `DELETE` 请求，将从集群中移除该层级。
 
-### List tier names
+### 列出层级名称 {#list-tier-names}
 
-A `GET` to `/druid/coordinator/v1/lookups/config` will return a list of known tier names in the dynamic configuration.
-To discover a list of tiers currently active in the cluster in addition to ones known in the dynamic configuration, the parameter `discover=true` can be added as per `/druid/coordinator/v1/lookups/config?discover=true`.
+向 `/druid/coordinator/v1/lookups/config` 发送 `GET` 请求，将返回动态配置中已知的层级名称列表。
+要发现集群中当前活动的层级（除动态配置中已知的层级外），可以添加参数 `discover=true`，例如 `/druid/coordinator/v1/lookups/config?discover=true`。
 
-### List lookup names
+### 列出 lookup 名称 {#list-lookup-names}
 
-A `GET` to `/druid/coordinator/v1/lookups/config/{tier}` will return a list of known lookup names for that tier.
+向 `/druid/coordinator/v1/lookups/config/{tier}` 发送 `GET` 请求，将返回该层级中已知的 lookup 名称列表。
 
-These end points can be used to get the propagation status of configured lookups to processes using lookups such as Historicals.
+这些端点可用于获取已配置的 lookup 在使用 lookup 的进程（例如 Historical）上的传播状态。
 
-## Lookup status
+## Lookup 状态 {#lookup-status}
 
-### List load status of all lookups
+### 列出所有 lookup 的加载状态 {#list-load-status-of-all-lookups}
 
-`GET` `/druid/coordinator/v1/lookups/status` with optional query parameter `detailed`.
+`GET` `/druid/coordinator/v1/lookups/status`，可选查询参数 `detailed`。
 
-### List load status of lookups in a tier
+### 列出层级中 lookup 的加载状态 {#list-load-status-of-lookups-in-a-tier}
 
-`GET` `/druid/coordinator/v1/lookups/status/{tier}` with optional query parameter `detailed`.
+`GET` `/druid/coordinator/v1/lookups/status/{tier}`，可选查询参数 `detailed`。
 
-### List load status of single lookup
+### 列出单个 lookup 的加载状态 {#list-load-status-of-single-lookup}
 
-`GET` `/druid/coordinator/v1/lookups/status/{tier}/{lookup}` with optional query parameter `detailed`.
+`GET` `/druid/coordinator/v1/lookups/status/{tier}/{lookup}`，可选查询参数 `detailed`。
 
-### List lookup state of all processes
+### 列出所有进程的 lookup 状态 {#list-lookup-state-of-all-processes}
 
-`GET` `/druid/coordinator/v1/lookups/nodeStatus` with optional query parameter `discover` to discover tiers advertised by other Druid nodes, or by default, returning all configured lookup tiers. The default response will also include the lookups which are loaded, being loaded, or being dropped on each node, for each tier, including the complete lookup spec. Add the optional query parameter `detailed=false` to only include the 'version' of the lookup instead of the complete spec.
+`GET` `/druid/coordinator/v1/lookups/nodeStatus`，可选查询参数 `discover`，用于发现其他 Druid 节点所公布的层级；默认情况下返回所有已配置的 lookup 层级。默认响应还会包括每个节点、每个层级上已加载、正在加载或正在删除的 lookup，并包含完整的 lookup 规范。添加可选查询参数 `detailed=false`，则只包含 lookup 的 "version"，而不包含完整规范。
 
-### List lookup state of processes in a tier
+### 列出层级中进程的 lookup 状态 {#list-lookup-state-of-processes-in-a-tier}
 
 `GET` `/druid/coordinator/v1/lookups/nodeStatus/{tier}`
 
-### List lookup state of single process
+### 列出单个进程的 lookup 状态 {#list-lookup-state-of-single-process}
 
 `GET` `/druid/coordinator/v1/lookups/nodeStatus/{tier}/{host:port}`
 
-## Internal API
+## 内部 API {#internal-api}
 
-The Peon, Router, Broker, and Historical processes all have the ability to consume lookup configuration.
-There is an internal API these processes use to list/load/drop their lookups starting at `/druid/listen/v1/lookups`.
-These follow the same convention for return values as the cluster wide dynamic configuration. Following endpoints
-can be used for debugging purposes but not otherwise.
+Peon、Router、Broker 和 Historical 进程都能够使用 lookup 配置。
+这些进程使用一个内部 API 来列出、加载和删除其 lookup，路径从 `/druid/listen/v1/lookups` 开始。
+这些接口的返回值约定与集群范围的动态配置相同。以下端点仅用于调试，不应用于其他用途。
 
-### Get lookups
+### 获取 lookup {#get-lookups}
 
-A `GET` to the process at `/druid/listen/v1/lookups` will return a json map of all the lookups currently active on the process.
-The return value will be a json map of the lookups to their extractor factories.
+向进程的 `/druid/listen/v1/lookups` 发送 `GET` 请求，将返回一个 JSON 映射，包含该进程上当前活动的所有 lookup。
+返回值是一个将 lookup 名称映射到其 extractor factory 的 JSON 映射。
 
 ```json
 {
@@ -263,10 +261,10 @@ The return value will be a json map of the lookups to their extractor factories.
 }
 ```
 
-### Get lookup
+### 获取单个 lookup {#get-lookup-1}
 
-A `GET` to the process at `/druid/listen/v1/lookups/some_lookup_name` will return the LookupExtractorFactory for the lookup identified by `some_lookup_name`.
-The return value will be the json representation of the factory.
+向进程的 `/druid/listen/v1/lookups/some_lookup_name` 发送 `GET` 请求，将返回由 `some_lookup_name` 标识的 lookup 的 LookupExtractorFactory。
+返回值为该 factory 的 JSON 表示。
 
 ```json
 {

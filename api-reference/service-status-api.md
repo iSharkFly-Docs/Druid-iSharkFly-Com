@@ -1,7 +1,6 @@
 ---
-title: "Service status API"
-sidebar_label: "Service status"
-untranslated: true
+title: "服务状态 API"
+sidebar_label: "服务状态"
 ---
 
 
@@ -27,19 +26,19 @@ untranslated: true
   ~ under the License.
   -->
 
-# Service status API
+# 服务状态 API
 
-This document describes the API endpoints to retrieve service status, cluster information for Apache&circledR; Druid.
+本文档介绍用于获取 Apache&circledR; Druid 服务状态和集群信息的 API 端点。
 
-In this document, `http://SERVICE_IP:SERVICE_PORT` is a placeholder for the server address of deployment and the service port. For example, on the quickstart configuration, replace `http://ROUTER_IP:ROUTER_PORT` with `http://localhost:8888`.
+在本文档中，`http://SERVICE_IP:SERVICE_PORT` 是部署的服务器地址和服务端口的占位符。例如，在快速入门配置中，请将 `http://ROUTER_IP:ROUTER_PORT` 替换为 `http://localhost:8888`。
 
-## Common
+## 通用 {#common}
 
-All services support the following endpoints.
+所有服务都支持以下端点。
 
-You can use each endpoint with the ports for each type of service. The following table contains port addresses for a local configuration:
+你可以使用各类服务对应的端口访问每个端点。下表列出了本地配置的端口地址：
 
-|Service|Port address|
+|服务|端口地址|
 | ------ | ------------ |
 | Coordinator|8081|
 | Overlord|8081|
@@ -48,33 +47,33 @@ You can use each endpoint with the ports for each type of service. The following
 | Historical|8083|
 | Middle Manager|8091|
 
-### Get service information
+### 获取服务信息 {#get-service-information}
 
-Retrieves the Druid version, loaded extensions, memory used, total memory, and other useful information about the individual service.
+获取 Druid 版本、已加载的扩展、已用内存、总内存以及该单个服务的其他有用信息。
 
-Modify the host and port for the endpoint to match the service to query. Refer to the [default service ports](#common) for the port numbers.
+修改端点的主机和端口，使其与要查询的服务相匹配。端口号请参阅[默认服务端口](#common)。
 
-#### URL
+#### URL {#url}
 
 `GET` `/status`
 
-#### Responses
+#### 响应 {#responses}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"1"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"1"}]'>
 
 <TabItem value="1">
 
 
 <br/>
 
-*Successfully retrieved service information*
+*成功获取服务信息*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request}
 
 <Tabs :tabs='[{"label":"cURL","value":"2"},{"label":"HTTP","value":"3"}]'>
 
@@ -97,10 +96,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -168,33 +167,33 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Get service health
+### 获取服务健康状态 {#get-service-health}
 
-Retrieves the online status of the individual Druid service. It is a simple health check to determine if the service is running and accessible. If online, it will always return a boolean `true` value, indicating that the service can receive API calls. This endpoint is suitable for automated health checks.
+获取单个 Druid 服务的在线状态。这是一个简单的健康检查，用于判断服务是否正在运行且可以访问。如果服务在线，则始终返回布尔值 `true`，表示该服务可以接收 API 调用。此端点适用于自动化健康检查。
 
-Modify the host and port for the endpoint to match the service to query. Refer to the [default service ports](#common) for the port numbers.
+修改端点的主机和端口，使其与要查询的服务相匹配。端口号请参阅[默认服务端口](#common)。
 
-Additional checks for readiness should use the [Historical segment readiness](#get-segment-readiness) and [Broker query readiness](#get-broker-query-readiness) endpoints.
+如需进一步检查就绪状态，请使用 [Historical 段就绪状态](#get-segment-readiness) 和 [Broker 查询就绪状态](#get-broker-query-readiness) 端点。
 
-#### URL
+#### URL {#url-1}
 
 `GET` `/status/health`
 
-#### Responses
+#### 响应 {#responses-1}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"4"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"4"}]'>
 
 <TabItem value="4">
 
 
 <br/>
 
-*Successfully retrieved service health*
+*成功获取服务健康状态*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-1}
 
 <Tabs :tabs='[{"label":"cURL","value":"5"},{"label":"HTTP","value":"6"}]'>
 
@@ -217,10 +216,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-1}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   true
@@ -229,31 +228,31 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </details>
 
 
-### Get configuration properties
+### 获取配置属性 {#get-configuration-properties}
 
-Retrieves the current configuration properties of the individual service queried.
+获取所查询的单个服务的当前配置属性。
 
-Modify the host and port for the endpoint to match the service to query. Refer to the [default service ports](#common) for the port numbers.
+修改端点的主机和端口，使其与要查询的服务相匹配。端口号请参阅[默认服务端口](#common)。
 
-#### URL
+#### URL {#url-2}
 
 `GET` `/status/properties`
 
-#### Responses
+#### 响应 {#responses-2}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"7"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"7"}]'>
 
 <TabItem value="7">
 
 
 <br/>
 
-*Successfully retrieved service configuration properties*
+*成功获取服务配置属性*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-2}
 
 <Tabs :tabs='[{"label":"cURL","value":"8"},{"label":"HTTP","value":"9"}]'>
 
@@ -276,10 +275,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-2}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -378,31 +377,31 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get node discovery status and cluster integration confirmation
+### 获取节点发现状态及集群集成确认 {#get-node-discovery-status-and-cluster-integration-confirmation}
 
-Retrieves a JSON map of the form `{"selfDiscovered": true/false}`, indicating whether the node has received a confirmation from the central node discovery mechanism (currently ZooKeeper) of the Druid cluster that the node has been added to the cluster.
+获取形如 `{"selfDiscovered": true/false}` 的 JSON 映射，指示该节点是否已从 Druid 集群的中心节点发现机制（目前为 ZooKeeper）收到确认，即该节点已加入集群。
 
-Only consider a Druid node "healthy" or "ready" in automated deployment/container management systems when this endpoint returns `{"selfDiscovered": true}`. Nodes experiencing network issues may become isolated and are not healthy.
+只有当此端点返回 `{"selfDiscovered": true}` 时，才应在自动化部署或容器管理系统中将 Druid 节点视为“健康”或“就绪”。遇到网络问题的节点可能会被隔离，此时它们并不健康。
 
-#### URL
+#### URL {#url-3}
 
 `GET` `/status/selfDiscovered/status`
 
-#### Responses
+#### 响应 {#responses-3}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"10"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"10"}]'>
 
 <TabItem value="10">
 
 
 <br/>
 
-*Node was successfully added to the cluster*
+*节点已成功加入集群*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-3}
 
 <Tabs :tabs='[{"label":"cURL","value":"11"},{"label":"HTTP","value":"12"}]'>
 
@@ -425,10 +424,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-3}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -439,25 +438,25 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </details>
 
 
-### Get node self-discovery status
+### 获取节点自发现状态 {#get-node-self-discovery-status}
 
-Returns an HTTP status code to indicate node discovery within the Druid cluster. This endpoint is similar to the `status/selfDiscovered/status` endpoint, but relies on HTTP status codes alone.
-Use this endpoint for monitoring checks that are unable to examine the response body. For example, AWS load balancer health checks.
+返回一个 HTTP 状态码，用于指示节点在 Druid 集群中的发现情况。此端点与 `status/selfDiscovered/status` 端点类似，但仅依赖 HTTP 状态码。
+适用于无法检查响应体的监控检查，例如 AWS 负载均衡器的健康检查。
 
-#### URL
+#### URL {#url-4}
 
 `GET` `/status/selfDiscovered`
 
-#### Responses
+#### 响应 {#responses-4}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"13"},{"label":"503 SERVICE UNAVAILABLE","value":"14"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"13"},{"label":"503 服务不可用","value":"14"}]'>
 
 <TabItem value="13">
 
 
 <br/>
 
-*Successfully retrieved node status*
+*成功获取节点状态*
 
 </TabItem>
 <TabItem value="14">
@@ -465,12 +464,12 @@ Use this endpoint for monitoring checks that are unable to examine the response 
 
 <br/>
 
-*Unsuccessful node self-discovery*
+*节点自发现失败*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-4}
 
 <Tabs :tabs='[{"label":"cURL","value":"15"},{"label":"HTTP","value":"16"}]'>
 
@@ -493,37 +492,37 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-4}
 
-A successful response to this endpoint results in an empty response body.
+该端点成功响应时，响应体为空。
 
-## Coordinator
+## Coordinator {#coordinator}
 
-### Get Coordinator leader address
+### 获取 leader Coordinator 地址 {#get-coordinator-leader-address}
 
-Retrieves the address of the current leader Coordinator of the cluster. If any request is sent to a non-leader Coordinator, the request is automatically redirected to the leader Coordinator.
+检索集群当前 leader Coordinator 的地址。如果向非 leader Coordinator 发送请求，该请求会自动重定向到 leader Coordinator。
 
-#### URL
+#### URL {#url-5}
 
 `GET` `/druid/coordinator/v1/leader`
 
-#### Responses
+#### 响应 {#responses-5}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"17"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"17"}]'>
 
 <TabItem value="17">
 
 
 <br/>
 
-*Successfully retrieved leader Coordinator address*
+*成功获取 leader Coordinator 地址*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-5}
 
 <Tabs :tabs='[{"label":"cURL","value":"18"},{"label":"HTTP","value":"19"}]'>
 
@@ -546,10 +545,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-5}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   http://localhost:8081
@@ -557,26 +556,26 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get Coordinator leader status
+### 获取 leader Coordinator 状态 {#get-coordinator-leader-status}
 
-Retrieves a JSON object with a `leader` key. Returns `true` if this server is the current leader Coordinator of the cluster. To get the individual address of the leader Coordinator node, see the [leader endpoint](#get-coordinator-leader-address).
+检索一个包含 `leader` 键的 JSON 对象。如果此服务器是集群当前的 leader Coordinator，则返回 `true`。如需获取 leader Coordinator 节点的具体地址，请参阅 [leader 端点](#get-coordinator-leader-address)。
 
-Use this endpoint as a load balancer status check when you only want the active leader to be considered in-service at the load balancer.
+当你只希望在负载均衡器中将活跃的 leader 视为在服务中时，可将此端点用作负载均衡器的状态检查。
 
-#### URL
+#### URL {#url-6}
 
 `GET` `/druid/coordinator/v1/isLeader`
 
-#### Responses
+#### 响应 {#responses-6}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"20"},{"label":"404 NOT FOUND","value":"21"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"20"},{"label":"404 未找到","value":"21"}]'>
 
 <TabItem value="20">
 
 
 <br/>
 
-*Current server is the leader*
+*当前服务器为 leader*
 
 </TabItem>
 <TabItem value="21">
@@ -584,14 +583,14 @@ Use this endpoint as a load balancer status check when you only want the active 
 
 <br/>
 
-*Current server is not the leader*
+*当前服务器不是 leader*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-6}
 
 <Tabs :tabs='[{"label":"cURL","value":"22"},{"label":"HTTP","value":"23"}]'>
 
@@ -614,10 +613,10 @@ Host: http://COORDINATOR_IP:COORDINATOR_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-6}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -628,29 +627,29 @@ Host: http://COORDINATOR_IP:COORDINATOR_PORT
 </details>
 
 
-### Get Historical Cloning Status
+### 获取 Historical 克隆状态 {#get-historical-cloning-status}
 
-Retrieves the current status of Historical cloning from the Coordinator.
+从 Coordinator 检索 Historical 克隆的当前状态。
 
-#### URL
+#### URL {#url-7}
 
 `GET` `/druid/coordinator/v1/config/cloneStatus`
 
-#### Responses
+#### 响应 {#responses-7}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"56"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"56"}]'>
 
 <TabItem value="56">
 
 
 <br/>
 
-*Successfully retrieved cloning status*
+*成功获取克隆状态*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-7}
 
 <Tabs :tabs='[{"label":"cURL","value":"58"},{"label":"HTTP","value":"59"}]'>
 
@@ -673,10 +672,10 @@ Host: http://COORDINATOR_IP:COORDINATOR_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-7}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -695,37 +694,36 @@ Host: http://COORDINATOR_IP:COORDINATOR_PORT
 
 </details>
 
-### Get Historical replication status
+### 获取 Historical 复制状态 {#get-historical-replication-status}
 
-Retrieves the replication status of the segments that are loaded on a Historical.
-A segment is fully replicated if other Historicals have at least `minReplicas` loaded replicas of the segment.
-The replica on the given Historical does not count. A replica in a drop queue does not count.
+检索加载在 Historical 上的段的复制状态。
+如果其他 Historical 上至少有 `minReplicas` 个该段的已加载副本，则该段被视为完全复制。给定 Historical 上的副本不计入在内。位于删除队列中的副本也不计入。
 
-Use this endpoint to make sure that you can stop a Historical without loss of segment availability, for example during a rolling upgrade.
+使用此端点可以确保停止某个 Historical 时不会导致段的可用性丢失，例如在滚动升级期间。
 
-The Coordinator computes the replica counts in each Coordinator run. Thus, the result can be slightly stale.
+Coordinator 在每次运行时计算副本数量，因此结果可能略有滞后。
 
-#### URL
+#### URL {#url-8}
 
 `GET` `/druid/coordinator/v1/replication/status`
 
-#### Query parameters
+#### 查询参数 {#query-parameters}
 
-|Parameter|Type|Description|
+|参数|类型|描述|
 |---|---|---|
-|`historical`|String|Required. The name of the Historical, in the format `{hostname}:{port}`. Use the name that [`GET /druid/coordinator/v1/servers`](./legacy-metadata-api.md#server-information) returns. If TLS is enabled, the port is the TLS port.|
-|`minReplicas`|Integer|Optional. The minimum number of loaded replicas of each segment on other Historicals. The value must be at least 1. Defaults to 1.|
+|`historical`|String|必需。Historical 的名称，格式为 `{hostname}:{port}`。请使用 [`GET /druid/coordinator/v1/servers`](./legacy-metadata-api.md#server-information) 返回的名称。如果启用了 TLS，则端口为 TLS 端口。|
+|`minReplicas`|Integer|可选。其他 Historical 上每个段的已加载副本的最小数量。该值必须至少为 1。默认为 1。|
 
-#### Responses
+#### 响应 {#responses-8}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"60"},{"label":"400 BAD REQUEST","value":"61"},{"label":"404 NOT FOUND","value":"62"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"60"},{"label":"400 请求错误","value":"61"},{"label":"404 未找到","value":"62"}]'>
 
 <TabItem value="60">
 
 
 <br/>
 
-*Successfully retrieved the replication status*
+*成功获取复制状态*
 
 </TabItem>
 <TabItem value="61">
@@ -733,7 +731,7 @@ The Coordinator computes the replica counts in each Coordinator run. Thus, the r
 
 <br/>
 
-*The `historical` parameter is missing, or the `minReplicas` parameter is less than 1*
+*缺少 `historical` 参数，或 `minReplicas` 参数小于 1*
 
 </TabItem>
 <TabItem value="62">
@@ -741,24 +739,24 @@ The Coordinator computes the replica counts in each Coordinator run. Thus, the r
 
 <br/>
 
-*The server is not a known Historical, or the Coordinator has not computed the replica counts yet*
+*该服务器不是已知的 Historical，或 Coordinator 尚未计算副本数量*
 
 </TabItem>
 </Tabs>
 
 ---
 
-The response contains the following fields:
+响应包含以下字段：
 
-|Field|Description|
+|字段|描述|
 |-----|-----------|
-|`fullyReplicated`|`true` if each segment on the Historical has at least `minReplicas` loaded replicas on other Historicals.|
-|`loadedSegments`|The number of segments that are loaded on the Historical.|
-|`underReplicatedSegments`|The number of segments on the Historical that have fewer than `minReplicas` loaded replicas on other Historicals.|
+|`fullyReplicated`|如果 Historical 上的每个段在其他 Historical 上至少有 `minReplicas` 个已加载副本，则为 `true`。|
+|`loadedSegments`|加载在 Historical 上的段的数量。|
+|`underReplicatedSegments`|Historical 上在其他 Historical 上已加载副本数少于 `minReplicas` 个的段的数量。|
 
-#### Sample request
+#### 示例请求 {#sample-request-8}
 
-The following example retrieves the replication status of the segments on the Historical `localhost:8083`:
+以下示例检索 Historical `localhost:8083` 上段的复制状态：
 
 <Tabs :tabs='[{"label":"cURL","value":"63"},{"label":"HTTP","value":"64"}]'>
 
@@ -781,10 +779,10 @@ Host: http://COORDINATOR_IP:COORDINATOR_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-8}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -796,29 +794,29 @@ Host: http://COORDINATOR_IP:COORDINATOR_PORT
 
 </details>
 
-### Get Broker dynamic configuration view
+### 获取 Broker 动态配置视图 {#get-broker-dynamic-configuration-view}
 
-Retrieves the list of Brokers which have an up-to-date view of Coordinator dynamic configuration.
+检索拥有最新 Coordinator 动态配置视图的 Broker 列表。
 
-#### URL
+#### URL {#url-9}
 
 `GET` `/druid/coordinator/v1/config/syncedBrokers`
 
-#### Responses
+#### 响应 {#responses-9}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"56"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"56"}]'>
 
 <TabItem value="56">
 
 
 <br/>
 
-*Successfully retrieved Broker Configuration view*
+*成功获取 Broker 配置视图*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-9}
 
 <Tabs :tabs='[{"label":"cURL","value":"58"},{"label":"HTTP","value":"59"}]'>
 
@@ -841,10 +839,10 @@ Host: http://COORDINATOR_IP:COORDINATOR_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-9}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -860,33 +858,33 @@ Host: http://COORDINATOR_IP:COORDINATOR_PORT
 
 </details>
 
-## Overlord
+## Overlord {#overlord}
 
-### Get Overlord leader address
+### 获取 leader Overlord 地址 {#get-overlord-leader-address}
 
-Retrieves the address of the current leader Overlord of the cluster. In a cluster of multiple Overlords, only one Overlord assumes the leading role, while the remaining Overlords remain on standby.
+检索集群当前 leader Overlord 的地址。在由多个 Overlord 组成的集群中，只有一个 Overlord 承担领导角色，其余 Overlord 处于待命状态。
 
-#### URL
+#### URL {#url-10}
 
 `GET` `/druid/indexer/v1/leader`
 
-#### Responses
+#### 响应 {#responses-10}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"24"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"24"}]'>
 
 <TabItem value="24">
 
 
 <br/>
 
-*Successfully retrieved leader Overlord address*
+*成功获取 leader Overlord 地址*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-10}
 
 <Tabs :tabs='[{"label":"cURL","value":"25"},{"label":"HTTP","value":"26"}]'>
 
@@ -909,10 +907,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-10}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   http://localhost:8081
@@ -921,26 +919,26 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </details>
 
 
-### Get Overlord leader status
+### 获取 leader Overlord 状态 {#get-overlord-leader-status}
 
-Retrieves a JSON object with a `leader` property. The value can be `true` or `false`, indicating if this server is the current leader Overlord of the cluster. To get the individual address of the leader Overlord node, see the [leader endpoint](#get-overlord-leader-address).
+检索一个包含 `leader` 属性的 JSON 对象。其值可以为 `true` 或 `false`，表示此服务器是否为集群当前的 leader Overlord。如需获取 leader Overlord 节点的具体地址，请参阅 [leader 端点](#get-overlord-leader-address)。
 
-Use this endpoint as a load balancer status check when you only want the active leader to be considered in-service at the load balancer.
+当你只希望在负载均衡器中将活跃的 leader 视为在服务中时，可将此端点用作负载均衡器的状态检查。
 
-#### URL
+#### URL {#url-11}
 
 `GET` `/druid/indexer/v1/isLeader`
 
-#### Responses
+#### 响应 {#responses-11}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"27"},{"label":"404 NOT FOUND","value":"28"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"27"},{"label":"404 未找到","value":"28"}]'>
 
 <TabItem value="27">
 
 
 <br/>
 
-*Current server is the leader*
+*当前服务器为 leader*
 
 </TabItem>
 <TabItem value="28">
@@ -948,14 +946,14 @@ Use this endpoint as a load balancer status check when you only want the active 
 
 <br/>
 
-*Current server is not the leader*
+*当前服务器不是 leader*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-11}
 
 <Tabs :tabs='[{"label":"cURL","value":"29"},{"label":"HTTP","value":"30"}]'>
 
@@ -978,10 +976,10 @@ Host: http://OVERLORD_IP:OVERLORD_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-11}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -992,33 +990,33 @@ Host: http://OVERLORD_IP:OVERLORD_PORT
 </details>
 
 
-## Middle Manager
+## Middle Manager {#middle-manager}
 
-### Get Middle Manager state status
+### 获取 Middle Manager 状态 {#get-middle-manager-state-status}
 
-Retrieves the enabled state of the Middle Manager process. Returns JSON object keyed by the combined `druid.host` and `druid.port` with a boolean `true` or `false` state as the value.
+检索 Middle Manager 进程的启用状态。返回一个 JSON 对象，以 `druid.host` 与 `druid.port` 组合后的值为键，以布尔值 `true` 或 `false` 为值。
 
-#### URL
+#### URL {#url-12}
 
 `GET` `/druid/worker/v1/enabled`
 
-#### Responses
+#### 响应 {#responses-12}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"31"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"31"}]'>
 
 <TabItem value="31">
 
 
 <br/>
 
-*Successfully retrieved Middle Manager state*
+*成功获取 Middle Manager 状态*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-12}
 
 <Tabs :tabs='[{"label":"cURL","value":"32"},{"label":"HTTP","value":"33"}]'>
 
@@ -1041,10 +1039,10 @@ Host: http://MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-12}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1054,31 +1052,31 @@ Host: http://MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT
 
 </details>
 
-### Get active tasks
+### 获取活动任务 {#get-active-tasks}
 
-Retrieves a list of active tasks being run on the Middle Manager. Returns JSON list of task ID strings. Note that for normal usage, you should use the `/druid/indexer/v1/tasks` [Tasks API](./tasks-api.md) endpoint or one of the task state specific variants instead.
+检索 Middle Manager 上正在运行的活动任务列表。返回任务 ID 字符串的 JSON 列表。注意，正常使用时，应改用 `/druid/indexer/v1/tasks` [Tasks API](./tasks-api.md) 端点，或其特定任务状态的变体。
 
-#### URL
+#### URL {#url-13}
 
 `GET` `/druid/worker/v1/tasks`
 
-#### Responses
+#### 响应 {#responses-13}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"34"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"34"}]'>
 
 <TabItem value="34">
 
 
 <br/>
 
-*Successfully retrieved active tasks*
+*成功获取活动任务*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-13}
 
 <Tabs :tabs='[{"label":"cURL","value":"35"},{"label":"HTTP","value":"36"}]'>
 
@@ -1101,10 +1099,10 @@ Host: http://MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-13}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   [
@@ -1114,42 +1112,42 @@ Host: http://MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT
 
 </details>
 
-### Get task log
+### 获取任务日志 {#get-task-log}
 
-Retrieves task log output stream by task ID. For normal usage, you should use the `/druid/indexer/v1/task/{taskId}/log`
-[Tasks API](./tasks-api.md) endpoint instead.
+按任务 ID 检索任务日志输出流。正常使用时，应改用
+[Tasks API](./tasks-api.md) 端点 `/druid/indexer/v1/task/{taskId}/log`。
 
-#### URL
+#### URL {#url-14}
 
 `GET` `/druid/worker/v1/task/{taskId}/log`
 
-### Shut down running task
+### 关闭正在运行的任务 {#shut-down-running-task}
 
-Shuts down a running task by ID. For normal usage, you should use the `/druid/indexer/v1/task/{taskId}/shutdown`
-[Tasks API](./tasks-api.md) endpoint instead.
+按 ID 关闭正在运行的任务。正常使用时，应改用
+`/druid/indexer/v1/task/{taskId}/shutdown` [Tasks API](./tasks-api.md) 端点。
 
-#### URL
+#### URL {#url-15}
 
 `POST` `/druid/worker/v1/task/{taskId}/shutdown`
 
-#### Responses
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"37"}]'>
+#### 响应 {#responses-14}
+<Tabs :tabs='[{"label":"200 成功","value":"37"}]'>
 
 <TabItem value="37">
 
 
 <br/>
 
-*Successfully shut down a task*
+*成功关闭任务*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-14}
 
-The following example shuts down a task with specified ID `index_kafka_wikiticker_f7011f8ffba384b_fpeclode`.
+以下示例关闭 ID 为 `index_kafka_wikiticker_f7011f8ffba384b_fpeclode` 的任务。
 
 <Tabs :tabs='[{"label":"cURL","value":"38"},{"label":"HTTP","value":"39"}]'>
 
@@ -1172,10 +1170,10 @@ Host: http://MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-14}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1185,30 +1183,29 @@ Host: http://MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT
 
 </details>
 
-### Disable Middle Manager
+### 禁用 Middle Manager {#disable-middle-manager}
 
-Disables a Middle Manager, causing it to stop accepting new tasks but complete all existing tasks. Returns a JSON  object
-keyed by the combined `druid.host` and `druid.port`.
+禁用 Middle Manager，使其停止接受新任务，但完成所有现有任务。返回一个以 `druid.host` 与 `druid.port` 组合后的值为键的 JSON 对象。
 
-#### URL
+#### URL {#url-16}
 
 `POST` `/druid/worker/v1/disable`
 
-#### Responses
+#### 响应 {#responses-15}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"40"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"40"}]'>
 
 <TabItem value="40">
 
 
 <br/>
 
-*Successfully disabled Middle Manager*
+*成功禁用 Middle Manager*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-15}
 
 <Tabs :tabs='[{"label":"cURL","value":"41"},{"label":"HTTP","value":"42"}]'>
 
@@ -1231,10 +1228,10 @@ Host: http://MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-15}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1244,29 +1241,29 @@ Host: http://MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT
 
 </details>
 
-### Enable Middle Manager
+### 启用 Middle Manager {#enable-middle-manager}
 
-Enables a Middle Manager, allowing it to accept new tasks again if it was previously disabled. Returns a JSON object keyed by the combined `druid.host` and `druid.port`.
+启用 Middle Manager，如果之前已被禁用，则允许其再次接受新任务。返回一个以 `druid.host` 与 `druid.port` 组合后的值为键的 JSON 对象。
 
-#### URL
+#### URL {#url-17}
 
 `POST` `/druid/worker/v1/enable`
 
-#### Responses
+#### 响应 {#responses-16}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"43"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"43"}]'>
 
 <TabItem value="43">
 
 
 <br/>
 
-*Successfully enabled Middle Manager*
+*成功启用 Middle Manager*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-16}
 
 <Tabs :tabs='[{"label":"cURL","value":"44"},{"label":"HTTP","value":"45"}]'>
 
@@ -1289,10 +1286,10 @@ Host: http://MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-16}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1302,33 +1299,33 @@ Host: http://MIDDLEMANAGER_IP:MIDDLEMANAGER_PORT
 
 </details>
 
-## Historical
+## Historical {#historical}
 
-### Get segment load status
+### 获取段加载状态 {#get-segment-load-status}
 
-Retrieves a JSON object of the form `{"cacheInitialized":value}`, where value is either `true` or `false` indicating if all segments in the local cache have been loaded.
+检索形如 `{"cacheInitialized":value}` 的 JSON 对象，其中 value 为 `true` 或 `false`，表示本地缓存中的所有段是否已加载完成。
 
-Use this endpoint to know when a Broker service is ready to accept queries after a restart.
+使用此端点可在 Broker 服务重启后，判断其何时可以接受查询。
 
-#### URL
+#### URL {#url-18}
 
 `GET` `/druid/historical/v1/loadstatus`
 
-#### Responses
+#### 响应 {#responses-17}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"46"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"46"}]'>
 
 <TabItem value="46">
 
 
 <br/>
 
-*Successfully retrieved status*
+*成功获取状态*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-17}
 
 <Tabs :tabs='[{"label":"cURL","value":"47"},{"label":"HTTP","value":"48"}]'>
 
@@ -1351,10 +1348,10 @@ Host: http://HISTORICAL_IP:HISTORICAL_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-17}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1364,24 +1361,24 @@ Host: http://HISTORICAL_IP:HISTORICAL_PORT
 
 </details>
 
-### Get segment readiness
+### 获取段就绪状态 {#get-segment-readiness}
 
-Retrieves a status code to indicate if all segments in the local cache have been loaded. Similar to `/druid/historical/v1/loadstatus`, but instead of returning JSON with a flag, it returns status codes.
+检索一个状态码，指示本地缓存中的所有段是否已加载。与 `/druid/historical/v1/loadstatus` 类似，但它不返回带标志的 JSON，而是返回状态码。
 
-#### URL
+#### URL {#url-19}
 
 `GET` `/druid/historical/v1/readiness`
 
-#### Responses
+#### 响应 {#responses-18}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"49"},{"label":"503 SERVICE UNAVAILABLE","value":"50"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"49"},{"label":"503 服务不可用","value":"50"}]'>
 
 <TabItem value="49">
 
 
 <br/>
 
-*Segments in local cache successfully loaded*
+*本地缓存中的段已成功加载*
 
 </TabItem>
 <TabItem value="50">
@@ -1389,12 +1386,12 @@ Retrieves a status code to indicate if all segments in the local cache have been
 
 <br/>
 
-*Segments in local cache have not been loaded*
+*本地缓存中的段尚未加载*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-18}
 
 <Tabs :tabs='[{"label":"cURL","value":"51"},{"label":"HTTP","value":"52"}]'>
 
@@ -1417,35 +1414,35 @@ Host: http://HISTORICAL_IP:HISTORICAL_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-18}
 
-A successful response to this endpoint results in an empty response body.
+该端点成功响应时，响应体为空。
 
-## Load Status
+## 加载状态 {#load-status}
 
-### Get Broker query load status
+### 获取 Broker 查询加载状态 {#get-broker-query-load-status}
 
-Retrieves a flag indicating if the Broker knows about all segments in the cluster. Use this endpoint to know when a Broker service is ready to accept queries after a restart.
+检索一个标志，指示 Broker 是否知道集群中的所有段。使用此端点可在 Broker 服务重启后判断其何时可以接受查询。
 
-#### URL
+#### URL {#url-20}
 
 `GET` `/druid/broker/v1/loadstatus`
 
-#### Responses
+#### 响应 {#responses-19}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"53"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"53"}]'>
 
 <TabItem value="53">
 
 
 <br/>
 
-*Segments successfully loaded*
+*成功加载段*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-19}
 
 <Tabs :tabs='[{"label":"cURL","value":"54"},{"label":"HTTP","value":"55"}]'>
 
@@ -1468,10 +1465,10 @@ Host: http://<BROKER_IP>:<BROKER_PORT>
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-19}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1481,24 +1478,24 @@ Host: http://<BROKER_IP>:<BROKER_PORT>
 
 </details>
 
-### Get Broker query readiness
+### 获取 Broker 查询就绪状态 {#get-broker-query-readiness}
 
-Retrieves a status code to indicate Broker readiness. Readiness signifies the Broker knows about all segments in the cluster and is ready to accept queries after a restart. Similar to `/druid/broker/v1/loadstatus`, but instead of returning a JSON, it returns status codes.
+检索一个状态码，指示 Broker 的就绪情况。就绪表示 Broker 知道集群中的所有段，并且在重启后已准备好接受查询。与 `/druid/broker/v1/loadstatus` 类似，但它不返回 JSON，而是返回状态码。
 
-#### URL
+#### URL {#url-21}
 
 `GET` `/druid/broker/v1/readiness`
 
-#### Responses
+#### 响应 {#responses-20}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"56"},{"label":"503 SERVICE UNAVAILABLE","value":"57"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"56"},{"label":"503 服务不可用","value":"57"}]'>
 
 <TabItem value="56">
 
 
 <br/>
 
-*Segments successfully loaded*
+*成功加载段*
 
 </TabItem>
 <TabItem value="57">
@@ -1506,12 +1503,12 @@ Retrieves a status code to indicate Broker readiness. Readiness signifies the Br
 
 <br/>
 
-*Segments have not been loaded*
+*段尚未加载*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-20}
 
 <Tabs :tabs='[{"label":"cURL","value":"58"},{"label":"HTTP","value":"59"}]'>
 
@@ -1534,6 +1531,6 @@ Host: http://BROKER_IP:BROKER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-20}
 
-A successful response to this endpoint results in an empty response body.
+该端点成功响应时，响应体为空。

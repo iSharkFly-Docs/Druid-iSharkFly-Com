@@ -1,7 +1,6 @@
 ---
 title: "Supervisor API"
 sidebar_label: "Supervisors"
-untranslated: true
 ---
 
 
@@ -27,47 +26,47 @@ untranslated: true
 
 # Supervisor API
 
-This topic describes the API endpoints to manage and monitor supervisors for Apache&circledR; Druid.
-The topic uses the Apache Kafka&circledR; term offset to refer to the identifier for records in a partition. If you are using Amazon Kinesis, the equivalent is sequence number.
+本文介绍用于管理和监控 Apache&circledR; Druid 中 supervisor 的 API 端点。
+本文使用 Apache Kafka&circledR; 术语 offset 表示分区中记录的标识符。如果使用 Amazon Kinesis，对应的术语是序列号（sequence number）。
 
-In this topic, `http://ROUTER_IP:ROUTER_PORT` is a placeholder for your Router service address and port. Replace it with the information for your deployment. For example, use `http://localhost:8888` for quickstart deployments.
+本文中，`http://ROUTER_IP:ROUTER_PORT` 是 Router 服务地址和端口的占位符，请替换为你的部署信息。例如，快速入门部署可使用 `http://localhost:8888`。
 
-## Supervisor information
+## Supervisor 信息 {#supervisor-information}
 
-The following table lists the properties of a supervisor object:
+下表列出了 supervisor 对象的属性：
 
-|Property|Type|Description|
+|属性|类型|描述|
 |---|---|---|
-|`id`|String|Unique identifier.|
-|`state`|String|Generic state of the supervisor. Available states:`UNHEALTHY_SUPERVISOR`, `UNHEALTHY_TASKS`, `PENDING`, `RUNNING`, `SUSPENDED`, `STOPPING`. See [Supervisor reference](../ingestion/supervisor.md#status-report) for more information.|
-|`detailedState`|String|Detailed state of the supervisor. This property contains a more descriptive, implementation-specific state that may provide more insight into the supervisor's activities than the `state` property. See [Apache Kafka ingestion](../ingestion/kafka-ingestion.md) and [Amazon Kinesis ingestion](../ingestion/kinesis-ingestion.md) for supervisor-specific states.|
-|`healthy`|Boolean|Supervisor health indicator.|
-|`spec`|Object|Container object for the supervisor configuration.|
-|`suspended`|Boolean|Indicates whether the supervisor is in a suspended state.|
+|`id`|String|唯一标识符。|
+|`state`|String|supervisor 的通用状态。可用状态：`UNHEALTHY_SUPERVISOR`、`UNHEALTHY_TASKS`、`PENDING`、`RUNNING`、`SUSPENDED`、`STOPPING`。更多信息请参见 [supervisor 参考](../ingestion/supervisor.md#status-report)。|
+|`detailedState`|String|supervisor 的详细状态。该属性包含更具描述性的、与具体实现相关的状态，相比 `state` 属性能更清楚地反映 supervisor 的运行情况。supervisor 专用的状态请参见 [Apache Kafka 摄取](../ingestion/kafka-ingestion.md) 和 [Amazon Kinesis 摄取](../ingestion/kinesis-ingestion.md)。|
+|`healthy`|Boolean|supervisor 的健康指示器。|
+|`spec`|Object|supervisor 配置的容器对象。|
+|`suspended`|Boolean|表示 supervisor 是否处于暂停状态。|
 
-### Get an array of active supervisor IDs
+### 获取活跃 supervisor ID 数组 {#get-an-array-of-active-supervisor-ids}
 
-Returns an array of strings representing the names of active supervisors. If there are no active supervisors, it returns an empty array.
+返回一个字符串数组，表示活跃 supervisor 的名称。如果没有活跃的 supervisor，则返回空数组。
 
-#### URL
+#### URL {#url}
 
 `GET` `/druid/indexer/v1/supervisor`
 
-#### Responses
+#### 响应 {#responses}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"1"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"1"}]'>
 
 <TabItem value="1">
 
 
-*Successfully retrieved array of active supervisor IDs*
+*成功获取活跃 supervisor ID 数组*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request}
 
 <Tabs :tabs='[{"label":"cURL","value":"2"},{"label":"HTTP","value":"3"}]'>
 
@@ -90,10 +89,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   [
@@ -103,32 +102,32 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Get an array of active supervisor objects
+### 获取活跃 supervisor 对象数组 {#get-an-array-of-active-supervisor-objects}
 
-Retrieves an array of active supervisor objects. If there are no active supervisors, it returns an empty array. For reference on the supervisor object properties, see the preceding [table](#supervisor-information).
+获取活跃 supervisor 对象数组。如果没有活跃的 supervisor，则返回空数组。有关 supervisor 对象属性的说明，请参见前面的[表格](#supervisor-information)。
 
-For streaming supervisors, the top-level `dataSchema`, `ioConfig`, and `tuningConfig` properties within each returned supervisor specification are deprecated duplicates of `spec.dataSchema`, `spec.ioConfig`, and `spec.tuningConfig`.
-These top-level properties will be removed in a future release. Use `spec.dataSchema`, `spec.ioConfig`, and `spec.tuningConfig` instead.
+对于流式 supervisor，每个返回的 supervisor 规范中顶层的 `dataSchema`、`ioConfig` 和 `tuningConfig` 属性已被弃用，它们是 `spec.dataSchema`、`spec.ioConfig` 和 `spec.tuningConfig` 的重复项。
+这些顶层属性将在未来版本中移除。请改用 `spec.dataSchema`、`spec.ioConfig` 和 `spec.tuningConfig`。
 
-#### URL
+#### URL {#url-1}
 
 `GET` `/druid/indexer/v1/supervisor?full`
 
-#### Responses
+#### 响应 {#responses-1}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"4"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"4"}]'>
 
 <TabItem value="4">
 
 
-*Successfully retrieved supervisor objects*
+*成功获取 supervisor 对象*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-1}
 
 <Tabs :tabs='[{"label":"cURL","value":"5"},{"label":"HTTP","value":"6"}]'>
 
@@ -151,10 +150,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-1}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   [
@@ -762,29 +761,29 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Get an array of supervisor states
+### 获取 supervisor 状态数组 {#get-an-array-of-supervisor-states}
 
-Retrieves an array of objects representing active supervisors and their current state. If there are no active supervisors, it returns an empty array. For reference on the supervisor object properties, see the preceding [table](#supervisor-information).
+获取表示活跃 supervisor 及其当前状态的对象数组。如果没有活跃的 supervisor，则返回空数组。有关 supervisor 对象属性的说明，请参见前面的[表格](#supervisor-information)。
 
-#### URL
+#### URL {#url-2}
 
 `GET` `/druid/indexer/v1/supervisor?state=true`
 
-#### Responses
+#### 响应 {#responses-2}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"7"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"7"}]'>
 
 <TabItem value="7">
 
 
-*Successfully retrieved supervisor state objects*
+*成功获取 supervisor 状态对象*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-2}
 
 <Tabs :tabs='[{"label":"cURL","value":"8"},{"label":"HTTP","value":"9"}]'>
 
@@ -807,10 +806,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-2}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   [
@@ -833,40 +832,40 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </details>
 
-### Get supervisor specification
+### 获取 supervisor 规范 {#get-supervisor-specification}
 
-Retrieves the specification for a single supervisor. The returned specification includes the `dataSchema`, `ioConfig`, and `tuningConfig` objects.
+获取单个 supervisor 的规范。返回的规范包括 `dataSchema`、`ioConfig` 和 `tuningConfig` 对象。
 
-For streaming supervisors, the top-level `dataSchema`, `ioConfig`, and `tuningConfig` properties are deprecated duplicates of `spec.dataSchema`, `spec.ioConfig`, and `spec.tuningConfig`.
-These top-level properties will be removed in a future release. Use `spec.dataSchema`, `spec.ioConfig`, and `spec.tuningConfig` instead.
+对于流式 supervisor，顶层的 `dataSchema`、`ioConfig` 和 `tuningConfig` 属性已被弃用，它们是 `spec.dataSchema`、`spec.ioConfig` 和 `spec.tuningConfig` 的重复项。
+这些顶层属性将在未来版本中移除。请改用 `spec.dataSchema`、`spec.ioConfig` 和 `spec.tuningConfig`。
 
-#### URL
+#### URL {#url-3}
 
 `GET` `/druid/indexer/v1/supervisor/{supervisorId}`
 
-#### Responses
+#### 响应 {#responses-3}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"10"},{"label":"404 NOT FOUND","value":"11"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"10"},{"label":"404 未找到","value":"11"}]'>
 
 <TabItem value="10">
 
 
-*Successfully retrieved supervisor spec*
+*成功获取 supervisor 规范*
 
 </TabItem>
 <TabItem value="11">
 
 
-*Invalid supervisor ID*
+*supervisor ID 无效*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-3}
 
-The following example shows how to retrieve the specification of a supervisor with the name `wikipedia_stream`.
+以下示例演示如何获取名为 `wikipedia_stream` 的 supervisor 的规范。
 
 <Tabs :tabs='[{"label":"cURL","value":"12"},{"label":"HTTP","value":"13"}]'>
 
@@ -890,10 +889,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </Tabs>
 
 
-#### Sample response
+#### 示例响应 {#sample-response-3}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -1192,39 +1191,39 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Get supervisor status
+### 获取 supervisor 状态 {#get-supervisor-status}
 
-Retrieves the current status report for a single supervisor. The report contains the state of the supervisor tasks and an array of recently thrown exceptions.
+获取单个 supervisor 的当前状态报告。报告包含 supervisor 任务的状态以及最近抛出的异常数组。
 
-For additional information about the status report, see [Supervisor reference](../ingestion/supervisor.md#status-report).
+有关状态报告的更多信息，请参见 [supervisor 参考](../ingestion/supervisor.md#status-report)。
 
-#### URL
+#### URL {#url-4}
 
 `GET` `/druid/indexer/v1/supervisor/{supervisorId}/status`
 
-#### Responses
+#### 响应 {#responses-4}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"14"},{"label":"404 NOT FOUND","value":"15"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"14"},{"label":"404 未找到","value":"15"}]'>
 
 <TabItem value="14">
 
 
-*Successfully retrieved supervisor status*
+*成功获取 supervisor 状态*
 
 </TabItem>
 <TabItem value="15">
 
 
-*Invalid supervisor ID*
+*supervisor ID 无效*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-4}
 
-The following example shows how to retrieve the status of a supervisor with the name `social_media`.
+以下示例演示如何获取名为 `social_media` 的 supervisor 的状态。
 
 <Tabs :tabs='[{"label":"cURL","value":"16"},{"label":"HTTP","value":"17"}]'>
 
@@ -1247,10 +1246,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-4}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1298,33 +1297,33 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Get supervisor health
+### 获取 supervisor 健康状况 {#get-supervisor-health}
 
-Retrieves the current health report for a single supervisor. The health of a supervisor is determined by the supervisor's `state` (as returned by the `/status` endpoint) and the `druid.supervisor.*` Overlord configuration thresholds.
+获取单个 supervisor 的当前健康报告。supervisor 的健康状况由其 `state`（由 `/status` 端点返回）以及 Overlord 的 `druid.supervisor.*` 配置阈值共同决定。
 
-#### URL
+#### URL {#url-5}
 
 `GET` `/druid/indexer/v1/supervisor/{supervisorId}/health`
 
-#### Responses
+#### 响应 {#responses-5}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"18"},{"label":"404 NOT FOUND","value":"19"},{"label":"503 SERVICE UNAVAILABLE","value":"20"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"18"},{"label":"404 未找到","value":"19"},{"label":"503 服务不可用","value":"20"}]'>
 
 <TabItem value="18">
 
-*Supervisor is healthy*
+*supervisor 健康*
 
 </TabItem>
 
 <TabItem value="19">
 
-*Invalid supervisor ID*
+*supervisor ID 无效*
 
 </TabItem>
 
 <TabItem value="20">
 
-*Supervisor is unhealthy*
+*supervisor 不健康*
 
 </TabItem>
 
@@ -1332,9 +1331,9 @@ Retrieves the current health report for a single supervisor. The health of a sup
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-5}
 
-The following example shows how to retrieve the health report for a supervisor with the name `social_media`.
+以下示例演示如何获取名为 `social_media` 的 supervisor 的健康报告。
 
 <Tabs :tabs='[{"label":"cURL","value":"21"},{"label":"HTTP","value":"22"}]'>
 
@@ -1355,10 +1354,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-5}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1367,13 +1366,13 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Get supervisor ingestion stats
+### 获取 supervisor 摄取统计信息 {#get-supervisor-ingestion-stats}
 
-Returns a snapshot of the current ingestion row counters for each task being managed by the supervisor, along with moving averages for the row counters. See [Row stats](../ingestion/tasks.md#row-stats) for more information.
+返回 supervisor 所管理的每个任务当前摄取行计数器的快照，以及行计数器的移动平均值。更多信息请参见 [行统计信息](../ingestion/tasks.md#row-stats)。
 
-#### Response schema
+#### 响应结构 {#response-schema}
 
-The response is a nested map of task group IDs to task IDs to row stats:
+响应是一个嵌套映射，依次为任务组 ID、任务 ID 和行统计信息：
 
 ```json
 {
@@ -1386,11 +1385,11 @@ The response is a nested map of task group IDs to task IDs to row stats:
 }
 ```
 
-- **taskGroupId** (string): Supervisor task group identifier
-- **taskId** (string): Druid indexing task identifier within that group
-- **movingAverages** / **totals**: Per-task row stats; see [Row stats](../ingestion/tasks.md#row-stats) for field definitions
+- **taskGroupId**（string）：supervisor 任务组标识符
+- **taskId**（string）：该任务组内的 Druid 索引任务标识符
+- **movingAverages** / **totals**：每个任务的行统计信息；字段定义请参见 [行统计信息](../ingestion/tasks.md#row-stats)
 
-For example, a supervisor with two task groups:
+例如，一个包含两个任务组的 supervisor：
 
 ```json
 {
@@ -1425,25 +1424,25 @@ For example, a supervisor with two task groups:
 }
 ```
 
-In this example, `"0"` and `"1"` are task group IDs, and `index_kafka_my_datasource_abc123` and `index_kafka_my_datasource_def456` are task IDs.
+在此示例中，`"0"` 和 `"1"` 是任务组 ID，`index_kafka_my_datasource_abc123` 和 `index_kafka_my_datasource_def456` 是任务 ID。
 
-#### URL
+#### URL {#url-6}
 
 `GET` `/druid/indexer/v1/supervisor/{supervisorId}/stats`
 
-#### Responses
+#### 响应 {#responses-6}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"23"},{"label":"404 NOT FOUND","value":"24"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"23"},{"label":"404 未找到","value":"24"}]'>
 
 <TabItem value="23">
 
-*Successfully retrieved supervisor stats*
+*成功获取 supervisor 统计信息*
 
 </TabItem>
 
 <TabItem value="24">
 
-*Invalid supervisor ID*
+*supervisor ID 无效*
 
 </TabItem>
 
@@ -1451,9 +1450,9 @@ In this example, `"0"` and `"1"` are task group IDs, and `index_kafka_my_datasou
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-6}
 
-The following example shows how to retrieve the current ingestion row counters for a supervisor with the name `custom_data`.
+以下示例演示如何获取名为 `custom_data` 的 supervisor 当前的摄取行计数器。
 
 <Tabs :tabs='[{"label":"cURL","value":"25"},{"label":"HTTP","value":"26"}]'>
 
@@ -1476,12 +1475,12 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-6}
 
-In the example below, the outer key (`"0"`) is a **task group ID**; the inner key (e.g., `index_kafka_custom_data_881d621078f6b7c_ccplchbi`) is a **task ID**.
+在下面的示例中，外层键（`"0"`）是**任务组 ID**；内层键（例如 `index_kafka_custom_data_881d621078f6b7c_ccplchbi`）是**任务 ID**。
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
   {
@@ -1527,38 +1526,38 @@ In the example below, the outer key (`"0"`) is a **task group ID**; the inner ke
   ```
 </details>
 
-**For automation clients:** If you need to map task IDs to group IDs (for handoff, draining, or observability), use the `/stats` response keys directly instead of re-deriving group IDs from partition data. This avoids coupling to internal supervisor assignment logic.
+**自动化客户端：**如果需要将任务 ID 映射到任务组 ID（用于交接、排空或可观测性），请直接使用 `/stats` 响应中的键，而不是从分区数据重新推导任务组 ID。这样可以避免与 supervisor 内部分配逻辑耦合。
 
-## Audit history
+## 审计历史 {#audit-history}
 
-An audit history provides a comprehensive log of events, including supervisor configuration, creation, suspension, and modification history.
+审计历史提供全面的事件日志，包括 supervisor 的配置、创建、暂停和修改历史。
 
-### Get audit history for all supervisors
+### 获取所有 supervisor 的审计历史 {#get-audit-history-for-all-supervisors}
 
-Retrieves an audit history of specs for all supervisors.
+获取所有 supervisor 规范的审计历史。
 
-For streaming supervisors, the top-level `dataSchema`, `ioConfig`, and `tuningConfig` properties within each supervisor specification in the audit history are deprecated duplicates of `spec.dataSchema`, `spec.ioConfig`, and `spec.tuningConfig`.
-These top-level properties will be removed in a future release. Use `spec.dataSchema`, `spec.ioConfig`, and `spec.tuningConfig` instead.
+对于流式 supervisor，审计历史中每个 supervisor 规范顶层的 `dataSchema`、`ioConfig` 和 `tuningConfig` 属性已被弃用，它们是 `spec.dataSchema`、`spec.ioConfig` 和 `spec.tuningConfig` 的重复项。
+这些顶层属性将在未来版本中移除。请改用 `spec.dataSchema`、`spec.ioConfig` 和 `spec.tuningConfig`。
 
-#### URL
+#### URL {#url-7}
 
 `GET` `/druid/indexer/v1/supervisor/history`
 
-#### Responses
+#### 响应 {#responses-7}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"27"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"27"}]'>
 
 <TabItem value="27">
 
 
-*Successfully retrieved audit history*
+*成功获取审计历史*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-7}
 
 <Tabs :tabs='[{"label":"cURL","value":"28"},{"label":"HTTP","value":"29"}]'>
 
@@ -1581,10 +1580,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-7}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -1890,48 +1889,48 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Get audit history for a specific supervisor
+### 获取特定 supervisor 的审计历史 {#get-audit-history-for-a-specific-supervisor}
 
-Retrieves an audit history of specs for a single supervisor.
+获取单个 supervisor 规范的审计历史。
 
-For streaming supervisors, the top-level `dataSchema`, `ioConfig`, and `tuningConfig` properties within each supervisor specification in the audit history are deprecated duplicates of `spec.dataSchema`, `spec.ioConfig`, and `spec.tuningConfig`.
-These top-level properties will be removed in a future release. Use `spec.dataSchema`, `spec.ioConfig`, and `spec.tuningConfig` instead.
+对于流式 supervisor，审计历史中每个 supervisor 规范顶层的 `dataSchema`、`ioConfig` 和 `tuningConfig` 属性已被弃用，它们是 `spec.dataSchema`、`spec.ioConfig` 和 `spec.tuningConfig` 的重复项。
+这些顶层属性将在未来版本中移除。请改用 `spec.dataSchema`、`spec.ioConfig` 和 `spec.tuningConfig`。
 
-#### URL
+#### URL {#url-8}
 
 `GET` `/druid/indexer/v1/supervisor/{supervisorId}/history`
 
-#### Query parameters
+#### 查询参数 {#query-parameters}
 
-* `count` (optional)
-  * Type: Integer
-  * Limit the number of results to the last `n` entries. Must be greater than 0 if specified.
+* `count`（可选）
+  * 类型：Integer
+  * 将结果数量限制为最后 `n` 条记录。指定时必须大于 0。
 
-#### Responses
+#### 响应 {#responses-8}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"30"},{"label":"404 NOT FOUND","value":"31"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"30"},{"label":"404 未找到","value":"31"}]'>
 
 <TabItem value="30">
 
 
-*Successfully retrieved supervisor audit history*
+*成功获取 supervisor 审计历史*
 
 </TabItem>
 <TabItem value="31">
 
 
-*Invalid supervisor ID*
+*supervisor ID 无效*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-8}
 
-The following examples show how to retrieve the audit history of a supervisor with the name `wikipedia_stream`.
+以下示例演示如何获取名为 `wikipedia_stream` 的 supervisor 的审计历史。
 
-**Get all history entries:**
+**获取所有历史记录：**
 
 <Tabs :tabs='[{"label":"cURL","value":"23"},{"label":"HTTP","value":"32"}]'>
 
@@ -1954,7 +1953,7 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-**Get last 10 history entries:**
+**获取最近 10 条历史记录：**
 
 <Tabs :tabs='[{"label":"cURL","value":"33"},{"label":"HTTP","value":"34"}]'>
 
@@ -1977,10 +1976,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-8}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 [
@@ -2284,66 +2283,66 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-## Manage supervisors
+## 管理 supervisor {#manage-supervisors}
 
-### Create or update a supervisor
+### 创建或更新 supervisor {#create-or-update-a-supervisor}
 
-Creates a new supervisor spec or updates an existing one with new configuration and schema information. When updating a supervisor spec, the datasource must remain the same as the previous supervisor.
+使用新的配置和 schema 信息创建新的 supervisor 规范，或更新现有规范。更新 supervisor 规范时，数据源必须与之前的 supervisor 保持一致。
 
-You can define a supervisor spec for [Apache Kafka](../ingestion/kafka-ingestion.md) or [Amazon Kinesis](../ingestion/kinesis-ingestion.md) streaming ingestion methods.
+可为 [Apache Kafka](../ingestion/kafka-ingestion.md) 或 [Amazon Kinesis](../ingestion/kinesis-ingestion.md) 流式摄取方式定义 supervisor 规范。
 
-The following table lists the properties of a supervisor spec:
+下表列出了 supervisor 规范的属性：
 
-|Property|Type|Description|Required|
+|属性|类型|描述|是否必需|
 |--------|----|-----------|--------|
-|`type`|String|The supervisor type. One of`kafka` or `kinesis`.|Yes|
-|`spec`|Object|The container object for the supervisor configuration.|Yes|
-|`ioConfig`|Object|The I/O configuration object to define the connection and I/O-related settings for the supervisor and indexing task.|Yes|
-|`dataSchema`|Object|The schema for the indexing task to use during ingestion. See [`dataSchema`](../ingestion/ingestion-spec.md#dataschema) for more information.|Yes|
-|`tuningConfig`|Object|The tuning configuration object to define performance-related settings for the supervisor and indexing tasks.|No|
+|`type`|String|supervisor 类型。可选值为 `kafka` 或 `kinesis`。|是|
+|`spec`|Object|supervisor 配置的容器对象。|是|
+|`ioConfig`|Object|I/O 配置对象，用于定义 supervisor 和索引任务的连接及 I/O 相关设置。|是|
+|`dataSchema`|Object|摄取期间索引任务使用的 schema。更多信息请参见 [`dataSchema`](../ingestion/ingestion-spec.md#dataschema)。|是|
+|`tuningConfig`|Object|调优配置对象，用于定义 supervisor 和索引任务的性能相关设置。|否|
 
-The flat submission format, with `dataSchema`, `ioConfig`, and `tuningConfig` at the top level, is deprecated and will be removed in a future release.
-Druid still accepts this format. For new submissions, place these properties inside the `spec` object.
+顶层包含 `dataSchema`、`ioConfig` 和 `tuningConfig` 的扁平提交格式已被弃用，并将在未来版本中移除。
+Druid 目前仍接受此格式。对于新提交的规范，请将这些属性放在 `spec` 对象内。
 
-When called on an existing supervisor, Druid compares the submitted spec with the running one. If the change requires a restart, the supervisor signals its tasks to stop reading and begin publishing, then exits. Druid creates a new supervisor using the submitted spec, retaining existing publishing tasks and starting new tasks from the previous task offsets. This allows configuration changes without interrupting data processing.
+对现有 supervisor 调用此接口时，Druid 会将提交的规范与正在运行的规范进行比较。如果变更需要重启，supervisor 会通知其任务停止读取并开始发布，然后退出。Druid 随后使用提交的规范创建新的 supervisor，保留正在发布的任务，并从之前的任务 offset 开始启动新任务。这样可以在不中断数据处理的情况下修改配置。
 
-Otherwise, Druid does not restart the supervisor. If the spec is unchanged, the call is a no-op. If the only difference is `taskCount` while task auto-scaling is enabled, Druid persists the updated `taskCount` without restarting the supervisor.
+否则，Druid 不会重启 supervisor。如果规范未变，则此次调用不执行任何操作。如果启用了任务自动扩缩容，且唯一的差异是 `taskCount`，Druid 会持久化更新后的 `taskCount`，而不会重启 supervisor。
 
-Set `skipRestartIfUnmodified` to false to always restart the supervisor and its tasks, even when the spec is effectively unchanged.
+将 `skipRestartIfUnmodified` 设为 false，即可始终重启 supervisor 及其任务，即使规范实际上未发生变化。
 
-#### URL
+#### URL {#url-9}
 
 `POST` `/druid/indexer/v1/supervisor`
 
-#### Query parameters
+#### 查询参数 {#query-parameters-1}
 
-|Property|Type|Description|Default|
+|属性|类型|描述|默认值|
 |--------|----|-----------|-------|
-|`skipRestartIfUnmodified`|Boolean|Whether to skip restarting the supervisor if the submitted spec is unchanged or differs only in ways that can be applied without a restart. Set to `false` to always restart the supervisor.|`true`|
+|`skipRestartIfUnmodified`|Boolean|若提交的规范未变，或仅包含无需重启即可应用的差异，则是否跳过重启 supervisor。设为 `false` 可始终重启 supervisor。|`true`|
 
-#### Responses
+#### 响应 {#responses-9}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"33"},{"label":"415 UNSUPPORTED MEDIA TYPE","value":"34"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"33"},{"label":"415 不支持的媒体类型","value":"34"}]'>
 
 <TabItem value="33">
 
 
-*Successfully created a new supervisor or updated an existing supervisor*
+*成功创建新 supervisor 或更新现有 supervisor*
 
 </TabItem>
 <TabItem value="34">
 
 
-*Request body content type is not in JSON format*
+*请求体的内容类型不是 JSON 格式*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-9}
 
-The following example uses JSON input format to create a supervisor spec for Kafka with a `social_media` datasource and `social_media` topic.
+以下示例使用 JSON 输入格式，为 Kafka 创建一个数据源为 `social_media`、topic 为 `social_media` 的 supervisor 规范。
 
 <Tabs :tabs='[{"label":"cURL","value":"35"},{"label":"HTTP","value":"36"}]'>
 
@@ -2469,11 +2468,11 @@ Content-Length: 1359
 </TabItem>
 </Tabs>
 
-#### Sample request with `skipRestartIfUnmodified`
+#### 带 `skipRestartIfUnmodified` 的示例请求 {#sample-request-with-skiprestartifunmodified}
 
-By default, `skipRestartIfUnmodified` is `true`, so Druid only restarts the supervisor for changes that require it. Set `skipRestartIfUnmodified=false` to always restart the supervisor on this call.
+默认情况下，`skipRestartIfUnmodified` 为 `true`，因此 Druid 仅在变更需要时才重启 supervisor。设置 `skipRestartIfUnmodified=false` 可使本次调用始终重启 supervisor。
 
-The following example sets `skipRestartIfUnmodified` to `false`, so this call always restarts the supervisor, even if the spec is unchanged.
+以下示例将 `skipRestartIfUnmodified` 设为 `false`，因此即使规范未变，本次调用也会始终重启 supervisor。
 ```shell
 curl "http://ROUTER_IP:ROUTER_PORT/druid/indexer/v1/supervisor?skipRestartIfUnmodified=false" \
 --header 'Content-Type: application/json' \
@@ -2529,10 +2528,10 @@ curl "http://ROUTER_IP:ROUTER_PORT/druid/indexer/v1/supervisor?skipRestartIfUnmo
 }'
 ```
 
-#### Sample response
+#### 示例响应 {#sample-response-9}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -2542,49 +2541,49 @@ curl "http://ROUTER_IP:ROUTER_PORT/druid/indexer/v1/supervisor?skipRestartIfUnmo
   ```
 </details>
 
-The response includes the following fields:
-- `id`: The supervisor ID.
-- `modified`: A boolean indicating whether the submitted spec was different from the existing spec and was persisted as a new version.
-- `restarted`: A boolean indicating whether the supervisor was restarted. When `skipRestartIfUnmodified` is set to `true` and the supervisor spec is unchanged, this field will be `false`; otherwise, it will be `true`.
+响应包含以下字段：
+- `id`：supervisor ID。
+- `modified`：布尔值，表示提交的规范是否与现有规范不同，并已作为新版本持久化。
+- `restarted`：布尔值，表示 supervisor 是否已重启。当 `skipRestartIfUnmodified` 设为 `true` 且 supervisor 规范未变时，该字段为 `false`；否则为 `true`。
 
-### Suspend a running supervisor
+### 暂停正在运行的 supervisor {#suspend-a-running-supervisor}
 
-Suspends a single running supervisor. Returns the updated supervisor spec, where the `suspended` property is set to `true`. The suspended supervisor continues to emit logs and metrics.
-Indexing tasks remain suspended until you [resume the supervisor](#resume-a-supervisor).
+暂停单个正在运行的 supervisor。返回更新后的 supervisor 规范，其中 `suspended` 属性设为 `true`。已暂停的 supervisor 仍会继续输出日志和指标。
+索引任务将保持暂停，直到[恢复该 supervisor](#resume-a-supervisor)为止。
 
-#### URL
+#### URL {#url-10}
 
 `POST` `/druid/indexer/v1/supervisor/{supervisorId}/suspend`
 
-#### Responses
+#### 响应 {#responses-10}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"37"},{"label":"400 BAD REQUEST","value":"38"},{"label":"404 NOT FOUND","value":"39"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"37"},{"label":"400 错误请求","value":"38"},{"label":"404 未找到","value":"39"}]'>
 
 <TabItem value="37">
 
 
-*Successfully shut down supervisor*
+*成功关闭 supervisor*
 
 </TabItem>
 <TabItem value="38">
 
 
-*Supervisor already suspended*
+*supervisor 已暂停*
 
 </TabItem>
 <TabItem value="39">
 
 
-*Invalid supervisor ID*
+*supervisor ID 无效*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-10}
 
-The following example shows how to suspend a running supervisor with the name `social_media`.
+以下示例演示如何暂停名为 `social_media` 的正在运行的 supervisor。
 
 <Tabs :tabs='[{"label":"cURL","value":"40"},{"label":"HTTP","value":"41"}]'>
 
@@ -2607,10 +2606,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-10}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -2909,29 +2908,29 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Suspend all supervisors
+### 暂停所有 supervisor {#suspend-all-supervisors}
 
-Suspends all supervisors. Note that this endpoint returns an HTTP `200 Success` code message even if there are no supervisors or running supervisors to suspend.
+暂停所有 supervisor。注意，即使没有可暂停的 supervisor 或正在运行的 supervisor，此端点也会返回 HTTP `200 Success` 状态码。
 
-#### URL
+#### URL {#url-11}
 
 `POST` `/druid/indexer/v1/supervisor/suspendAll`
 
-#### Responses
+#### 响应 {#responses-11}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"42"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"42"}]'>
 
 <TabItem value="42">
 
 
-*Successfully suspended all supervisors*
+*成功暂停所有 supervisor*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-11}
 
 <Tabs :tabs='[{"label":"cURL","value":"43"},{"label":"HTTP","value":"44"}]'>
 
@@ -2954,10 +2953,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-11}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -2966,43 +2965,43 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Resume a supervisor
+### 恢复 supervisor {#resume-a-supervisor}
 
-Resumes indexing tasks for a supervisor. Returns an updated supervisor spec with the `suspended` property set to `false`.
+恢复 supervisor 的索引任务。返回更新后的 supervisor 规范，其中 `suspended` 属性设为 `false`。
 
-#### URL
+#### URL {#url-12}
 
 `POST` `/druid/indexer/v1/supervisor/{supervisorId}/resume`
 
-#### Responses
+#### 响应 {#responses-12}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"45"},{"label":"400 BAD REQUEST","value":"46"},{"label":"404 NOT FOUND","value":"47"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"45"},{"label":"400 错误请求","value":"46"},{"label":"404 未找到","value":"47"}]'>
 
 <TabItem value="45">
 
 
-*Successfully resumed supervisor*
+*成功恢复 supervisor*
 
 </TabItem>
 <TabItem value="46">
 
 
-*Supervisor already running*
+*supervisor 已在运行*
 
 </TabItem>
 <TabItem value="47">
 
 
-*Invalid supervisor ID*
+*supervisor ID 无效*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-12}
 
-The following example resumes a previously suspended supervisor with name `social_media`.
+以下示例恢复名为 `social_media` 的已暂停 supervisor。
 
 <Tabs :tabs='[{"label":"cURL","value":"48"},{"label":"HTTP","value":"49"}]'>
 
@@ -3025,10 +3024,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-12}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -3327,29 +3326,29 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Resume all supervisors
+### 恢复所有 supervisor {#resume-all-supervisors}
 
-Resumes all supervisors. Note that this endpoint returns an HTTP `200 Success` code even if there are no supervisors or suspended supervisors to resume.
+恢复所有 supervisor。注意，即使没有可恢复的 supervisor 或已暂停的 supervisor，此端点也会返回 HTTP `200 Success` 状态码。
 
-#### URL
+#### URL {#url-13}
 
 `POST` `/druid/indexer/v1/supervisor/resumeAll`
 
-#### Responses
+#### 响应 {#responses-13}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"50"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"50"}]'>
 
 <TabItem value="50">
 
 
-*Successfully resumed all supervisors*
+*成功恢复所有 supervisor*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-13}
 
 <Tabs :tabs='[{"label":"cURL","value":"51"},{"label":"HTTP","value":"52"}]'>
 
@@ -3372,10 +3371,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-13}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -3384,45 +3383,45 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Reset a supervisor
+### 重置 supervisor {#reset-a-supervisor}
 
-The supervisor must be running for this endpoint to be available.
+supervisor 必须处于运行状态，才能使用此端点。
 
-Resets the specified supervisor. This endpoint clears supervisor metadata, prompting the supervisor to resume data reading. The supervisor restarts from the earliest or latest available position, depending on the value of the `useEarliestOffset` property.
-After clearing all stored offsets, the supervisor kills and recreates active tasks,
-so that tasks begin reading from valid positions.
+重置指定的 supervisor。此端点会清除 supervisor 元数据，使 supervisor 重新开始读取数据。supervisor 将从最早或最新的可用位置重新启动，具体取决于 `useEarliestOffset` 属性的值。
+清除所有已存储的 offset 后，supervisor 会终止并重新创建活跃任务，
+使任务从有效位置开始读取。
 
-Use this endpoint to recover from a stopped state due to missing offsets. Use this endpoint with caution as it may result in skipped messages and lead to data loss or duplicate data.
+当 supervisor 因 offset 缺失而停止时，可使用此端点进行恢复。请谨慎使用此端点，因为它可能导致消息被跳过，进而造成数据丢失或数据重复。
 
-The indexing service keeps track of the latest persisted offsets to provide exactly-once ingestion guarantees across tasks. Subsequent tasks must start reading from where the previous task completed for Druid to accept the generated segments. If the messages at the expected starting offsets are no longer available, the supervisor refuses to start and in-flight tasks fail. Possible causes for missing messages include the message retention period elapsing or the topic being removed and re-created. Use the `reset` endpoint to recover from this condition.
+索引服务会跟踪最新持久化的 offset，以便在任务之间提供精确一次（exactly-once）的摄取保证。后续任务必须从上一个任务结束的位置开始读取，Druid 才会接受生成的段。如果预期起始 offset 处的消息已不可用，supervisor 将拒绝启动，正在运行的任务也会失败。消息缺失的可能原因包括消息保留期已过，或 topic 被删除后重新创建。请使用 `reset` 端点从此情况中恢复。
 
-#### URL
+#### URL {#url-14}
 
 `POST` `/druid/indexer/v1/supervisor/{supervisorId}/reset`
 
-#### Responses
+#### 响应 {#responses-14}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"53"},{"label":"404 NOT FOUND","value":"54"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"53"},{"label":"404 未找到","value":"54"}]'>
 
 <TabItem value="53">
 
 
-*Successfully reset supervisor*
+*成功重置 supervisor*
 
 </TabItem>
 <TabItem value="54">
 
 
-*Invalid supervisor ID*
+*supervisor ID 无效*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-14}
 
-The following example shows how to reset a supervisor with the name `social_media`.
+以下示例演示如何重置名为 `social_media` 的 supervisor。
 
 <Tabs :tabs='[{"label":"cURL","value":"55"},{"label":"HTTP","value":"56"}]'>
 
@@ -3445,10 +3444,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-14}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -3457,65 +3456,65 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Reset offsets for a supervisor
+### 重置 supervisor 的 offset {#reset-offsets-for-a-supervisor}
 
-The supervisor must be running for this endpoint to be available.
+supervisor 必须处于运行状态，才能使用此端点。
 
-Resets the specified offsets for partitions without resetting the entire set.
+重置指定分区的 offset，而不重置整个集合。
 
-This endpoint clears only the stored offsets, prompting the supervisor to resume reading data from the specified offsets.
-If there are no stored offsets, the specified offsets are set in the metadata store.
+此端点仅清除已存储的 offset，使 supervisor 从指定的 offset 恢复读取数据。
+如果没有已存储的 offset，则将指定的 offset 写入元数据存储。
 
-After resetting stored offsets, the supervisor kills and recreates any active tasks pertaining to the specified partitions,
-so that tasks begin reading specified offsets. For partitions that are not specified in this operation, the supervisor resumes from the last stored offset.
+重置已存储的 offset 后，supervisor 会终止并重新创建与指定分区相关的任何活跃任务，
+使任务从指定的 offset 开始读取。对于未在本次操作中指定的分区，supervisor 将从最后一个已存储的 offset 恢复。
 
-Use this endpoint with caution. It can cause skipped messages, leading to data loss or duplicate data.
+请谨慎使用此端点。它可能导致消息被跳过，从而造成数据丢失或数据重复。
 
-#### URL
+#### URL {#url-15}
 
 `POST` `/druid/indexer/v1/supervisor/{supervisorId}/resetOffsets`
 
-#### Responses
+#### 响应 {#responses-15}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"1"},{"label":"404 NOT FOUND","value":"2"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"1"},{"label":"404 未找到","value":"2"}]'>
 
 <TabItem value="1">
 
 
-*Successfully reset offsets*
+*成功重置 offset*
 
 </TabItem>
 <TabItem value="2">
 
 
-*Invalid supervisor ID*
+*supervisor ID 无效*
 
 </TabItem>
 </Tabs>
 
 ---
-#### Reset Offsets Metadata
+#### 重置 offset 元数据 {#reset-offsets-metadata}
 
-This section presents the structure and details of the reset offsets metadata payload.
+本节介绍重置 offset 元数据负载的结构和详细信息。
 
-| Field | Type | Description | Required |
+| 字段 | 类型 | 描述 | 是否必需 |
 |---------|---------|---------|---------|
-| `type` | String | The type of reset offsets metadata payload. It must match the supervisor's `type`. Possible values: `kafka` or `kinesis`. | Yes |
-| `partitions` | Object | An object representing the reset metadata. See below for details. | Yes |
+| `type` | String | 重置 offset 元数据负载的类型，必须与 supervisor 的 `type` 一致。可选值：`kafka` 或 `kinesis`。 | 是 |
+| `partitions` | Object | 表示重置元数据的对象，详见下文。 | 是 |
 
-#### Partitions
+#### 分区 {#partitions}
 
-The following table defines the fields within the `partitions` object in the reset offsets metadata payload.
+下表定义了重置 offset 元数据负载中 `partitions` 对象的字段。
 
-| Field | Type | Description | Required |
+| 字段 | 类型 | 描述 | 是否必需 |
 |---------|---------|---------|---------|
-| `type` | String | Must be set as `end`.  Indicates the end sequence numbers for the reset offsets. | Yes |
-| `stream` | String | The stream to be reset. It must be a valid stream consumed by the supervisor. | Yes |
-| `partitionOffsetMap` | Object | A map of partitions to corresponding offsets for the stream to be reset.| Yes |
+| `type` | String | 必须设为 `end`，表示重置 offset 的结束序列号。 | 是 |
+| `stream` | String | 要重置的流。必须是 supervisor 正在消费的有效流。 | 是 |
+| `partitionOffsetMap` | Object | 要重置的流中，分区到对应 offset 的映射。 | 是 |
 
-#### Sample request
+#### 示例请求 {#sample-request-15}
 
-The following example shows how to reset offsets for a Kafka supervisor with the name `social_media`. For example, the supervisor is reading from a Kafka topic `ads_media_stream` and has the stored offsets: `{"0": 0, "1": 10, "2": 20, "3": 40}`.
+以下示例演示如何重置名为 `social_media` 的 Kafka supervisor 的 offset。例如，该 supervisor 正在读取 Kafka topic `ads_media_stream`，且已存储的 offset 为：`{"0": 0, "1": 10, "2": 20, "3": 40}`。
 
 <Tabs :tabs='[{"label":"cURL","value":"3"},{"label":"HTTP","value":"4"}]'>
 
@@ -3550,16 +3549,16 @@ Content-Type: application/json
 }
 ```
 
-The example operation resets offsets only for partitions `0` and `2` to 100 and 650 respectively. After a successful reset,
-when the supervisor's tasks restart, they resume reading from `{"0": 100, "1": 10, "2": 650, "3": 40}`.
+该示例操作仅将分区 `0` 和 `2` 的 offset 分别重置为 100 和 650。重置成功后，
+supervisor 的任务重启后，将从 `{"0": 100, "1": 10, "2": 650, "3": 40}` 处恢复读取。
 
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-15}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -3568,74 +3567,74 @@ when the supervisor's tasks restart, they resume reading from `{"0": 100, "1": 1
   ```
 </details>
 
-### Reset offsets to latest and start a backfill supervisor
+### 将 offset 重置到最新并启动回填 supervisor {#reset-offsets-to-latest-and-start-a-backfill-supervisor}
 
-This endpoint is supported for Apache Kafka and RabbitMQ Stream supervisors. Amazon Kinesis is not supported yet.
+此端点支持 Apache Kafka 和 RabbitMQ Stream supervisor，暂不支持 Amazon Kinesis。
 
-Resets the supervisor to the latest available stream offsets and starts a new bounded backfill supervisor to ingest the data in the skipped range.
+将 supervisor 重置到最新的可用流 offset，并启动一个新的有界回填 supervisor，以摄取被跳过范围内的数据。
 
-This endpoint is useful when a supervisor has fallen behind and you want to catch it up to the latest offsets without losing the skipped data. The main supervisor resumes ingesting from the latest offsets, while the backfill supervisor processes the range from the previously checkpointed offsets up to the latest offsets at the time of the reset.
+当 supervisor 落后，且希望将其追赶到最新 offset 而不丢失被跳过的数据时，此端点很有用。主 supervisor 从最新 offset 开始继续摄取，而回填 supervisor 则处理从先前检查点 offset 到重置时最新 offset 之间的范围。
 
-**Duplicate ingestion notice:** The main supervisor is not quiesced before the reset. This means duplicate data can occur in two ways:
-- **Backfill overlap:** Any tasks that were in-flight at the time of the reset may publish segments covering part of the backfill range before being shut down.
-- **Reset race:** If a task checkpoint is written to the metadata store between when this endpoint captures the current offsets and when it applies the reset, that checkpoint can be overwritten, causing the main supervisor to re-ingest already-processed data.
+**重复摄取提示：**重置前不会先暂停主 supervisor 的活动，这意味着重复数据可能以两种方式出现：
+- **回填重叠：**重置时正在运行的任务可能会在关闭前发布覆盖部分回填范围的段。
+- **重置竞争：**如果在此端点获取当前 offset 与应用重置之间，任务检查点被写入元数据存储，该检查点可能被覆盖，导致主 supervisor 重新摄取已处理的数据。
 
-Both windows are narrow in practice, but cannot be fully eliminated without manually suspending the main supervisor before calling this endpoint and waiting for all pending tasks to complete.
+实际上这两个时间窗口都很短，但若不在调用此端点前手动暂停主 supervisor 并等待所有待处理任务完成，则无法完全消除。
 
-The following requirements must be met before calling this endpoint:
+调用此端点前必须满足以下要求：
 
-- The supervisor must be a [streaming supervisor](../ingestion/supervisor.md).
-- The supervisor's `useEarliestSequenceNumber` property must be `false`.
-- The supervisor context must have `useConcurrentLocks` set to `true` to allow the backfill supervisor's tasks to write concurrently with the main supervisor's tasks.
-- The supervisor must be in a `RUNNING` state.
+- supervisor 必须是[流式 supervisor](../ingestion/supervisor.md)。
+- supervisor 的 `useEarliestSequenceNumber` 属性必须为 `false`。
+- supervisor 上下文中必须将 `useConcurrentLocks` 设为 `true`，以允许回填 supervisor 的任务与主 supervisor 的任务并发写入。
+- supervisor 必须处于 `RUNNING` 状态。
 
-The backfill supervisor has the same configuration as the source supervisor except for its ID, which takes the form `{supervisorId}_backfill_{randomSuffix}`, and its `boundedStreamConfig`, which is set to the skipped offset range. If `backfillTaskCount` is specified, it overrides the `taskCount` for the backfill supervisor only.
+回填 supervisor 的配置与源 supervisor 相同，但 ID 的格式为 `{supervisorId}_backfill_{randomSuffix}`，且其 `boundedStreamConfig` 设为被跳过的 offset 范围。若指定了 `backfillTaskCount`，则仅对回填 supervisor 覆盖 `taskCount`。
 
-#### URL
+#### URL {#url-16}
 
 `POST` `/druid/indexer/v1/supervisor/{supervisorId}/resetToLatestAndBackfill`
 
-#### Query parameters
+#### 查询参数 {#query-parameters-2}
 
-| Parameter | Type | Description | Default |
+| 参数 | 类型 | 描述 | 默认值 |
 |---------|---------|---------|---------|
-| `backfillTaskCount` | Integer | Number of parallel tasks for the backfill supervisor. | Defaults to `taskCount` from the source supervisor if not specified |
+| `backfillTaskCount` | Integer | 回填 supervisor 的并行任务数。 | 未指定时默认为源 supervisor 的 `taskCount` |
 
-#### Responses
+#### 响应 {#responses-16}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"5"},{"label":"400 BAD REQUEST","value":"6"},{"label":"404 NOT FOUND","value":"7"},{"label":"500 SERVER ERROR","value":"8"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"5"},{"label":"400 错误请求","value":"6"},{"label":"404 未找到","value":"7"},{"label":"500 服务器错误","value":"8"}]'>
 
 <TabItem value="5">
 
 
-*Successfully reset and started backfill supervisor*
+*成功重置并启动回填 supervisor*
 
 </TabItem>
 <TabItem value="6">
 
 
-*Supervisor does not meet requirements (wrong type, `useEarliestSequenceNumber` is true, `useConcurrentLocks` not enabled, or supervisor not RUNNING)*
+*supervisor 不满足要求（类型错误、`useEarliestSequenceNumber` 为 true、未启用 `useConcurrentLocks`，或 supervisor 未处于 RUNNING 状态）*
 
 </TabItem>
 <TabItem value="7">
 
 
-*Invalid supervisor ID*
+*supervisor ID 无效*
 
 </TabItem>
 <TabItem value="8">
 
 
-*Failed to retrieve stream offsets or serialize the backfill spec*
+*获取流 offset 或序列化回填规范失败*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-16}
 
-The following example resets a supervisor named `social_media` and starts a backfill supervisor with 2 tasks.
+以下示例重置名为 `social_media` 的 supervisor，并启动一个包含 2 个任务的回填 supervisor。
 
 <Tabs :tabs='[{"label":"cURL","value":"9"},{"label":"HTTP","value":"10"}]'>
 
@@ -3658,10 +3657,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-16}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -3671,37 +3670,37 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Terminate a supervisor
+### 终止 supervisor {#terminate-a-supervisor}
 
-Terminates a supervisor and its associated indexing tasks, triggering the publishing of their segments. When you terminate a supervisor, Druid places a tombstone marker in the metadata store to prevent reloading on restart.
+终止 supervisor 及其关联的索引任务，并触发其段的发布。终止 supervisor 时，Druid 会在元数据存储中放置一个 tombstone 标记，以防止其在重启时被重新加载。
 
-The terminated supervisor still exists in the metadata store and its history can be retrieved.
+已终止的 supervisor 仍保留在元数据存储中，其历史记录仍可获取。
 
-#### URL
+#### URL {#url-17}
 
 `POST` `/druid/indexer/v1/supervisor/{supervisorId}/terminate`
 
-#### Responses
+#### 响应 {#responses-17}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"49"},{"label":"404 NOT FOUND","value":"50"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"49"},{"label":"404 未找到","value":"50"}]'>
 
 <TabItem value="49">
 
 
-*Successfully terminated a supervisor*
+*成功终止 supervisor*
 
 </TabItem>
 <TabItem value="50">
 
 
-*Invalid supervisor ID or supervisor not running*
+*supervisor ID 无效或 supervisor 未在运行*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-17}
 
 <Tabs :tabs='[{"label":"cURL","value":"51"},{"label":"HTTP","value":"52"}]'>
 
@@ -3724,10 +3723,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-17}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -3736,29 +3735,29 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Terminate all supervisors
+### 终止所有 supervisor {#terminate-all-supervisors}
 
-Terminates all supervisors. Terminated supervisors still exist in the metadata store and their history can be retrieved. Note that this endpoint returns an HTTP `200 Success` code even if there are no supervisors or running supervisors to terminate.
+终止所有 supervisor。已终止的 supervisor 仍保留在元数据存储中，其历史记录仍可获取。注意，即使没有可终止的 supervisor 或正在运行的 supervisor，此端点也会返回 HTTP `200 Success` 状态码。
 
-#### URL
+#### URL {#url-18}
 
 `POST` `/druid/indexer/v1/supervisor/terminateAll`
 
-#### Responses
+#### 响应 {#responses-18}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"53"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"53"}]'>
 
 <TabItem value="53">
 
 
-*Successfully terminated all supervisors*
+*成功终止所有 supervisor*
 
 </TabItem>
 </Tabs>
 
 ---
 
-#### Sample request
+#### 示例请求 {#sample-request-18}
 
 <Tabs :tabs='[{"label":"cURL","value":"54"},{"label":"HTTP","value":"55"}]'>
 
@@ -3781,10 +3780,10 @@ Host: http://ROUTER_IP:ROUTER_PORT
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-18}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 {
@@ -3793,38 +3792,38 @@ Host: http://ROUTER_IP:ROUTER_PORT
   ```
 </details>
 
-### Handoff task groups for a supervisor early
+### 提前交接 supervisor 的任务组 {#handoff-task-groups-for-a-supervisor-early}
 
-Trigger handoff for specified task groups of a supervisor early. This is a best effort API and makes no guarantees of handoff execution.
+提前触发 supervisor 指定任务组的交接。这是一个尽力而为的 API，不保证交接一定会执行。
 
-#### URL
+#### URL {#url-19}
 
 `POST` `/druid/indexer/v1/supervisor/{supervisorId}/taskGroups/handoff`
 
-#### Responses
+#### 响应 {#responses-19}
 
-<Tabs :tabs='[{"label":"202 ACCEPTED","value":"1"},{"label":"404 NOT FOUND","value":"2"},{"label":"400 BAD REQUEST","value":"3"}]'>
+<Tabs :tabs='[{"label":"202 已接受","value":"1"},{"label":"404 未找到","value":"2"},{"label":"400 错误请求","value":"3"}]'>
 
 <TabItem value="1">
 
-*Request has been accepted and handoff will be initiated in the background.*
+*请求已接受，交接将在后台启动。*
 
 </TabItem>
 <TabItem value="2">
 
-*Invalid supervisor ID or the supervisor is not running.*
+*supervisor ID 无效或 supervisor 未在运行。*
 
 </TabItem>
 <TabItem value="3">
 
-*Supervisor does not support early handoff.*
+*supervisor 不支持提前交接。*
 
 </TabItem>
 </Tabs>
 
-#### Sample request
+#### 示例请求 {#sample-request-19}
 
-The following example shows how to handoff task groups for a supervisor with the name `social_media` and has the task groups: `1,2,3`.
+以下示例演示如何为名为 `social_media` 的 supervisor 交接任务组，其任务组为：`1,2,3`。
 
 <Tabs :tabs='[{"label":"cURL","value":"3"},{"label":"HTTP","value":"4"}]'>
 
@@ -3854,19 +3853,19 @@ Content-Type: application/json
 </TabItem>
 </Tabs>
 
-#### Sample response
+#### 示例响应 {#sample-response-19}
 
 <details>
   <summary>202 Accepted</summary>
 
-*Empty response*
+*空响应*
 
 </details>
 
-### Shut down a supervisor
+### 关闭 supervisor {#shut-down-a-supervisor}
 
-Shuts down a supervisor. This endpoint is deprecated and will be removed in future releases. Use the equivalent [terminate](#terminate-a-supervisor) endpoint instead.
+关闭 supervisor。此端点已弃用，并将在未来版本中移除，请改用等效的[终止](#terminate-a-supervisor)端点。
 
-#### URL
+#### URL {#url-20}
 
 `POST` `/druid/indexer/v1/supervisor/{supervisorId}/shutdown`

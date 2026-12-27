@@ -1,6 +1,5 @@
 ---
-title: "Iceberg extension"
-untranslated: true
+title: "Iceberg 扩展"
 ---
 
 <!--
@@ -22,41 +21,41 @@ untranslated: true
   ~ under the License.
   -->
 
-# Iceberg extension
+# Iceberg 扩展
 
 <!-- If the URL changes for this topic, make modifications
 to Apache Iceberg docs: https://github.com/apache/iceberg/blob/main/docs/mkdocs.yml -->
 
-## Iceberg Ingest extension
+## Iceberg 摄取扩展 {#iceberg-ingest-extension}
 
-Apache&circledR; Iceberg is an open table format for large analytic datasets. [IcebergInputSource](../../ingestion/input-sources.md#iceberg-input-source) lets you ingest data stored in the Iceberg table format into Apache Druid. To use the Iceberg extension, add the `druid-iceberg-extensions` to the list of loaded extensions. See [Loading extensions](../../configuration/extensions.md#loading-extensions) for more information.
+Apache&circledR; Iceberg 是一种面向大型分析数据集的开放表格式。[IcebergInputSource](../../ingestion/input-sources.md#iceberg-input-source) 可以让你将以 Iceberg 表格式存储的数据摄取到 Apache Druid 中。要使用 Iceberg 扩展，请将 `druid-iceberg-extensions` 添加到已加载的扩展列表中。更多信息请参阅[加载扩展](../../configuration/extensions.md#loading-extensions)。
 
-Iceberg manages most of its metadata in metadata files in the object storage. However, it is still dependent on a metastore to manage a certain amount of metadata.
-Iceberg refers to these metastores as catalogs. The Iceberg extension lets you connect to the following Iceberg catalog types:
+Iceberg 将其大部分元数据保存在对象存储中的元数据文件里。不过，它仍然需要依赖元存储（metastore）来管理一部分元数据。
+Iceberg 将这些元存储称为目录（catalog）。Iceberg 扩展支持连接以下类型的 Iceberg 目录：
 
-* Glue catalog
-* REST-based catalog
-* Hive metastore catalog
-* Local catalog
+* Glue 目录
+* 基于 REST 的目录
+* Hive 元存储目录
+* 本地目录
 
-For a given catalog, Iceberg input source reads the table name from the catalog, applies the filters, and extracts all the underlying live data files up to the latest snapshot.
-The data files can be in Parquet, ORC, or Avro formats. The data files typically reside in a warehouse location, which can be in HDFS, S3, or the local filesystem.
-The `druid-iceberg-extensions` extension relies on the existing input source connectors in Druid to read the data files from the warehouse. Therefore, the Iceberg input source can be considered as an intermediate input source, which provides the file paths for other input source implementations.
-Iceberg V2 tables with row-level delete files (position deletes and equality deletes) are supported automatically when the table format is Parquet.
+对于给定的目录，Iceberg 输入源会从目录中读取表名，应用过滤条件，并提取直至最新快照为止的所有底层有效数据文件。
+数据文件可以是 Parquet、ORC 或 Avro 格式。数据文件通常位于仓库（warehouse）路径中，该路径可以位于 HDFS、S3 或本地文件系统上。
+`druid-iceberg-extensions` 扩展依赖 Druid 中已有的输入源连接器从仓库中读取数据文件。因此，Iceberg 输入源可以视为一个中间输入源，它为其他输入源实现提供文件路径。
+当表格式为 Parquet 时，会自动支持带有行级删除文件（位置删除和等值删除）的 Iceberg V2 表。
 
-## Hive metastore catalog
+## Hive 元存储目录 {#hive-metastore-catalog}
 
-For Druid to seamlessly talk to the Hive metastore, ensure that the Hive configuration files such as `hive-site.xml` and `core-site.xml` are available in the Druid classpath for peon processes.  
-You can also specify Hive properties under the `catalogProperties` object in the ingestion spec. 
+为了让 Druid 与 Hive 元存储无缝通信，请确保 Hive 配置文件（如 `hive-site.xml` 和 `core-site.xml`）可在 peon 进程的 Druid 类路径中访问。
+你也可以在摄取规范的 `catalogProperties` 对象下指定 Hive 属性。
 
-The `druid-iceberg-extensions` extension presently supports HDFS, S3, GCS, and local warehouse directories.
+`druid-iceberg-extensions` 扩展目前支持 HDFS、S3、GCS 和本地仓库目录。
 
-### Read from HDFS warehouse 
+### 从 HDFS 仓库读取 {#read-from-hdfs-warehouse}
 
-To read from a HDFS warehouse, load the `druid-hdfs-storage` extension. Druid extracts data file paths from the Hive metastore catalog and uses [HDFS input source](../../ingestion/input-sources.md#hdfs-input-source) to ingest these files.
-The `warehouseSource` type in the ingestion spec should be `hdfs`.
+要从 HDFS 仓库读取数据，请加载 `druid-hdfs-storage` 扩展。Druid 从 Hive 元存储目录中提取数据文件路径，并使用 [HDFS 输入源](../../ingestion/input-sources.md#hdfs-input-source)摄取这些文件。
+摄取规范中 `warehouseSource` 的类型应为 `hdfs`。
 
-For authenticating with Kerberized clusters, include `principal` and `keytab` properties in the `catalogProperties` object:
+对于启用了 Kerberos 的集群，请在 `catalogProperties` 对象中添加 `principal` 和 `keytab` 属性：
 
 ```json
 "catalogProperties": {
@@ -64,12 +63,12 @@ For authenticating with Kerberized clusters, include `principal` and `keytab` pr
   "keytab": "/path/to/keytab"
 }
 ```
-Only Kerberos based authentication is supported as of now.
+目前仅支持基于 Kerberos 的认证。
 
-### Read from S3 warehouse
+### 从 S3 仓库读取 {#read-from-s3-warehouse}
 
-To read from a S3 warehouse, load the `druid-s3-extensions` extension. Druid extracts the data file paths from the Hive metastore catalog and uses `S3InputSource` to ingest these files.
-Set the `type` property of the `warehouseSource` object to `s3` in the ingestion spec. If the S3 endpoint for the warehouse is different from the endpoint configured as the deep storage, include the following properties in the `warehouseSource` object to define the S3 endpoint settings:
+要从 S3 仓库读取数据，请加载 `druid-s3-extensions` 扩展。Druid 从 Hive 元存储目录中提取数据文件路径，并使用 `S3InputSource` 摄取这些文件。
+在摄取规范中，将 `warehouseSource` 对象的 `type` 属性设置为 `s3`。如果仓库的 S3 端点与配置为深度存储的端点不同，请在 `warehouseSource` 对象中添加以下属性以定义 S3 端点设置：
 
 ```json
 "warehouseSource": {
@@ -97,8 +96,8 @@ Set the `type` property of the `warehouseSource` object to `s3` in the ingestion
 }
 ```
 
-This extension uses the [Hadoop AWS module](https://hadoop.apache.org/docs/stable/hadoop-aws/tools/hadoop-aws/) to connect to S3 and retrieve the metadata and data file paths.
-The following properties are required in the `catalogProperties`:
+该扩展使用 [Hadoop AWS 模块](https://hadoop.apache.org/docs/stable/hadoop-aws/tools/hadoop-aws/)连接 S3，以获取元数据和数据文件路径。
+`catalogProperties` 中需要以下属性：
 
 ```json
 "catalogProperties": {
@@ -107,13 +106,12 @@ The following properties are required in the `catalogProperties`:
   "fs.s3a.endpoint" : "S3_API_ENDPOINT"
 }
 ```
-Since the Hadoop AWS connector uses the `s3a` filesystem client, specify the warehouse path with the `s3a://` protocol instead of `s3://`.
+由于 Hadoop AWS 连接器使用 `s3a` 文件系统客户端，请使用 `s3a://` 协议而非 `s3://` 来指定仓库路径。
 
-### Read from GCS warehouse
+### 从 GCS 仓库读取 {#read-from-gcs-warehouse}
 
-To read from a GCS warehouse, load the `druid-google-extensions` extension. Druid extracts the
-data file paths from the catalog and uses `GoogleCloudStorageInputSource` to ingest these files.
-Set the `type` property of the `warehouseSource` object to `google` in the ingestion spec:
+要从 GCS 仓库读取数据，请加载 `druid-google-extensions` 扩展。Druid 从目录中提取数据文件路径，并使用 `GoogleCloudStorageInputSource` 摄取这些文件。
+在摄取规范中，将 `warehouseSource` 对象的 `type` 属性设置为 `google`：
 
 ```json
 "warehouseSource": {
@@ -121,8 +119,7 @@ Set the `type` property of the `warehouseSource` object to `google` in the inges
 }
 ```
 
-For the Iceberg catalog to read its own metadata files from GCS, set `io-impl` to
-`org.apache.iceberg.gcp.gcs.GCSFileIO` in `catalogProperties`:
+为了让 Iceberg 目录能够从 GCS 读取其自身的元数据文件，请在 `catalogProperties` 中将 `io-impl` 设置为 `org.apache.iceberg.gcp.gcs.GCSFileIO`：
 
 ```json
 "catalogProperties": {
@@ -132,30 +129,27 @@ For the Iceberg catalog to read its own metadata files from GCS, set `io-impl` t
 }
 ```
 
-Authentication uses Application Default Credentials (ADC). Ensure that the Druid processes
-have access to valid GCP credentials (e.g., via a service account key file, workload identity,
-or metadata server).
+认证使用应用默认凭据（ADC）。请确保 Druid 进程能够访问有效的 GCP 凭据（例如通过服务账号密钥文件、工作负载身份或元数据服务器）。
 
-## Local catalog
+## 本地目录 {#local-catalog}
 
-The local catalog type can be used for catalogs configured on the local filesystem. Set the `icebergCatalog` type to `local`. You can use this catalog for demos or localized tests. It is not recommended for production use cases.
-The `warehouseSource` is set to `local` because this catalog only supports reading from a local filesystem.
+本地目录类型可用于配置在本地文件系统上的目录。将 `icebergCatalog` 类型设置为 `local`。你可以将该目录用于演示或本地化测试，不建议用于生产环境。
+由于该目录仅支持从本地文件系统读取，因此 `warehouseSource` 设置为 `local`。
 
-## REST catalog
+## REST 目录 {#rest-catalog}
 
-To connect to an Iceberg REST Catalog server, configure the `icebergCatalog` type as `rest`. The Iceberg REST Open API spec gives catalogs greater control over the implementation and in most cases, the `warehousePath` does not have to be provided by the client.
-Security credentials may be provided in the `catalogProperties` object.
+要连接 Iceberg REST 目录服务器，请将 `icebergCatalog` 类型配置为 `rest`。Iceberg REST Open API 规范让目录在实现上拥有更大的控制权，在大多数情况下，客户端无需提供 `warehousePath`。
+安全凭据可以在 `catalogProperties` 对象中提供。
 
-## Glue catalog
+## Glue 目录 {#glue-catalog}
 
-Configure the `icebergCatalog` type as `glue`.`warehousePath` and properties must be provided in `catalogProperties` object.
-Refer [Iceberg Glue Catalog documentation](https://iceberg.apache.org/docs/1.7.2/aws/#glue-catalog) for setting properties. 
+将 `icebergCatalog` 类型配置为 `glue`。`warehousePath` 和属性必须在 `catalogProperties` 对象中提供。
+属性的设置方法请参阅 [Iceberg Glue 目录文档](https://iceberg.apache.org/docs/1.7.2/aws/#glue-catalog)。
 
 
-## Downloading Iceberg extension
+## 下载 Iceberg 扩展 {#downloading-iceberg-extension}
 
-To download `druid-iceberg-extensions`, run the following command after replacing `<VERSION>` with the desired
-Druid version:
+要下载 `druid-iceberg-extensions`，请将 `<VERSION>` 替换为所需的 Druid 版本，然后运行以下命令：
 
 ```shell
 java \
@@ -165,20 +159,20 @@ java \
   -c "org.apache.druid.extensions.contrib:druid-iceberg-extensions:<VERSION>"
 ```
 
-See [Loading community extensions](../../configuration/extensions.md#loading-community-extensions) for more information.
+更多信息请参阅[加载社区扩展](../../configuration/extensions.md#loading-community-extensions)。
 
-## Residual filter handling
+## 残留过滤器处理 {#residual-filter-handling}
 
-When an Iceberg filter is applied on a non-partition column, the filtering happens at the file metadata level only (using column statistics). Files that might contain matching rows are returned, but these files may include "residual" rows that don't actually match the filter. These residual rows would be ingested unless filtered by a `transformSpec` filter on the Druid side.
+当对非分区列应用 Iceberg 过滤器时，过滤仅在文件元数据层面进行（使用列统计信息）。可能包含匹配行的文件会被返回，但这些文件中可能包含并不真正符合过滤条件的“残留”行。除非在 Druid 端通过 `transformSpec` 过滤器将其过滤掉，否则这些残留行会被摄取。
 
-To control this behavior, you can set the `residualFilterMode` property on the Iceberg input source:
+要控制此行为，你可以在 Iceberg 输入源上设置 `residualFilterMode` 属性：
 
-| Mode | Description |
+| 模式 | 描述 |
 |------|-------------|
-| `ignore` | Default. Residual rows are ingested with a warning log unless filtered by `transformSpec`. |
-| `fail` | Fail the ingestion job when residual filters are detected. Use this to ensure that filters only target partition columns. |
+| `ignore` | 默认值。残留行会被摄取并记录警告日志，除非通过 `transformSpec` 过滤掉。 |
+| `fail` | 检测到残留过滤器时使摄取作业失败。用于确保过滤器只针对分区列。 |
 
-Example:
+示例：
 ```json
 {
   "type": "iceberg",
@@ -195,36 +189,36 @@ Example:
 }
 ```
 
-When `residualFilterMode` is set to `fail` and a residual filter is detected, the job will fail with an error message indicating which filter expression produced the residual. This helps ensure data quality by preventing unintended rows from being ingested.
+当 `residualFilterMode` 设置为 `fail` 且检测到残留过滤器时，作业将失败，并给出错误信息，指明是哪个过滤表达式产生了残留行。这有助于防止非预期的行被摄取，从而保证数据质量。
 
-## Iceberg V2 delete file support
+## Iceberg V2 删除文件支持 {#iceberg-v2-delete-file-support}
 
-Iceberg V2 tables support row-level deletes through two types of delete files:
+Iceberg V2 表通过两种类型的删除文件支持行级删除：
 
-| Delete file type | Description |
+| 删除文件类型 | 描述 |
 |---|---|
-| Position delete | Deletes specific rows by file path and row position |
-| Equality delete | Deletes any row where specified column values match a set of keys |
+| 位置删除 | 按文件路径和行位置删除特定的行 |
+| 等值删除 | 删除指定列值与一组键匹配的任意行 |
 
-The Iceberg extension automatically detects delete files during table scan planning, and the same ingestion spec works for V1 and V2 tables. When any file in the scanned snapshot has delete files, every file in the scan, including files without deletes, is read through the native reader described below. On that path, non-local storage is accessed through the catalog's `FileIO` and its credentials rather than through `warehouseSource`, and `splitHintSpec` is not applied: each data file becomes its own split.
+Iceberg 扩展会在表扫描规划期间自动检测删除文件，同一份摄取规范同时适用于 V1 和 V2 表。当扫描的快照中任一文件存在删除文件时，扫描中的每个文件（包括没有删除文件的文件）都会通过下文所述的原生读取器读取。在该路径下，非本地存储通过目录的 `FileIO` 及其凭据访问，而不是通过 `warehouseSource`，并且不会应用 `splitHintSpec`：每个数据文件各自成为一个分片。
 
-**How it works:**
+**工作原理：**
 
-- **V1 path (no delete files):** Data file paths are extracted and read via the configured `warehouseSource`. All three formats (Parquet, ORC, Avro) are supported.
-- **V2 path (delete files present):** The extension reads data files and delete files directly using Iceberg's native Parquet reader, applying deletes row by row before producing Druid rows. The `warehouseSource` field is still required in the spec but is not used for reading. Data files that were added to the table without Parquet field IDs, for example through `migrate`, `snapshot`, or `add_files`, are read using the table's `schema.name-mapping.default` property.
+- **V1 路径（无删除文件）：** 提取数据文件路径，并通过配置的 `warehouseSource` 读取。支持全部三种格式（Parquet、ORC、Avro）。
+- **V2 路径（存在删除文件）：** 扩展直接使用 Iceberg 原生的 Parquet 读取器读取数据文件和删除文件，在生成 Druid 行之前逐行应用删除。规范中仍然需要 `warehouseSource` 字段，但读取时并不使用它。对于在没有 Parquet 字段 ID 的情况下添加到表中的数据文件（例如通过 `migrate`、`snapshot` 或 `add_files` 添加的文件），将使用表的 `schema.name-mapping.default` 属性进行读取。
 
 :::info
-Iceberg V2 delete file support currently requires **Parquet** format for both data files and delete files. ORC and Avro V2 tables are not yet supported.
+Iceberg V2 删除文件支持目前要求数据文件和删除文件都为 **Parquet** 格式。暂不支持 ORC 和 Avro 格式的 V2 表。
 :::
 
-Because the V2 path reads through Iceberg's native reader instead of the configured `inputFormat`, most `inputFormat` options don't apply to a V2 table's delete-aware reads:
+由于 V2 路径通过 Iceberg 原生读取器读取，而不是通过配置的 `inputFormat`，因此大多数 `inputFormat` 选项不适用于 V2 表的感知删除读取：
 
-- `binaryAsString` (a `parquet` `inputFormat` option) is honored: binary and fixed-width columns are decoded as UTF-8 strings when it's set to `true`, matching the V1 behavior.
-- A non-default `flattenSpec` is not supported for V2 tables with delete files, since the native reader has no generic flattening layer over Iceberg records. This means a `flattenSpec` with one or more `fields`, or with `useFieldDiscovery` set to `false`. Ingestion fails with a clear error rather than silently reading different dimensions than the V1 path would. Remove the customization from the `inputFormat` to ingest such a table.
-- When the `dimensionsSpec` has no explicit dimensions and `useSchemaDiscovery` is `false`, only primitive top-level columns are discovered as dimensions, as in V1. Struct, list, and map columns are not discovered, but you can still list them explicitly in `dimensions`. Set `useSchemaDiscovery` to `true` to discover them.
-- Temporal columns are converted to the same units as the Iceberg Arrow reader. `timestamp`, `timestamptz`, and their nanosecond variants become epoch milliseconds, `date` becomes epoch milliseconds at midnight UTC, and `time` becomes milliseconds since midnight. This differs from the Parquet `inputFormat` used on the V1 path, which returns `time` in microseconds and `uuid` as 16 raw bytes. The native reader returns `uuid` as a string, so these values change when a table gets its first delete file.
+- `binaryAsString`（`parquet` 的 `inputFormat` 选项）会生效：设置为 `true` 时，二进制列和定长列会被解码为 UTF-8 字符串，与 V1 的行为保持一致。
+- 对于存在删除文件的 V2 表，不支持非默认的 `flattenSpec`，因为原生读取器没有针对 Iceberg 记录的通用扁平化层。这包括带有一个或多个 `fields` 的 `flattenSpec`，或将 `useFieldDiscovery` 设置为 `false` 的 `flattenSpec`。摄取会以明确的错误失败，而不会悄悄地读取与 V1 路径不同的维度。若要摄取此类表，请从 `inputFormat` 中移除该自定义配置。
+- 当 `dimensionsSpec` 没有显式指定维度且 `useSchemaDiscovery` 为 `false` 时，与 V1 一样，只会将顶层的基本类型列发现为维度。结构体、列表和映射列不会被自动发现，但你仍可在 `dimensions` 中显式列出它们。将 `useSchemaDiscovery` 设置为 `true` 即可自动发现这些列。
+- 时间类型的列会被转换为与 Iceberg Arrow 读取器相同的单位。`timestamp`、`timestamptz` 及其纳秒变体会转换为 epoch 毫秒，`date` 会转换为 UTC 午夜的 epoch 毫秒，`time` 会转换为自午夜起的毫秒数。这与 V1 路径所使用的 Parquet `inputFormat` 不同，后者以微秒返回 `time`，并将 `uuid` 以 16 字节的原始字节返回。原生读取器将 `uuid` 返回为字符串，因此当表首次出现删除文件时，这些值会发生变化。
 
-Example ingestion spec for a V2 table (identical to a V1 spec — no extra configuration needed):
+V2 表的摄取规范示例（与 V1 规范完全相同，无需额外配置）：
 
 ```json
 {
@@ -242,16 +236,16 @@ Example ingestion spec for a V2 table (identical to a V1 spec — no extra confi
 }
 ```
 
-## Arrow vectorized reader
+## Arrow 向量化读取器 {#arrow-vectorized-reader}
 
-By default the Iceberg input source resolves the snapshot to a list of data file paths and reads them through the `warehouseSource`. Setting `useArrowReader` to `true` reads the table scan directly with Iceberg's vectorized Arrow reader instead, which avoids the per-file input format layer.
+默认情况下，Iceberg 输入源会将快照解析为数据文件路径列表，并通过 `warehouseSource` 读取这些文件。将 `useArrowReader` 设置为 `true` 后，将改为使用 Iceberg 的向量化 Arrow 读取器直接读取表扫描结果，从而避开了逐文件的输入格式层。
 
-| Property | Description | Default |
+| 属性 | 描述 | 默认值 |
 |----------|-------------|---------|
-| `useArrowReader` | Read the table with Iceberg's vectorized Arrow reader. | `false` |
-| `arrowBatchSize` | Rows per Arrow batch. Only applies when `useArrowReader` is `true`. | `1024` |
+| `useArrowReader` | 使用 Iceberg 的向量化 Arrow 读取器读取表。 | `false` |
+| `arrowBatchSize` | 每个 Arrow 批次的行数。仅在 `useArrowReader` 为 `true` 时生效。 | `1024` |
 
-Example:
+示例：
 ```json
 {
   "type": "iceberg",
@@ -263,21 +257,21 @@ Example:
 }
 ```
 
-Note the following when `useArrowReader` is `true`:
+当 `useArrowReader` 为 `true` 时，请注意以下事项：
 
-- The table must store its data files as Parquet. Ingestion fails with an error if it finds a data file in any other format.
-- `warehouseSource` is not required and is unused. It is still required when `useArrowReader` is `false`.
-- No `inputFormat` is needed, since the reader works from Iceberg metadata.
-- The input source is not splittable, so the table is read by a single task even in a parallel ingestion. Keep `useArrowReader` set to `false` if you rely on parallel batch ingestion for throughput.
-- The Arrow reader does not support Iceberg V2 delete files. Ingestion fails with an error if the snapshot contains delete files; use the default (non-Arrow) reader for V2 tables with deletes.
+- 表必须以 Parquet 格式存储数据文件。如果发现任何其他格式的数据文件，摄取会失败并报错。
+- `warehouseSource` 不是必需的，且不会被使用。当 `useArrowReader` 为 `false` 时它仍然是必需的。
+- 不需要 `inputFormat`，因为读取器直接基于 Iceberg 元数据工作。
+- 该输入源不可切分，因此即使在并行摄取中，表也只会由单个任务读取。如果你依赖并行批量摄取来提升吞吐量，请保持 `useArrowReader` 为 `false`。
+- Arrow 读取器不支持 Iceberg V2 删除文件。如果快照中包含删除文件，摄取会失败并报错；对于带有删除的 V2 表，请使用默认的（非 Arrow）读取器。
 
-## Known limitations
+## 已知限制 {#known-limitations}
 
-This section lists the known limitations that apply to the Iceberg extension.
+本节列出适用于 Iceberg 扩展的已知限制。
 
-- This extension does not fully utilize the Iceberg features such as snapshotting or schema evolution.
-- The Iceberg input source reads every single live file on the Iceberg table up to the latest snapshot, which makes the table scan less performant. It is recommended to use Iceberg filters on partition columns in the ingestion spec in order to limit the number of data files being retrieved. Since, Druid doesn't store the last ingested iceberg snapshot ID, it cannot identify the files created between that snapshot and the latest snapshot on Iceberg.
-- It does not handle Iceberg [schema evolution](https://iceberg.apache.org/docs/latest/evolution/) yet. In cases where an existing Iceberg table column is deleted and recreated with the same name, ingesting this table into Druid may bring the data for this column before it was deleted.
-- The Hive catalog has not been tested on Hadoop 2.x.x and is not guaranteed to work with Hadoop 2.
-- Iceberg V2 delete file support (position deletes and equality deletes) is only available for tables in **Parquet** format. ORC and Avro V2 tables are not currently supported.
-- For V2 tables with delete files, a configured non-default `flattenSpec` (with `fields`, or with `useFieldDiscovery` set to `false`) is rejected at ingestion time, since the native delete-applying reader can't apply it. Only `binaryAsString` is honored from the `inputFormat` in that path.
+- 该扩展没有充分利用 Iceberg 的快照和 schema 演进等功能。
+- Iceberg 输入源会读取截至最新快照的 Iceberg 表中的每一个有效文件，这使得表扫描的性能较低。建议在摄取规范中对分区列使用 Iceberg 过滤器，以限制需要获取的数据文件数量。由于 Druid 不会存储上一次摄取的 Iceberg 快照 ID，因此它无法识别该快照与 Iceberg 最新快照之间新建的文件。
+- 目前尚不支持 Iceberg [schema 演进](https://iceberg.apache.org/docs/latest/evolution/)。如果某个已存在的 Iceberg 表列被删除后又以相同名称重新创建，将该表摄取到 Druid 中时，该列可能会带回删除之前的数据。
+- Hive 目录未在 Hadoop 2.x.x 上测试，也不保证能在 Hadoop 2 上正常工作。
+- Iceberg V2 删除文件支持（位置删除和等值删除）仅适用于 **Parquet** 格式的表。目前不支持 ORC 和 Avro 格式的 V2 表。
+- 对于存在删除文件的 V2 表，如果配置了非默认的 `flattenSpec`（包含 `fields`，或将 `useFieldDiscovery` 设置为 `false`），摄取时会被拒绝，因为支持删除的原生读取器无法应用该配置。在此路径下，`inputFormat` 中只有 `binaryAsString` 会生效。

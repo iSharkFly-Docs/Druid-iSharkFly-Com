@@ -1,7 +1,6 @@
 ---
-title: "Developing on Apache Druid"
-sidebar_label: "Developing on Druid"
-untranslated: true
+title: "Apache Druid 开发指南"
+sidebar_label: "Druid 开发指南"
 ---
 
 <!--
@@ -23,57 +22,44 @@ untranslated: true
   ~ under the License.
   -->
 
-# Developing on Apache Druid
+# Apache Druid 开发指南
 
-Druid's codebase consists of several major components. For developers interested in learning the code, this document provides
-a high level overview of the main components that make up Druid and the relevant classes to start from to learn the code.
+Druid 的代码库由若干主要组件构成。对于希望学习这部分代码的开发者，本文档概述了组成 Druid 的主要组件，以及适合作为学习起点的相关类。
 
-## Storage format
+## 存储格式 {#storage-format}
 
-Data in Druid is stored in a custom column format known as a [segment](../design/segments.md). Segments are composed of
-different types of columns. `Column.java` and the classes that extend it is a great place to looking into the storage format.
+Druid 中的数据以一种称为[段](../design/segments.md)的自定义列格式存储。段由不同类型的列组成。`Column.java` 及其子类是了解存储格式的好去处。
 
-## Segment creation
+## 段的创建 {#segment-creation}
 
-Raw data is ingested in `IncrementalIndex.java`, and segments are created in `IndexMerger.java`.
+原始数据在 `IncrementalIndex.java` 中被摄取，段则在 `IndexMerger.java` 中创建。
 
-## Storage engine
+## 存储引擎 {#storage-engine}
 
-Druid segments are memory mapped in `IndexIO.java` to be exposed for querying.
+Druid 段在 `IndexIO.java` 中被内存映射，以便用于查询。
 
-## Query engine
+## 查询引擎 {#query-engine}
 
-Most of the logic related to Druid queries can be found in the Query* classes. Druid leverages query runners to run queries.
-Query runners often embed other query runners and each query runner adds on a layer of logic. A good starting point to trace
-the query logic is to start from `QueryResource.java`.
+与 Druid 查询相关的大部分逻辑都位于 Query* 类中。Druid 利用查询运行器（query runner）来执行查询。查询运行器通常会嵌套其他查询运行器，每个查询运行器都会添加一层逻辑。追踪查询逻辑的一个好的起点是从 `QueryResource.java` 开始。
 
-## Coordination
+## 协调 {#coordination}
 
-Most of the coordination logic for Historical processes is on the Druid Coordinator. The starting point here is `DruidCoordinator.java`.
-Most of the coordination logic for (real-time) ingestion is in the Druid indexing service. The starting point here is `OverlordResource.java`.
+Historical 进程的大部分协调逻辑位于 Druid Coordinator 中，起点是 `DruidCoordinator.java`。（实时）摄取的大部分协调逻辑位于 Druid 索引服务中，起点是 `OverlordResource.java`。
 
-## Real-time Ingestion
+## 实时摄取 {#real-time-ingestion}
 
-Druid streaming tasks are based on the 'seekable stream' classes such as `SeekableStreamSupervisor.java`,
-`SeekableStreamIndexTask.java`, and `SeekableStreamIndexTaskRunner.java`. The data processing happens through
-`StreamAppenderator.java`, and the persist and hand-off logic is in `StreamAppenderatorDriver.java`.
+Druid 流式任务基于“可寻址流（seekable stream）”相关类，例如 `SeekableStreamSupervisor.java`、`SeekableStreamIndexTask.java` 和 `SeekableStreamIndexTaskRunner.java`。数据处理通过 `StreamAppenderator.java` 完成，持久化和交接逻辑位于 `StreamAppenderatorDriver.java` 中。
 
-## Native Batch Ingestion
+## 原生批量摄取 {#native-batch-ingestion}
 
-Druid native batch ingestion main task types are based on `AbstractBatchTask.java` and `AbstractBatchSubtask.java`.
-Parallel processing uses `ParallelIndexSupervisorTask.java`, which spawns subtasks to perform various operations such
-as data analysis and partitioning depending on the task specification. Segment generation happens in
-`SinglePhaseSubTask.java`, `PartialHashSegmentGenerateTask.java`, or `PartialRangeSegmentGenerateTask.java` through
-`BatchAppenderator`, and the persist and hand-off logic is in `BatchAppenderatorDriver.java`.
+Druid 原生批量摄取的主要任务类型基于 `AbstractBatchTask.java` 和 `AbstractBatchSubtask.java`。并行处理使用 `ParallelIndexSupervisorTask.java`，它会根据任务规范派生子任务来执行数据分析、分区等各种操作。段的生成由 `SinglePhaseSubTask.java`、`PartialHashSegmentGenerateTask.java` 或 `PartialRangeSegmentGenerateTask.java` 通过 `BatchAppenderator` 完成，持久化和交接逻辑位于 `BatchAppenderatorDriver.java` 中。
 
-## Internal UIs
+## 内部 UI {#internal-uis}
 
-Druid currently has two internal UIs. One is for the Coordinator and one is for the Overlord.
+Druid 目前有两个内部 UI，一个供 Coordinator 使用，另一个供 Overlord 使用。
 
-At some point in the future, we will likely move the internal UI code out of core Druid.
+将来某个时候，我们可能会把内部 UI 代码从 Druid 核心代码中移出。
 
-## Client libraries
+## 客户端库 {#client-libraries}
 
-We welcome contributions for new client libraries to interact with Druid. See the
-[Community and third-party libraries](https://druid.apache.org/libraries.html) page for links to existing client
-libraries.
+我们欢迎为与 Druid 交互而贡献新的客户端库。请参阅[社区和第三方库](https://druid.apache.org/libraries.html)页面，了解现有客户端库的链接。

@@ -1,6 +1,5 @@
 ---
-title: "Logging"
-untranslated: true
+title: "日志"
 ---
 
 <!--
@@ -22,19 +21,19 @@ untranslated: true
   ~ under the License.
   -->
 
-# Logging
+# 日志
 
-Apache Druid services emit logs that to help you debug. 
-The same services also emit periodic [metrics](../configuration/index.md#metrics-monitors) about their state.
-To disable metric info logs set the following runtime property: `-Ddruid.emitter.logging.logLevel=debug`.
+Apache Druid 服务会输出日志，用于帮助你排查问题。
+这些服务还会定期输出关于其运行状态的[指标](../configuration/index.md#metrics-monitors)。
+如需禁用指标信息日志，请设置以下运行时属性：`-Ddruid.emitter.logging.logLevel=debug`。
 
-Druid uses [log4j2](http://logging.apache.org/log4j/2.x/) for logging.
-The default configuration file log4j2.xml ships with Druid at the following path: `conf/druid/{config}/_common/log4j2.xml`.
+Druid 使用 [log4j2](http://logging.apache.org/log4j/2.x/) 进行日志记录。
+默认的配置文件 log4j2.xml 随 Druid 一同提供，路径为：`conf/druid/{config}/_common/log4j2.xml`。
 
-By default, Druid uses `RollingRandomAccessFile` for rollover daily, and keeps log files up to 7 days. 
-If that's not suitable in your case, modify the `log4j2.xml` accordingly.
+默认情况下，Druid 使用 `RollingRandomAccessFile` 每天滚动日志，并保留最多 7 天的日志文件。
+如果这不适合你的场景，请相应修改 `log4j2.xml`。
 
-The following example log4j2.xml is based upon the micro quickstart:
+以下示例 log4j2.xml 基于 micro quickstart：
 
 ```
 <?xml version="1.0" encoding="UTF-8" ?>
@@ -103,34 +102,29 @@ The following example log4j2.xml is based upon the micro quickstart:
 </Configuration>
 ```
 
-Peons always output logs to standard output. Middle Managers redirect task logs from standard output to
-[long-term storage](index.md#log-long-term-storage).
+Peon 始终将日志输出到标准输出。Middle Manager 会将任务日志从标准输出重定向到[长期存储](index.md#log-long-term-storage)。
 
 :::info
 
- Druid shares the log4j configuration file among all services, including task peon processes.
- However, you must define a console appender in the logger for your peon processes.
- If you don't define a console appender, Druid creates and configures a new console appender
- that retains the log level, such as `info` or `warn`, but does not retain any other appender
- configuration, including non-console ones.
+ Druid 所有服务（包括任务 Peon 进程）共享同一个 log4j 配置文件。
+ 但是，你必须在 Peon 进程的 logger 中定义一个 console appender。
+ 如果没有定义 console appender，Druid 会创建并配置一个新的 console appender，
+ 它会保留 `info` 或 `warn` 等日志级别，但不会保留其他 appender 的配置，包括非 console 类型的 appender。
 :::
 
-## Log directory
-The included log4j2.xml configuration for Druid and ZooKeeper writes logs to the `log` directory at the root of the distribution.
+## 日志目录 {#log-directory}
+随 Druid 和 ZooKeeper 提供的 log4j2.xml 配置会将日志写入发行版根目录下的 `log` 目录。
 
-If you want to change the log directory, set the environment variable `DRUID_LOG_DIR` to the right directory before you start Druid.
+如需更改日志目录，请在启动 Druid 之前将环境变量 `DRUID_LOG_DIR` 设置为目标目录。
 
-## All-in-one start commands
+## 一体化启动命令 {#all-in-one-start-commands}
 
-If you use one of the all-in-one start commands, such as `bin/start-micro-quickstart`, the default configuration for each service has two kinds of log files.
-Log4j2 writes the main log file and rotates it periodically.
-For example, `log/historical.log`.
+如果你使用某个一体化启动命令，例如 `bin/start-micro-quickstart`，则每个服务的默认配置会生成两类日志文件。
+Log4j2 会写入主日志文件，并定期对其进行滚动。
+例如 `log/historical.log`。
 
-The secondary log file contains anything that is written by the component
-directly to standard output or standard error without going through log4j2.
-For example, `log/historical.stdout.log`.
-This consists mainly of messages from the
-Java runtime itself.
-This file is not rotated, but it is generally small due to the low volume of messages.
-If necessary, you can truncate it using the Linux command `truncate --size 0 log/historical.stdout.log`.
-
+次要日志文件包含组件直接写入标准输出或标准错误、未经过 log4j2 的内容。
+例如 `log/historical.stdout.log`。
+该文件主要包含 Java 运行时本身输出的消息。
+此文件不会滚动，但由于消息量很少，通常文件较小。
+如有必要，可以使用 Linux 命令 `truncate --size 0 log/historical.stdout.log` 将其清空。

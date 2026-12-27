@@ -1,7 +1,6 @@
 ---
-title: "Migration guide: Subquery limit"
-sidebar_label: "Subquery limit"
-untranslated: true
+title: "迁移指南：子查询限制"
+sidebar_label: "子查询限制"
 ---
 
 <!--
@@ -23,44 +22,44 @@ untranslated: true
   ~ under the License.
 -->
 
-# Migration guide: Subquery limit
+# 迁移指南：子查询限制
 
-Druid now allows you to set a byte-based limit on subquery size, to prevent brokers from running out of memory when handling large subqueries. 
-Druid uses subqueries as joins as well as in common table expressions, such as WITH.
+Druid 现在允许你设置基于字节的子查询大小限制，以防止 Broker 在处理大型子查询时耗尽内存。
+Druid 会将子查询用于连接，也会用于公用表表达式，例如 WITH。
 
-The byte-based subquery limit overrides Druid's row-based subquery limit.
+基于字节的子查询限制会覆盖 Druid 基于行的子查询限制。
 
 :::info
-We recommend that you move towards using byte-based limits starting in Druid 30.0.
+我们建议从 Druid 30.0 开始使用基于字节的限制。
 :::
 
-For queries that generate a large number of rows (5 million or more), we recommend that you don't use `maxSubqueryBytes` from the outset. 
-You can increase `maxSubqueryRows` and then configure the byte-based limit if you find that Druid needs it to process the query.
+对于会生成大量行（500 万行或更多）的查询，我们建议你一开始不要使用 `maxSubqueryBytes`。
+你可以先增大 `maxSubqueryRows`，如果发现 Druid 处理该查询确实需要，再配置基于字节的限制。
 
-## Row-based subquery limit
+## 基于行的子查询限制 {#row-based-subquery-limit}
 
-Druid uses the `maxSubqueryRows` property to limit the number of rows Druid returns in a subquery. 
-Because this is a row-based limit, it doesn't restrict the overall size of the returned data.
+Druid 使用 `maxSubqueryRows` 属性限制子查询返回的行数。
+由于这是基于行的限制，它并不会限制返回数据的总体大小。
 
-The `maxSubqueryRows` property is set to 100,000 by default.
+`maxSubqueryRows` 属性的默认值为 100,000。
 
-## Enable a byte-based subquery limit
+## 启用基于字节的子查询限制 {#enable-a-byte-based-subquery-limit}
 
-Set the optional property `maxSubqueryBytes` to set a maximum number of returned bytes. 
-This property takes precedence over `maxSubqueryRows`.
+设置可选属性 `maxSubqueryBytes` 可以指定返回字节数的上限。
+该属性的优先级高于 `maxSubqueryRows`。
 
-## Usage considerations
+## 使用注意事项 {#usage-considerations}
 
-You can set both `maxSubqueryRows` and `maxSubqueryBytes` at cluster level and override them in individual queries. 
-See [Overriding default query context values](../en/configuration#overriding-default-query-context-values) for more information.
+你可以在集群级别设置 `maxSubqueryRows` 和 `maxSubqueryBytes`，也可以在单个查询中覆盖它们。
+更多信息请参阅[覆盖默认查询上下文值](../configuration#overriding-default-query-context-values)。
 
-Make sure you enable the Broker monitor `SubqueryCountStatsMonitor` so that Druid emits metrics for subquery statistics.
-To do this, add `org.apache.druid.server.metrics.SubqueryCountStatsMonitor` to the `druid.monitoring.monitors` property in your Broker's `runtime.properties` configuration file.
-See [Metrics monitors](../configuration/index.md#metrics-monitors-for-each-service) for more information.
+请确保启用 Broker 监控器 `SubqueryCountStatsMonitor`，以便 Druid 发送子查询统计指标。
+为此，请将 `org.apache.druid.server.metrics.SubqueryCountStatsMonitor` 添加到 Broker 的 `runtime.properties` 配置文件中的 `druid.monitoring.monitors` 属性里。
+更多信息请参阅[指标监控器](../configuration/index.md#metrics-monitors-for-each-service)。
 
-## Learn more
+## 了解更多 {#learn-more}
 
-See the following topics for more information:
+请参阅以下主题以获取更多信息：
 
-- [Query context reference](../querying/query-context-reference.md) for information on query context parameters.
-- [Broker configuration reference](../en/configuration#guardrails-for-materialization-of-subqueries) for more information on `maxSubqueryRows` and `maxSubqueryBytes`.
+- [查询上下文参考](../querying/query-context-reference.md)，了解查询上下文参数的相关信息。
+- [Broker 配置参考](../configuration#guardrails-for-materialization-of-subqueries)，了解 `maxSubqueryRows` 和 `maxSubqueryBytes` 的更多信息。

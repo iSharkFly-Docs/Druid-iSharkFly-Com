@@ -1,6 +1,5 @@
 ---
 title: "OpenTSDB Emitter"
-untranslated: true
 ---
 
 <!--
@@ -24,34 +23,34 @@ untranslated: true
 
 # OpenTSDB Emitter
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `opentsdb-emitter` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `opentsdb-emitter`。
 
-## Introduction
+## 简介 {#introduction}
 
-This extension emits druid metrics to [OpenTSDB](https://github.com/OpenTSDB/opentsdb) over HTTP (Using `Jersey client`). And this emitter only emits service metric events to OpenTSDB (See [Druid metrics](../../operations/metrics.md) for a list of metrics).
+此扩展通过 HTTP（使用 `Jersey client`）将 Druid 指标发送到 [OpenTSDB](https://github.com/OpenTSDB/opentsdb)。此 emitter 只会将服务指标事件发送到 OpenTSDB（有关指标列表，请参阅 [Druid 指标](../../operations/metrics.md)）。
 
-## Configuration
+## 配置 {#configuration}
 
-All the configuration parameters for the OpenTSDB emitter are under `druid.emitter.opentsdb`.
+OpenTSDB emitter 的所有配置参数都位于 `druid.emitter.opentsdb` 下。
 
-|property|description|required?|default|
+|属性|描述|是否必需|默认值|
 |--------|-----------|---------|-------|
-|`druid.emitter.opentsdb.host`|The host of the OpenTSDB server.|yes|none|
-|`druid.emitter.opentsdb.port`|The port of the OpenTSDB server.|yes|none|
-|`druid.emitter.opentsdb.connectionTimeout`|`Jersey client` connection timeout(in milliseconds).|no|2000|
-|`druid.emitter.opentsdb.readTimeout`|`Jersey client` read timeout(in milliseconds).|no|2000|
-|`druid.emitter.opentsdb.flushThreshold`|Queue flushing threshold.(Events will be sent as one batch)|no|100|
-|`druid.emitter.opentsdb.maxQueueSize`|Maximum size of the queue used to buffer events.|no|1000|
-|`druid.emitter.opentsdb.consumeDelay`|Queue consuming delay(in milliseconds). Actually, we use `ScheduledExecutorService` to schedule consuming events, so this `consumeDelay` means the delay between the termination of one execution and the commencement of the next. If your druid processes produce metric events fast, then you should decrease this `consumeDelay` or increase the `maxQueueSize`.|no|10000|
-|`druid.emitter.opentsdb.metricMapPath`|JSON file defining the desired metrics and dimensions for every Druid metric|no|./src/main/resources/defaultMetrics.json|
-|`druid.emitter.opentsdb.namespacePrefix`|Optional (string) prefix for metric names, for example the default metric name `query.count` with a namespacePrefix set to `druid` would be emitted as `druid.query.count` |no|null|
+|`druid.emitter.opentsdb.host`|OpenTSDB 服务器的主机地址。|是|无|
+|`druid.emitter.opentsdb.port`|OpenTSDB 服务器的端口。|是|无|
+|`druid.emitter.opentsdb.connectionTimeout`|`Jersey client` 连接超时时间（毫秒）。|否|2000|
+|`druid.emitter.opentsdb.readTimeout`|`Jersey client` 读取超时时间（毫秒）。|否|2000|
+|`druid.emitter.opentsdb.flushThreshold`|队列刷新阈值（事件将作为一个批次发送）。|否|100|
+|`druid.emitter.opentsdb.maxQueueSize`|用于缓冲事件的队列的最大大小。|否|1000|
+|`druid.emitter.opentsdb.consumeDelay`|队列消费延迟（毫秒）。实际上，我们使用 `ScheduledExecutorService` 来调度事件消费，因此 `consumeDelay` 表示一次执行结束与下一次执行开始之间的延迟。如果你的 Druid 进程产生指标事件的速度很快，则应减小此 `consumeDelay` 或增大 `maxQueueSize`。|否|10000|
+|`druid.emitter.opentsdb.metricMapPath`|定义每个 Druid 指标所需指标和维度的 JSON 文件。|否|./src/main/resources/defaultMetrics.json|
+|`druid.emitter.opentsdb.namespacePrefix`|指标名称的可选（字符串）前缀，例如，将 namespacePrefix 设置为 `druid` 时，默认指标名称 `query.count` 会以 `druid.query.count` 的形式发送。|否|null|
 
-### Druid to OpenTSDB Event Converter
+### Druid 到 OpenTSDB 的事件转换器 {#druid-to-opentsdb-event-converter}
 
-The OpenTSDB emitter will send only the desired metrics and dimensions which is defined in a JSON file.
-If the user does not specify their own JSON file, a default file is used.  All metrics are expected to be configured in the JSON file. Metrics which are not configured will be logged.
-Desired metrics and dimensions is organized using the following schema:`<druid metric name> : [ <dimension list> ]`<br />
-e.g.
+OpenTSDB emitter 只会发送 JSON 文件中定义的所需指标和维度。
+如果用户没有指定自己的 JSON 文件，则会使用默认文件。所有指标都应在 JSON 文件中配置。未配置的指标将被记录到日志中。
+所需的指标和维度使用以下格式组织：`<druid 指标名称> : [ <维度列表> ]`<br />
+例如：
 
 ```json
 "query/time": [
@@ -60,4 +59,4 @@ e.g.
 ]
 ```
 
-For most use-cases, the default configuration is sufficient.
+对于大多数使用场景，默认配置已经足够。

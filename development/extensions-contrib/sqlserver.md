@@ -1,6 +1,5 @@
 ---
 title: "Microsoft SQLServer"
-untranslated: true
 ---
 
 <!--
@@ -24,30 +23,29 @@ untranslated: true
 
 # Microsoft SQLServer
 
-To use this Apache Druid extension, [include](../../configuration/extensions.md#loading-extensions) `sqlserver-metadata-storage` in the extensions load list.
+要使用此 Apache Druid 扩展，请在扩展加载列表中[包含](../../configuration/extensions.md#loading-extensions) `sqlserver-metadata-storage`。
 
-## Setting up SQLServer
+## 设置 SQLServer {#setting-up-sqlserver}
 
-1. Install Microsoft SQLServer
+1. 安装 Microsoft SQLServer
 
-2. Create a druid database and user
+2. 创建 druid 数据库和用户
 
-  Create the druid user
-  - Microsoft&circledR; SQL Server Management Studio - Security - Logins - New Login...
-  - Create a druid user, enter `diurd` when prompted for the password.
+  创建 druid 用户
+  - 在 Microsoft&circledR; SQL Server Management Studio 中依次选择 Security - Logins - New Login...
+  - 创建 druid 用户，在提示输入密码时输入 `diurd`。
 
-  Create a druid database owned by the user we just created
+  创建由刚才创建的用户拥有的 druid 数据库
   - Databases - New Database
-  - Database Name: druid, Owner: druid
+  - Database Name：druid，Owner：druid
 
-3. Add the Microsoft JDBC library to the Druid classpath
-  - To ensure the com.microsoft.sqlserver.jdbc.SQLServerDriver class is loaded you will have to add the appropriate Microsoft JDBC library (sqljdbc*.jar) to the Druid classpath.
-  - For instance, if all jar files in your "druid/lib" directory are automatically added to your Druid classpath, then manually download the Microsoft JDBC drivers from ( https://www.microsoft.com/en-ca/download/details.aspx?id=11774) and drop it into my druid/lib directory.
+3. 将 Microsoft JDBC 库添加到 Druid 类路径中
+  - 为确保加载 com.microsoft.sqlserver.jdbc.SQLServerDriver 类，你需要将相应的 Microsoft JDBC 库（sqljdbc*.jar）添加到 Druid 类路径中。
+  - 例如，如果 "druid/lib" 目录中的所有 jar 文件都会自动添加到 Druid 类路径中，则请从 ( https://www.microsoft.com/en-ca/download/details.aspx?id=11774) 手动下载 Microsoft JDBC 驱动程序，并将其放入我的 druid/lib 目录中。
 
-4. Configure your Druid metadata storage extension:
+4. 配置你的 Druid 元数据存储扩展：
 
-  Add the following parameters to your Druid configuration, replacing `<host>`
-  with the location (host name and port) of the database.
+  将以下参数添加到 Druid 配置中，并将 `<host>` 替换为数据库的位置（主机名和端口）。
 
   ```properties
   druid.metadata.storage.type=sqlserver

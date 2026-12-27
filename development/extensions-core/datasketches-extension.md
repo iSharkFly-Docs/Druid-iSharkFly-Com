@@ -1,6 +1,5 @@
 ---
-title: "DataSketches extension"
-untranslated: true
+title: "DataSketches 扩展"
 ---
 
 <!--
@@ -22,20 +21,20 @@ untranslated: true
   ~ under the License.
   -->
 
-# DataSketches extension
+# DataSketches 扩展
 
-Apache&circledR; Druid aggregators based on [Apache DataSketches](https://datasketches.apache.org/) library. Sketches are data structures implementing approximate streaming mergeable algorithms. Sketches can be ingested from the outside of Druid or built from raw data at ingestion time. Sketches can be stored in Druid segments as additive metrics.
+Apache&circledR; Druid 的聚合器，基于 [Apache DataSketches](https://datasketches.apache.org/) 库实现。Sketch 是一类实现近似、流式、可合并算法的数据结构。Sketch 可以从 Druid 外部摄取，也可以在摄取时由原始数据构建。Sketch 可以作为可累加的指标存储在 Druid 段中。
 
-To use the datasketches aggregators, make sure you [include](../../configuration/extensions.md#loading-extensions) the extension in your config file:
+要使用 DataSketches 聚合器，请确保在配置文件中[加载](../../configuration/extensions.md#loading-extensions)该扩展：
 
 ```
 druid.extensions.loadList=["druid-datasketches"]
 ```
 
-The following modules are available:
+可用的模块如下：
 
-* [Theta sketch](datasketches-theta.md) - approximate distinct counting with set operations (union, intersection and set difference).
-* [Tuple sketch](datasketches-tuple.md) - extension of Theta sketch to support values associated with distinct keys (arrays of numeric values in this specialized implementation).
-* [Quantiles sketch](datasketches-quantiles.md) - approximate distribution of comparable values to obtain ranks, quantiles and histograms. This is a specialized implementation for numeric values.
-* [KLL Quantiles sketch](datasketches-kll.md) - approximate distribution of comparable values to obtain ranks, quantiles and histograms. This is a specialized implementation for numeric values. This is a more advanced algorithm compared to the classic quantiles above, sketches are more compact for the same accuracy, or more accurate for the same size.
-* [HLL sketch](datasketches-hll.md) - approximate distinct counting using very compact HLL sketch.
+* [Theta sketch](datasketches-theta.md) - 基于近似去重计数，并支持集合运算（并集、交集和差集）。
+* [Tuple sketch](datasketches-tuple.md) - Theta sketch 的扩展，支持与去重键关联的值（在此特定实现中为数值数组）。
+* [Quantiles sketch](datasketches-quantiles.md) - 对可比较值的近似分布，用于获取秩、分位数和直方图。这是针对数值的专用实现。
+* [KLL Quantiles sketch](datasketches-kll.md) - 对可比较值的近似分布，用于获取秩、分位数和直方图。这是针对数值的专用实现。与上面的经典 quantiles 算法相比，这是一种更先进的算法：在相同精度下 sketch 更紧凑，或在相同大小下更精确。
+* [HLL sketch](datasketches-hll.md) - 使用非常紧凑的 HLL sketch 进行近似去重计数。

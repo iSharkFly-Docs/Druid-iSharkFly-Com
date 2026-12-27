@@ -1,7 +1,6 @@
 ---
-title: "SQL-based ingestion API"
-sidebar_label: "SQL-based ingestion"
-untranslated: true
+title: "基于 SQL 的摄取 API"
+sidebar_label: "基于 SQL 的摄取"
 ---
 
 
@@ -25,51 +24,50 @@ untranslated: true
   ~ under the License.
   -->
 
-# SQL-based ingestion API
+# 基于 SQL 的摄取 API
 
 :::info
- This page describes SQL-based batch ingestion using the [multi-stage query (MSQ) task engine](../multi-stage-query/index.md).
- Refer to the [ingestion methods](../ingestion/index.md#batch) table to determine which ingestion method is right for you.
+ 本页介绍使用[多阶段查询（MSQ）任务引擎](../multi-stage-query/index.md)进行的基于 SQL 的批量摄取。
+ 请参阅[摄取方法](../ingestion/index.md#batch)表，以确定哪种摄取方法适合你。
 :::
 
-The **Query** view in the web console provides a friendly experience for the multi-stage query task engine (MSQ task engine) and multi-stage query architecture. We recommend using the web console if you don't need a programmatic interface.
+Web 控制台中的 **Query** 视图为多阶段查询任务引擎（MSQ 任务引擎）和多阶段查询架构提供了友好的使用体验。如果你不需要编程接口，我们建议使用 Web 控制台。
 
-When using the API for the MSQ task engine, the action you want to take determines the endpoint you use:
+在使用 MSQ 任务引擎的 API 时，你要执行的操作决定了所使用的端点：
 
-- `/druid/v2/sql/task`: Submit a query for ingestion.
-- `/druid/indexer/v1/task`: Interact with a query, including getting its status or details, or canceling the query. This page describes a few of the Overlord Task APIs that you can use with the MSQ task engine. For information about Druid APIs, see the [API reference for Druid](../ingestion/tasks.md).
+- `/druid/v2/sql/task`：提交用于摄取的查询。
+- `/druid/indexer/v1/task`：与查询交互，包括获取查询的状态或详细信息，或取消查询。本页介绍可与 MSQ 任务引擎配合使用的若干 Overlord 任务 API。有关 Druid API 的信息，请参阅 [Druid API 参考](../ingestion/tasks.md)。
 
-In this topic, `http://ROUTER_IP:ROUTER_PORT` is a placeholder for your Router service address and port. Replace it with the information for your deployment. For example, use `http://localhost:8888` for quickstart deployments.
+本文中，`http://ROUTER_IP:ROUTER_PORT` 是 Router 服务地址和端口的占位符。请将其替换为你的部署信息。例如，快速入门部署请使用 `http://localhost:8888`。
 
-## Submit a query
+## 提交查询 {#submit-a-query}
 
-Submits queries to the MSQ task engine.
+将查询提交给 MSQ 任务引擎。
 
-The `/druid/v2/sql/task` endpoint accepts the following:
+`/druid/v2/sql/task` 端点接受以下内容：
 
-- [SQL requests in the JSON-over-HTTP form](sql-api.md#request-body) using the
-`query`, `context`, and `parameters` fields. The endpoint ignores the `resultFormat`, `header`, `typesHeader`, and `sqlTypesHeader` fields.
-- [INSERT](../multi-stage-query/reference.md#insert) and [REPLACE](../multi-stage-query/reference.md#replace) statements.
-- SELECT queries as batch tasks. SELECT query results are collected from workers by the controller and written into the [task report](#get-the-report-for-a-query-task) as an array of arrays.
+- 使用 `query`、`context` 和 `parameters` 字段的 [JSON over HTTP 形式的 SQL 请求](sql-api.md#request-body)。该端点会忽略 `resultFormat`、`header`、`typesHeader` 和 `sqlTypesHeader` 字段。
+- [INSERT](../multi-stage-query/reference.md#insert) 和 [REPLACE](../multi-stage-query/reference.md#replace) 语句。
+- 作为批量任务运行的 SELECT 查询。SELECT 查询结果由 controller 从 worker 收集，并以数组的数组形式写入[任务报告](#get-the-report-for-a-query-task)。
 
-### URL
+### URL {#url}
 
 `POST` `/druid/v2/sql/task`
 
-### Responses
+### 响应 {#responses}
 
 <Tabs :tabs='[{"label":"200 SUCCESS","value":"1"},{"label":"400 BAD REQUEST","value":"2"},{"label":"500 INTERNAL SERVER ERROR","value":"3"}]'>
 
 <TabItem value="1">
 
 
-*Successfully submitted query*
+*查询提交成功*
 
 </TabItem>
 <TabItem value="2">
 
 
-*Error thrown due to bad query. Returns a JSON object detailing the error with the following format:*
+*由于查询有误而抛出错误。返回一个 JSON 对象，格式如下，详细描述错误：*
 
 ```json
 {
@@ -83,7 +81,7 @@ The `/druid/v2/sql/task` endpoint accepts the following:
 <TabItem value="3">
 
 
-*Request not sent due to unexpected conditions. Returns a JSON object detailing the error with the following format:*
+*由于意外情况，请求未发送。返回一个 JSON 对象，格式如下，详细描述错误：*
 
 ```json
 {
@@ -99,13 +97,13 @@ The `/druid/v2/sql/task` endpoint accepts the following:
 
 ---
 
-### Sample request
+### 请求示例 {#sample-request}
 
-The following example shows a query that fetches data from an external JSON source and inserts it into a table named `wikipedia`.
-The example specifies two query context parameters:
+以下示例展示了一个从外部 JSON 源获取数据并将其插入名为 `wikipedia` 的表中的查询。
+该示例指定了两个查询上下文参数：
 
-- `maxNumTasks=3`: Limits the maximum number of parallel tasks to 3.
-- `finalizeAggregations=false`: Ensures that Druid saves the aggregation's intermediate type during ingestion. For more information, see [Rollup](../multi-stage-query/concepts.md#rollup).
+- `maxNumTasks=3`：将最大并行任务数限制为 3。
+- `finalizeAggregations=false`：确保 Druid 在摄取期间保存聚合的中间类型。更多信息请参阅 [Rollup](../multi-stage-query/concepts.md#rollup)。
 
 
 <Tabs :tabs='[{"label":"HTTP","value":"4"},{"label":"cURL","value":"5"},{"label":"Python","value":"6"}]'>
@@ -163,10 +161,10 @@ print(response.text)
 
 </Tabs>
 
-### Sample response
+### 响应示例 {#sample-response}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -176,22 +174,22 @@ print(response.text)
 ```
 </details>
 
-**Response fields**
+**响应字段**
 
-| Field | Description |
+| 字段 | 描述 |
 |---|---|
-| `taskId` | Controller task ID. You can use Druid's standard [Tasks API](./tasks-api.md) to interact with this controller task. |
-| `state` | Initial state for the query. |
+| `taskId` | Controller 任务 ID。你可以使用 Druid 标准的[任务 API](./tasks-api.md) 与该 controller 任务交互。 |
+| `state` | 查询的初始状态。 |
 
-## Get the status for a query task
+## 获取查询任务的状态 {#get-the-status-for-a-query-task}
 
-Retrieves the status of a query task. It returns a JSON object with the task's status code, runner status, task type, datasource, and other relevant metadata.
+获取查询任务的状态。返回一个 JSON 对象，包含任务的状态码、运行器状态、任务类型、数据源以及其他相关元数据。
 
-### URL
+### URL {#url-1}
 
 `GET` `/druid/indexer/v1/task/{taskId}/status`
 
-### Responses
+### 响应 {#responses-1}
 
 <Tabs :tabs='[{"label":"200 SUCCESS","value":"7"},{"label":"404 NOT FOUND","value":"8"}]'>
 
@@ -200,7 +198,7 @@ Retrieves the status of a query task. It returns a JSON object with the task's s
 
 <br/>
 
-*Successfully retrieved task status*
+*成功获取任务状态*
 
 </TabItem>
 <TabItem value="8">
@@ -208,16 +206,16 @@ Retrieves the status of a query task. It returns a JSON object with the task's s
 
 <br/>
 
-*Cannot find task with ID*
+*找不到该 ID 对应的任务*
 
 </TabItem>
 </Tabs>
 
 ---
 
-### Sample request
+### 请求示例 {#sample-request-1}
 
-The following example shows how to retrieve the status of a task with the ID `query-3dc0c45d-34d7-4b15-86c9-cdb2d3ebfc4e`.
+以下示例展示如何获取 ID 为 `query-3dc0c45d-34d7-4b15-86c9-cdb2d3ebfc4e` 的任务的状态。
 
 <Tabs :tabs='[{"label":"HTTP","value":"9"},{"label":"cURL","value":"10"},{"label":"Python","value":"11"}]'>
 
@@ -260,10 +258,10 @@ print(response.text)
 
 </Tabs>
 
-### Sample response
+### 响应示例 {#sample-response-1}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 {
@@ -290,28 +288,26 @@ print(response.text)
 ```
 </details>
 
-## Get the report for a query task
+## 获取查询任务的报告 {#get-the-report-for-a-query-task}
 
-Retrieves the task report for a query.
-The report provides detailed information about the query task, including things like the stages, warnings, and errors.
+获取查询的任务报告。
+报告提供有关查询任务的详细信息，包括阶段、警告和错误等内容。
 
-Keep the following in mind when using the task API to view reports:
+使用任务 API 查看报告时，请注意以下事项：
 
-- The task report for an entire job is associated with the `query_controller` task. The `query_worker` tasks don't have their own reports; their information is incorporated into the controller report.
-- The task report API may report `404 Not Found` temporarily while the task is in the process of starting up.
-- The MSQ task engine supports running SELECT queries. SELECT query results are written into
-the `multiStageQuery.payload.results.results` task report key as an array of arrays. The behavior and result format of plain
-SELECT queries (without INSERT or REPLACE) is subject to change.
-- `multiStageQuery.payload.results.resultsTruncated` denotes whether the results of the report have been truncated to prevent the reports from blowing up.
+- 整个作业的任务报告与 `query_controller` 任务相关联。`query_worker` 任务没有自己的报告；它们的信息已合并到 controller 报告中。
+- 任务启动过程中，任务报告 API 可能会暂时返回 `404 Not Found`。
+- MSQ 任务引擎支持运行 SELECT 查询。SELECT 查询结果会以数组的数组形式写入任务报告的 `multiStageQuery.payload.results.results` 键中。普通 SELECT 查询（不含 INSERT 或 REPLACE）的行为和结果格式可能会发生变化。
+- `multiStageQuery.payload.results.resultsTruncated` 表示报告结果是否已被截断，以防止报告体积过大。
 
-For an explanation of the fields in a report, see [Report response fields](#report-response-fields).
+有关报告中各字段的说明，请参阅[报告响应字段](#report-response-fields)。
 
-### URL
+### URL {#url-2}
 
 
 `GET` `/druid/indexer/v1/task/{taskId}/reports`
 
-### Responses
+### 响应 {#responses-2}
 
 <Tabs :tabs='[{"label":"200 SUCCESS","value":"12"}]'>
 
@@ -320,16 +316,16 @@ For an explanation of the fields in a report, see [Report response fields](#repo
 
 <br/>
 
-*Successfully retrieved task report*
+*成功获取任务报告*
 
 </TabItem>
 </Tabs>
 
 ---
 
-### Sample request
+### 请求示例 {#sample-request-2}
 
-The following example shows how to retrieve the report for a query with the task ID `query-3dc0c45d-34d7-4b15-86c9-cdb2d3ebfc4e`.
+以下示例展示如何获取任务 ID 为 `query-3dc0c45d-34d7-4b15-86c9-cdb2d3ebfc4e` 的查询的报告。
 
 <Tabs :tabs='[{"label":"HTTP","value":"13"},{"label":"cURL","value":"14"},{"label":"Python","value":"15"}]'>
 
@@ -371,12 +367,12 @@ print(response.text)
 
 </Tabs>
 
-### Sample response
+### 响应示例 {#sample-response-2}
 
-The response shows an example report for a query.
+以下响应展示了一个查询的报告示例。
 
 <details>
-<summary>View the response</summary>
+<summary>查看响应</summary>
 
 ```json
 {
@@ -706,71 +702,71 @@ The response shows an example report for a query.
 
 </details>
 
-### Report response fields
+### 报告响应字段 {#report-response-fields}
 
-The following table describes the response fields when you retrieve a report for a MSQ task engine using the `/druid/indexer/v1/task/{taskId}/reports` endpoint:
+下表描述了使用 `/druid/indexer/v1/task/{taskId}/reports` 端点获取 MSQ 任务引擎报告时的响应字段：
 
-| Field | Description |
+| 字段 | 描述 |
 |---|---|
-| `multiStageQuery.taskId` | Controller task ID. |
-| `multiStageQuery.payload.status` | Query status container. |
-| `multiStageQuery.payload.status.status` | RUNNING, SUCCESS, or FAILED. |
-| `multiStageQuery.payload.status.startTime` | Start time of the query in ISO format. Only present if the query has started running. |
-| `multiStageQuery.payload.status.durationMs` | Milliseconds elapsed after the query has started running. -1 denotes that the query hasn't started running yet. |
-| `multiStageQuery.payload.status.workers` | Workers for the controller task.|
-| `multiStageQuery.payload.status.workers.<workerNumber>` | Array of worker tasks including retries. |
-| `multiStageQuery.payload.status.workers.<workerNumber>[].workerId` | Id of the worker task.| |
-| `multiStageQuery.payload.status.workers.<workerNumber>[].status` | RUNNING, SUCCESS, or FAILED.|
-| `multiStageQuery.payload.status.workers.<workerNumber>[].durationMs` | Milliseconds elapsed between when the worker task was first requested and when it finished. It is -1 for worker tasks with status RUNNING.|
-| `multiStageQuery.payload.status.workers.<workerNumber>[].pendingMs` | Milliseconds elapsed between when the worker task was first requested and when it fully started RUNNING. Actual work time can be calculated using `actualWorkTimeMS = durationMs - pendingMs`.|
-| `multiStageQuery.payload.status.pendingTasks` | Number of tasks that are not fully started. -1 denotes that the number is currently unknown. |
-| `multiStageQuery.payload.status.runningTasks` | Number of currently running tasks. Should be at least 1 since the controller is included. |
-| `multiStageQuery.payload.status.segmentLoadStatus` | Segment loading container. Only present after the segments have been published. |
-| `multiStageQuery.payload.status.segmentLoadStatus.state` | Either INIT, WAITING, SUCCESS, FAILED or TIMED_OUT. |
-| `multiStageQuery.payload.status.segmentLoadStatus.startTime` | Time since which the controller has been waiting for the segments to finish loading. |
-| `multiStageQuery.payload.status.segmentLoadStatus.duration` | The duration in milliseconds that the controller has been waiting for the segments to load. |
-| `multiStageQuery.payload.status.segmentLoadStatus.totalSegments` | The total number of segments generated by the job. This includes tombstone segments (if any). |
-| `multiStageQuery.payload.status.segmentLoadStatus.usedSegments` | The number of segments which are marked as used based on the load rules. Unused segments can be cleaned up at any time. |
-| `multiStageQuery.payload.status.segmentLoadStatus.precachedSegments` | The number of segments which are marked as precached and served by historicals, as per the load rules. |
-| `multiStageQuery.payload.status.segmentLoadStatus.onDemandSegments` | The number of segments which are not loaded on any historical, as per the load rules. |
-| `multiStageQuery.payload.status.segmentLoadStatus.pendingSegments` | The number of segments remaining to be loaded. |
-| `multiStageQuery.payload.status.segmentLoadStatus.unknownSegments` | The number of segments whose status is unknown. |
-| `multiStageQuery.payload.status.segmentReport` | Segment report. Only present if the query is an ingestion. |
-| `multiStageQuery.payload.status.segmentReport.shardSpec` | Contains the shard spec chosen. |
-| `multiStageQuery.payload.status.segmentReport.details` | Contains further reasoning about the shard spec chosen. |
-| `multiStageQuery.payload.status.errorReport` | Error object. Only present if there was an error. |
-| `multiStageQuery.payload.status.errorReport.taskId` | The task that reported the error, if known. May be a controller task or a worker task. |
-| `multiStageQuery.payload.status.errorReport.host` | The hostname and port of the task that reported the error, if known. |
-| `multiStageQuery.payload.status.errorReport.stageNumber` | The stage number that reported the error, if it happened during execution of a specific stage. |
-| `multiStageQuery.payload.status.errorReport.error` | Error object. Contains `errorCode` at a minimum, and may contain other fields as described in the [error code table](../multi-stage-query/reference.md#error-codes). Always present if there is an error. |
-| `multiStageQuery.payload.status.errorReport.error.errorCode` | One of the error codes from the [error code table](../multi-stage-query/reference.md#error-codes). Always present if there is an error. |
-| `multiStageQuery.payload.status.errorReport.error.errorMessage` | User-friendly error message. Not always present, even if there is an error. |
-| `multiStageQuery.payload.status.errorReport.exceptionStackTrace` | Java stack trace in string form, if the error was due to a server-side exception. |
-| `multiStageQuery.payload.stages` | Array of query stages. |
-| `multiStageQuery.payload.stages[].stageNumber` | Each stage has a number that differentiates it from other stages. |
-| `multiStageQuery.payload.stages[].phase` | Either NEW, READING_INPUT, POST_READING, RESULTS_COMPLETE, or FAILED. Only present if the stage has started. |
-| `multiStageQuery.payload.stages[].workerCount` | Number of parallel tasks that this stage is running on. Only present if the stage has started. |
-| `multiStageQuery.payload.stages[].partitionCount` | Number of output partitions generated by this stage. Only present if the stage has started and has computed its number of output partitions. |
-| `multiStageQuery.payload.stages[].startTime` | Start time of this stage. Only present if the stage has started. |
-| `multiStageQuery.payload.stages[].duration` | The number of milliseconds that the stage has been running. Only present if the stage has started. |
-| `multiStageQuery.payload.stages[].sort` | A boolean that is set to `true` if the stage does a sort as part of its execution. |
-| `multiStageQuery.payload.stages[].definition` | The object defining what the stage does. |
-| `multiStageQuery.payload.stages[].definition.id` | The unique identifier of the stage. |
-| `multiStageQuery.payload.stages[].definition.input` | Array of inputs that the stage has. |
-| `multiStageQuery.payload.stages[].definition.broadcast` | Array of input indexes that get broadcasted. Only present if there are inputs that get broadcasted. |
-| `multiStageQuery.payload.stages[].definition.processor` | An object defining the processor logic. |
-| `multiStageQuery.payload.stages[].definition.signature` | The output signature of the stage. |
+| `multiStageQuery.taskId` | Controller 任务 ID。 |
+| `multiStageQuery.payload.status` | 查询状态容器。 |
+| `multiStageQuery.payload.status.status` | RUNNING、SUCCESS 或 FAILED。 |
+| `multiStageQuery.payload.status.startTime` | 查询的开始时间，ISO 格式。仅在查询已开始运行后存在。 |
+| `multiStageQuery.payload.status.durationMs` | 查询开始运行后经过的毫秒数。-1 表示查询尚未开始运行。 |
+| `multiStageQuery.payload.status.workers` | Controller 任务的 worker。|
+| `multiStageQuery.payload.status.workers.<workerNumber>` | worker 任务数组，包括重试。 |
+| `multiStageQuery.payload.status.workers.<workerNumber>[].workerId` | worker 任务的 ID。| |
+| `multiStageQuery.payload.status.workers.<workerNumber>[].status` | RUNNING、SUCCESS 或 FAILED。|
+| `multiStageQuery.payload.status.workers.<workerNumber>[].durationMs` | 从首次请求 worker 任务到其完成之间经过的毫秒数。对于状态为 RUNNING 的 worker 任务，该值为 -1。|
+| `multiStageQuery.payload.status.workers.<workerNumber>[].pendingMs` | 从首次请求 worker 任务到其完全开始 RUNNING 之间经过的毫秒数。实际工作时间可以通过 `actualWorkTimeMS = durationMs - pendingMs` 计算。|
+| `multiStageQuery.payload.status.pendingTasks` | 尚未完全启动的任务数。-1 表示该数字当前未知。 |
+| `multiStageQuery.payload.status.runningTasks` | 当前正在运行的任务数。由于包含 controller，该值至少为 1。 |
+| `multiStageQuery.payload.status.segmentLoadStatus` | 段加载容器。仅在段发布后存在。 |
+| `multiStageQuery.payload.status.segmentLoadStatus.state` | INIT、WAITING、SUCCESS、FAILED 或 TIMED_OUT 之一。 |
+| `multiStageQuery.payload.status.segmentLoadStatus.startTime` | controller 开始等待段加载完成的时间。 |
+| `multiStageQuery.payload.status.segmentLoadStatus.duration` | controller 等待段加载的时长，单位为毫秒。 |
+| `multiStageQuery.payload.status.segmentLoadStatus.totalSegments` | 作业生成的段总数。包括墓碑段（如有）。 |
+| `multiStageQuery.payload.status.segmentLoadStatus.usedSegments` | 根据加载规则被标记为已使用的段数。未使用的段可以随时被清理。 |
+| `multiStageQuery.payload.status.segmentLoadStatus.precachedSegments` | 根据加载规则被标记为预缓存并由 Historical 提供服务的段数。 |
+| `multiStageQuery.payload.status.segmentLoadStatus.onDemandSegments` | 根据加载规则，未加载到任何 Historical 上的段数。 |
+| `multiStageQuery.payload.status.segmentLoadStatus.pendingSegments` | 仍待加载的段数。 |
+| `multiStageQuery.payload.status.segmentLoadStatus.unknownSegments` | 状态未知的段数。 |
+| `multiStageQuery.payload.status.segmentReport` | 段报告。仅当查询为摄取时存在。 |
+| `multiStageQuery.payload.status.segmentReport.shardSpec` | 包含所选的分片规范。 |
+| `multiStageQuery.payload.status.segmentReport.details` | 包含所选分片规范的进一步说明。 |
+| `multiStageQuery.payload.status.errorReport` | 错误对象。仅在出错时存在。 |
+| `multiStageQuery.payload.status.errorReport.taskId` | 报告错误的任务（如已知）。可能是 controller 任务或 worker 任务。 |
+| `multiStageQuery.payload.status.errorReport.host` | 报告错误的任务的主机名和端口（如已知）。 |
+| `multiStageQuery.payload.status.errorReport.stageNumber` | 如果错误发生在某个特定阶段的执行过程中，则为报告错误的阶段编号。 |
+| `multiStageQuery.payload.status.errorReport.error` | 错误对象。至少包含 `errorCode`，并可能包含[错误码表](../multi-stage-query/reference.md#error-codes)中描述的其他字段。出错时始终存在。 |
+| `multiStageQuery.payload.status.errorReport.error.errorCode` | [错误码表](../multi-stage-query/reference.md#error-codes)中的一个错误码。出错时始终存在。 |
+| `multiStageQuery.payload.status.errorReport.error.errorMessage` | 面向用户的错误消息。即使出错，也不一定存在。 |
+| `multiStageQuery.payload.status.errorReport.exceptionStackTrace` | 如果错误由服务端异常引起，则为字符串形式的 Java 堆栈跟踪。 |
+| `multiStageQuery.payload.stages` | 查询阶段数组。 |
+| `multiStageQuery.payload.stages[].stageNumber` | 每个阶段都有一个编号，用于与其他阶段区分。 |
+| `multiStageQuery.payload.stages[].phase` | NEW、READING_INPUT、POST_READING、RESULTS_COMPLETE 或 FAILED 之一。仅在阶段已开始后存在。 |
+| `multiStageQuery.payload.stages[].workerCount` | 该阶段运行所在的并行任务数。仅在阶段已开始后存在。 |
+| `multiStageQuery.payload.stages[].partitionCount` | 该阶段生成的输出分区数。仅在阶段已开始并已计算其输出分区数后存在。 |
+| `multiStageQuery.payload.stages[].startTime` | 该阶段的开始时间。仅在阶段已开始后存在。 |
+| `multiStageQuery.payload.stages[].duration` | 该阶段已运行的毫秒数。仅在阶段已开始后存在。 |
+| `multiStageQuery.payload.stages[].sort` | 若该阶段在执行中包含排序，则为 `true` 的布尔值。 |
+| `multiStageQuery.payload.stages[].definition` | 定义该阶段执行内容的对象。 |
+| `multiStageQuery.payload.stages[].definition.id` | 该阶段的唯一标识符。 |
+| `multiStageQuery.payload.stages[].definition.input` | 该阶段拥有的输入数组。 |
+| `multiStageQuery.payload.stages[].definition.broadcast` | 被广播的输入索引数组。仅在存在被广播的输入时存在。 |
+| `multiStageQuery.payload.stages[].definition.processor` | 定义处理器逻辑的对象。 |
+| `multiStageQuery.payload.stages[].definition.signature` | 该阶段的输出签名。 |
 
-## Cancel a query task
+## 取消查询任务 {#cancel-a-query-task}
 
-Cancels a query task.
-Returns a JSON object with the ID of the task that was canceled successfully.
+取消查询任务。
+返回一个 JSON 对象，其中包含成功取消的任务 ID。
 
-### URL
+### URL {#url-3}
 
 `POST` `/druid/indexer/v1/task/{taskId}/shutdown`
 
-### Responses
+### 响应 {#responses-3}
 
 <Tabs :tabs='[{"label":"200 SUCCESS","value":"16"},{"label":"404 NOT FOUND","value":"17"}]'>
 
@@ -779,7 +775,7 @@ Returns a JSON object with the ID of the task that was canceled successfully.
 
 <br/>
 
-*Successfully shut down task*
+*成功关闭任务*
 
 </TabItem>
 <TabItem value="17">
@@ -787,16 +783,16 @@ Returns a JSON object with the ID of the task that was canceled successfully.
 
 <br/>
 
-*Cannot find task with ID or task is no longer running*
+*找不到该 ID 对应的任务，或任务已不再运行*
 
 </TabItem>
 </Tabs>
 
 ---
 
-### Sample request
+### 请求示例 {#sample-request-3}
 
-The following example shows how to cancel a query task with the ID `query-655efe33-781a-4c50-ae84-c2911b42d63c`.
+以下示例展示如何取消 ID 为 `query-655efe33-781a-4c50-ae84-c2911b42d63c` 的查询任务。
 
 <Tabs :tabs='[{"label":"HTTP","value":"18"},{"label":"cURL","value":"19"},{"label":"Python","value":"20"}]'>
 
@@ -840,9 +836,9 @@ print(response.text)
 
 </Tabs>
 
-### Sample response
+### 响应示例 {#sample-response-3}
 
-The response shows the ID of the task that was canceled.
+以下响应展示了被取消任务的 ID。
 
 ```json
 {

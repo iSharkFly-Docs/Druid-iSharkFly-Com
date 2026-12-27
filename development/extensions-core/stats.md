@@ -1,6 +1,5 @@
 ---
-title: "Stats aggregator"
-untranslated: true
+title: "统计聚合器"
 ---
 
 <!--
@@ -22,61 +21,56 @@ untranslated: true
   ~ under the License.
   -->
 
-# Stats aggregator
+# 统计聚合器
 
-This Apache&circledR; Druid extension includes stat-related aggregators, including variance and standard deviations, etc. Make sure to [include](../../configuration/extensions.md#loading-extensions) `druid-stats` in the extensions load list.
+这个 Apache&circledR; Druid 扩展包含与统计相关的聚合器，包括方差和标准差等。请确保在扩展加载列表中[加入](../../configuration/extensions.md#loading-extensions) `druid-stats`。
 
-## Variance aggregator
+## 方差聚合器 {#variance-aggregator}
 
-Algorithm of the aggregator is the same with that of apache hive. This is the description in GenericUDAFVariance in hive.
+该聚合器的算法与 Apache Hive 的相同，描述见 Hive 中的 GenericUDAFVariance。
 
-Evaluate the variance using the algorithm described by Chan, Golub, and LeVeque in
+方差使用 Chan、Golub 和 LeVeque 提出的算法计算，出处为
 "Algorithms for computing the sample variance: analysis and recommendations"
 The American Statistician, 37 (1983) pp. 242--247.
 
 variance = variance1 + variance2 + n/(m*(m+n)) * pow(((m/n)*t1 - t2),2)
 
-where: 
- - variance is sum(x-avg^2) (this is actually n times the variance)
-and is updated at every step. 
- - n is the count of elements in chunk1 
- - m is the count of elements in chunk2 
- - t1 is the sum of elements in chunk1
- - t2 is the sum of elements in chunk2
+其中：
+ - variance 为 sum(x-avg^2)（实际上是方差的 n 倍），在每一步都会更新。
+ - n 是 chunk1 中元素的个数
+ - m 是 chunk2 中元素的个数
+ - t1 是 chunk1 中元素的总和
+ - t2 是 chunk2 中元素的总和
 
-This algorithm was proven to be numerically stable by J.L. Barlow in
+J.L. Barlow 已证明该算法在数值上是稳定的，出处为
 "Error analysis of a pairwise summation algorithm to compute sample variance"
 Numer. Math, 58 (1991) pp. 583--590
 
 :::info
- As with all [aggregators](../../querying/sql-aggregations.md), the order of operations across segments is
- non-deterministic. This means that if this aggregator operates with an input type of "float" or "double", the result
- of the aggregation may not be precisely the same across multiple runs of the query.
+ 与所有[聚合器](../../querying/sql-aggregations.md)一样，跨段的运算顺序是不确定的。这意味着，如果该聚合器的输入类型为 "float" 或 "double"，那么多次运行同一查询时，聚合结果可能并不完全相同。
 
- To produce consistent results, round the variance to a fixed number of decimal places so that the results are
- precisely the same across query runs.
+ 为获得一致的结果，请将方差四舍五入到固定的小数位数，以便每次查询运行的结果完全相同。
 :::
 
-### Variance and Standard Deviation SQL Aggregators
+### 方差与标准差 SQL 聚合函数 {#variance-and-standard-deviation-sql-aggregators}
 
-You can use the variance and standard deviation aggregation functions in the SELECT clause of any Druid SQL query.
+你可以在任何 Druid SQL 查询的 SELECT 子句中使用方差和标准差聚合函数。
 
-|Function|Notes|Default|
+|函数|说明|默认值|
 |--------|-----|-------|
-|`VAR_POP(expr)`|Computes variance population of `expr`.|`null`|
-|`VAR_SAMP(expr)`|Computes variance sample of `expr`.|`null`|
-|`VARIANCE(expr)`|Computes variance sample of `expr`.|`null`|
-|`STDDEV_POP(expr)`|Computes standard deviation population of `expr`.|`null`|
-|`STDDEV_SAMP(expr)`|Computes standard deviation sample of `expr`.|`null`|
-|`STDDEV(expr)`|Computes standard deviation sample of `expr`.|`null`|
+|`VAR_POP(expr)`|计算 `expr` 的总体方差。|`null`|
+|`VAR_SAMP(expr)`|计算 `expr` 的样本方差。|`null`|
+|`VARIANCE(expr)`|计算 `expr` 的样本方差。|`null`|
+|`STDDEV_POP(expr)`|计算 `expr` 的总体标准差。|`null`|
+|`STDDEV_SAMP(expr)`|计算 `expr` 的样本标准差。|`null`|
+|`STDDEV(expr)`|计算 `expr` 的样本标准差。|`null`|
 
-### Pre-aggregating variance at ingestion time
+### 摄取时预聚合方差 {#pre-aggregating-variance-at-ingestion-time}
 
-To use this feature, an "variance" aggregator must be included at indexing time.
-The ingestion aggregator can only apply to numeric values. If you use "variance"
-then any input rows missing the value will be considered to have a value of 0.
+要使用此功能，必须在索引时包含 "variance" 聚合器。
+摄取聚合器只能作用于数值。如果使用 "variance"，那么缺少该值的输入行将被视为值为 0。
 
-User can specify expected input type as one of "float", "double", "long", "variance" for ingestion, which is by default "float".
+摄取时，用户可以将期望的输入类型指定为 "float"、"double"、"long" 或 "variance" 之一，默认为 "float"。
 
 ```json
 {
@@ -88,7 +82,7 @@ User can specify expected input type as one of "float", "double", "long", "varia
 }
 ```
 
-To query for results, "variance" aggregator with "variance" input type or simply a "varianceFold" aggregator must be included in the query.
+要查询结果，查询中必须包含输入类型为 "variance" 的 "variance" 聚合器，或者直接包含 "varianceFold" 聚合器。
 
 ```json
 {
@@ -99,14 +93,14 @@ To query for results, "variance" aggregator with "variance" input type or simply
 }
 ```
 
-|Property                 |Description                   |Default                           |
+|属性                 |描述                   |默认值                           |
 |-------------------------|------------------------------|----------------------------------|
-|`estimator`|Set "population" to get variance_pop rather than variance_sample, which is default.|null|
+|`estimator`|设为 "population" 可获得总体方差 variance_pop，而非默认的样本方差 variance_sample。|null|
 
 
-### Standard deviation post-aggregator
+### 标准差后聚合器 {#standard-deviation-post-aggregator}
 
-To acquire standard deviation from variance, user can use "stddev" post aggregator.
+要从方差得到标准差，用户可以使用 "stddev" 后聚合器。
 
 ```json
 {
@@ -117,11 +111,11 @@ To acquire standard deviation from variance, user can use "stddev" post aggregat
 }
 ```
 
-## Query examples:
+## 查询示例 {#query-examples}
 
-### Timeseries query
+### 时间序列查询 {#timeseries-query}
 
-#### Druid SQL
+#### Druid SQL {#druid-sql}
 
 ```SQL
 SELECT 
@@ -132,7 +126,7 @@ WHERE TIME_IN_INTERVAL(__time, '2013-03-01/2016-03-20')
 GROUP BY 1
 ```
 
-#### Native Query
+#### 原生查询 {#native-query}
 ```json
 {
   "queryType": "timeseries",
@@ -151,9 +145,9 @@ GROUP BY 1
 }
 ```
 
-### TopN query
+### TopN 查询 {#topn-query}
 
-#### Druid SQL
+#### Druid SQL {#druid-sql-1}
 
 ```SQL
 SELECT
@@ -166,7 +160,7 @@ ORDER BY 2
 LIMIT 5
 ```
 
-#### Native Query
+#### 原生查询 {#native-query-1}
 
 ```json
 {
@@ -195,9 +189,9 @@ LIMIT 5
 }
 ```
 
-### GroupBy query
+### GroupBy 查询 {#groupby-query}
 
-#### Druid SQL
+#### Druid SQL {#druid-sql-2}
 
 ```SQL
 SELECT
@@ -208,7 +202,7 @@ WHERE TIME_IN_INTERVAL(__time, '2016-03-06/2016-03-07')
 GROUP BY alias
 ```
 
-#### Native Query
+#### 原生查询 {#native-query-2}
 
 ```json
 {

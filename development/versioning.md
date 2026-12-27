@@ -1,6 +1,5 @@
 ---
-title: "Versioning"
-untranslated: true
+title: "版本管理"
 ---
 
 <!--
@@ -22,26 +21,26 @@ untranslated: true
   ~ under the License.
   -->
 
-# Versioning
+# 版本管理
 
-This page discusses how we do versioning and provides information on our stable releases.
+本页介绍我们的版本管理方式，并提供稳定版本的相关信息。
 
-Versioning Strategy
+版本策略
 -------------------
 
-We generally follow [semantic versioning](http://semver.org/). The general idea is
+我们基本遵循[语义化版本](http://semver.org/)。大致含义如下：
 
-* "Major" version (leftmost): backwards incompatible, no guarantees exist about APIs between the versions
-* "Minor" version (middle number): you can move forward from a smaller number to a larger number, but moving backwards *might* be incompatible.
-* "bug-fix" version ("patch" or the rightmost): Interchangeable. The higher the number, the more things are fixed (hopefully), but the programming interfaces are completely compatible and you should be able to just drop in a new jar and have it work.
+* “主”版本（最左边的数字）：向后不兼容，版本之间的 API 不做任何保证。
+* “次”版本（中间的数字）：可以从较小的数字升级到较大的数字，但降级*可能*不兼容。
+* “修订”版本（“补丁”，即最右边的数字）：可以互换。数字越大，修复的问题越多（理想情况下如此），编程接口完全兼容，你应该可以直接替换 jar 包而不会有问题。
 
-Note that this is defined in terms of programming API, **not** in terms of functionality. It is possible that a brand new awesome way of doing something is introduced in a "bug-fix" release version if it doesn’t add to the public API or change it.
+需要注意的是，以上定义针对的是编程 API，**而不是**功能。在“修订”版本中引入一种全新的、很好的实现方式也是可能的，只要它没有增加或改变公共 API。
 
-One exception for right now, while we are still in major version 0, we are considering the APIs to be in beta and are conflating "major" and "minor" so a minor version increase could be backwards incompatible for as long as we are at major version 0. These will be communicated via email on the group.
+目前有一个例外：在主版本号为 0 期间，我们将 API 视为测试版，并且把“主”和“次”版本合并考虑，因此在主版本号为 0 的阶段，次版本号的增加也可能向后不兼容。这些变更会通过邮件组通知。
 
-For external deployments, we recommend running the stable release tag. Releases are considered stable after we have deployed them into our production environment and they have operated bug-free for some time.
+对于外部部署，我们建议运行稳定的发布标签。只有在我们将某个版本部署到生产环境并稳定运行一段时间、没有出现 Bug 之后，该版本才会被视为稳定版。
 
-Tagging strategy
+标签策略
 ----------------
 
-Tags of the codebase are equivalent to release candidates. We tag the code every time we want to take it through our release process, which includes some QA cycles and deployments. So, it is not safe to assume that a tag is a stable release, it is a solidification of the code as it goes through our production QA cycle and deployment. Tags will never change, but we often go through a number of iterations of tags before actually getting a stable release onto production. So, it is recommended that if you are not aware of what is on a tag, to stick to the stable releases listed on the [Release](https://github.com/apache/druid/releases) page.
+代码库的标签相当于发布候选版本。每当我们希望将代码推进到发布流程时，就会打一个标签，该流程包括若干轮 QA 测试和部署。因此，不能想当然地认为某个标签就是稳定版本，它只是代码在经过我们的生产 QA 测试和部署过程中逐步固化的结果。标签一经创建便不会改变，但在真正将稳定版本部署到生产环境之前，我们通常会经历多次标签迭代。因此，如果你不清楚某个标签包含什么内容，建议使用[发布](https://github.com/apache/druid/releases)页面中列出的稳定版本。

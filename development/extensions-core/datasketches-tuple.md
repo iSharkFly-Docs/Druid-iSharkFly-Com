@@ -1,6 +1,5 @@
 ---
-title: "DataSketches Tuple Sketch module"
-untranslated: true
+title: "DataSketches Tuple Sketch 模块"
 ---
 
 <!--
@@ -22,29 +21,29 @@ untranslated: true
   ~ under the License.
   -->
 
-# DataSketches Tuple Sketch module
+# DataSketches Tuple Sketch 模块
 
-This module provides Apache&circledR; Druid aggregators based on Tuple sketch from [Apache DataSketches](https://datasketches.apache.org/) library.
+该模块提供基于 [Apache DataSketches](https://datasketches.apache.org/) 库中 Tuple sketch 的 Apache&circledR; Druid 聚合器。
 
-A Tuple sketch is a [Theta sketch](datasketches-theta.md) plus a vector of numeric values associated with each distinct key. Distinct keys are counted and can be combined with union, intersection, and set difference just like a Theta sketch. Beyond that, you can compute the mean, variance, and estimated sum of the numeric values attached to those keys.
+Tuple sketch 是在 [Theta sketch](datasketches-theta.md) 的基础上，为每个去重键附加一个数值向量。去重键可以像 Theta sketch 一样计数，并进行并集、交集和差集运算。除此之外，你还可以计算与这些键关联的数值的均值、方差以及估计总和。
 
-This is an extension of Theta sketches, not a quantile sketch. Quantile sketches estimate the distribution of a stream of values. A Tuple sketch retains distinct keys and attaches a numeric summary to each key.
+它是 Theta sketch 的扩展，而不是分位数 sketch。分位数 sketch 用于估计数值流的分布；Tuple sketch 则保留去重键，并为每个键附加一个数值摘要。
 
-For example, you can add user IDs as keys and associate each user with a lifetime value (a one-element vector). After restricting the sketch to users that match a set of parameters, you can estimate how many of those users there are and compute their average lifetime value.
+例如，你可以将用户 ID 作为键，并为每个用户关联一个生命周期价值（单元素向量）。将 sketch 限定为符合某组参数的用户后，你可以估算这些用户的数量，并计算他们的平均生命周期价值。
 
-Druid implements this as the DataSketches `ArrayOfDoublesSketch`: each distinct key is associated with an array of double values. See the [Tuple sketch overview](https://datasketches.apache.org/docs/Tuple/TupleOverview.html) in the DataSketches documentation.
+Druid 基于 DataSketches 的 `ArrayOfDoublesSketch` 实现该功能：每个去重键关联一个 double 数组。参见 DataSketches 文档中的 [Tuple sketch 概述](https://datasketches.apache.org/docs/Tuple/TupleOverview.html)。
 
-To use this aggregator, make sure you [include](../../configuration/extensions.md#loading-extensions) the extension in your config file:
+要使用该聚合器，请确保在配置文件中[加载](../../configuration/extensions.md#loading-extensions)该扩展：
 
 ```
 druid.extensions.loadList=["druid-datasketches"]
 ```
 
-For additional sketch types supported in Druid, see [DataSketches extension](datasketches-extension.md).
+有关 Druid 支持的其他 sketch 类型，请参阅 [DataSketches 扩展](datasketches-extension.md)。
 
-You can also build and query Tuple sketches in SQL. See [Tuple sketch aggregation functions](../../querying/sql-aggregations.md#tuple-sketch-functions) and [Tuple sketch scalar functions](../../querying/sql-scalar.md#tuple-sketch-functions).
+你还可以在 SQL 中构建和查询 Tuple sketch。参见 [Tuple sketch 聚合函数](../../querying/sql-aggregations.md#tuple-sketch-functions)和 [Tuple sketch 标量函数](../../querying/sql-scalar.md#tuple-sketch-functions)。
 
-## Aggregator
+## 聚合器 {#aggregator}
 
 ```json
 {
@@ -57,25 +56,25 @@ You can also build and query Tuple sketches in SQL. See [Tuple sketch aggregatio
 }
 ```
 
-|Property|Description|Required?|
+|属性|描述|是否必需？|
 |--------|-----------|---------|
-|`type`|This string should always be "arrayOfDoublesSketch"|yes|
-|`name`|String representing the output column to store sketch values.|yes|
-|`fieldName`|A string for the name of the input field (the key column when building from raw data, or a precomputed `arrayOfDoublesSketch` column when merging sketches).|yes|
-|`nominalEntries`|Parameter that determines the accuracy and size of the sketch. Higher `nominalEntries` means higher accuracy but more space to store sketches. Must be a power of 2. See the [Theta sketch accuracy](https://datasketches.apache.org/docs/Theta/ThetaErrorTable) for details.|no, defaults to 4096|
-|`metricColumns`|When building sketches from raw data, an array of input columns that contain numeric values to associate with each distinct key. If not provided, `fieldName` is assumed to be an `arrayOfDoublesSketch`.|no, if not provided `fieldName` is assumed to be an arrayOfDoublesSketch|
-|`numberOfValues`|Number of values associated with each distinct key. If you also set `metricColumns`, this value must equal the length of `metricColumns`.|no, defaults to the length of `metricColumns` if provided and 1 otherwise|
+|`type`|该字符串应始终为 "arrayOfDoublesSketch"|是|
+|`name`|表示用于存储 sketch 值的输出列的字符串。|是|
+|`fieldName`|输入字段名称的字符串（从原始数据构建时为键列；合并 sketch 时为预先计算的 `arrayOfDoublesSketch` 列）。|是|
+|`nominalEntries`|决定 sketch 精度和大小的参数。`nominalEntries` 越大，精度越高，但存储 sketch 所需的空间也越多。必须为 2 的幂。详见 [Theta sketch 精度](https://datasketches.apache.org/docs/Theta/ThetaErrorTable)。|否，默认为 4096|
+|`metricColumns`|从原始数据构建 sketch 时，与每个去重键关联的数值输入列数组。如果未提供，则假定 `fieldName` 为 `arrayOfDoublesSketch`。|否，如果未提供，则假定 `fieldName` 为 arrayOfDoublesSketch|
+|`numberOfValues`|与每个去重键关联的值的数量。如果同时设置了 `metricColumns`，则该值必须等于 `metricColumns` 的长度。|否，如果提供了 `metricColumns` 则默认为其长度，否则默认为 1|
 
-You can use the `arrayOfDoublesSketch` aggregator to:
+你可以使用 `arrayOfDoublesSketch` 聚合器来：
 
-- Build a sketch from raw data. In this case, set `metricColumns` to the numeric columns to associate with each key in `fieldName`. If any metric column is null in a row, that row is skipped. If the same key is added more than once, the associated double values are summed.
-- Merge or ingest a precomputed `ArrayOfDoubles` sketch. In this case, leave `metricColumns` unset and set `fieldName` to an `ArrayOfDoubles` sketch with `numberOfValues` doubles. When you ingest a precomputed sketch from a text column, encode it as a Base64 string. Druid also accepts a raw byte array or an `ArrayOfDoublesSketch` object.
+- 从原始数据构建 sketch。此时，将 `metricColumns` 设置为与 `fieldName` 中每个键关联的数值列。如果某一行中任一指标列为 null，则跳过该行。如果同一个键被添加了多次，则其关联的 double 值会被累加。
+- 合并或摄取预先计算的 `ArrayOfDoubles` sketch。此时，不设置 `metricColumns`，并将 `fieldName` 设置为包含 `numberOfValues` 个 double 的 `ArrayOfDoubles` sketch。从文本列摄取预先计算的 sketch 时，请将其编码为 Base64 字符串。Druid 也接受原始字节数组或 `ArrayOfDoublesSketch` 对象。
 
-If you query this aggregator as a result column, Druid finalizes the value to a DOUBLE distinct-count estimate (`ArrayOfDoublesSketch.getEstimate()`). This aggregator has no `shouldFinalize` parameter. Use the post-aggregators below to compute means, variances, estimated sums, set operations, and other results from the sketch before it is finalized. In SQL, `DS_TUPLE_DOUBLES` does not read [`sqlFinalizeOuterSketches`](../../querying/sql-query-context.md); as a result column it is also finalized to a distinct-count estimate by default. To return the sketch itself from a native or SQL query, set the query context parameter [`finalize`](../../querying/query-context-reference.md#finalize) to `false`.
+如果将该聚合器作为结果列进行查询，Druid 会将其最终化为 DOUBLE 类型的去重计数估计值（`ArrayOfDoublesSketch.getEstimate()`）。该聚合器没有 `shouldFinalize` 参数。若要在最终化之前从 sketch 计算均值、方差、估计总和、集合运算及其他结果，请使用下面的后聚合器。在 SQL 中，`DS_TUPLE_DOUBLES` 不读取 [`sqlFinalizeOuterSketches`](../../querying/sql-query-context.md)；作为结果列时，默认同样会被最终化为去重计数估计值。若要从原生或 SQL 查询中返回 sketch 本身，请将查询上下文参数 [`finalize`](../../querying/query-context-reference.md#finalize) 设置为 `false`。
 
-### Example on top of raw data
+### 基于原始数据的示例 {#example-on-top-of-raw-data}
 
-Build a Tuple sketch of unique users and associate each user with a lifetime value. The new sketch column is called `users_ltv`. After aggregation, use a post-aggregator such as `arrayOfDoublesSketchToMeans` to compute the average lifetime value of the retained users.
+构建唯一用户的 Tuple sketch，并为每个用户关联一个生命周期价值。新的 sketch 列名为 `users_ltv`。聚合完成后，可以使用 `arrayOfDoublesSketchToMeans` 等后聚合器，计算保留用户的平均生命周期价值。
 
 ```json
 {
@@ -87,11 +86,11 @@ Build a Tuple sketch of unique users and associate each user with a lifetime val
 }
 ```
 
-You can associate more than one metric with each key. For example, `metricColumns` can be `["added", "deleted"]`.
+每个键可以关联多个指标。例如，`metricColumns` 可以是 `["added", "deleted"]`。
 
-### Example ingesting a precomputed sketch column
+### 摄取预先计算的 sketch 列的示例 {#example-ingesting-a-precomputed-sketch-column}
 
-Ingest a sketch column called `user_sketches` that has a Base64-encoded value of two doubles in its array and store it in a column called `users_sketch`.
+摄取名为 `user_sketches` 的 sketch 列，该列的值为 Base64 编码、数组中包含两个 double 的 sketch，并将其存储在名为 `users_sketch` 的列中。
 
 ```json
 {
@@ -103,11 +102,11 @@ Ingest a sketch column called `user_sketches` that has a Base64-encoded value of
 }
 ```
 
-## Post aggregators
+## 后聚合器 {#post-aggregators}
 
-### Estimate of the number of distinct keys
+### 去重键数量的估计值 {#estimate-of-the-number-of-distinct-keys}
 
-Returns a distinct count estimate from a given ArrayOfDoublesSketch.
+从给定的 ArrayOfDoublesSketch 返回去重计数估计值。
 
 ```json
 {
@@ -117,9 +116,9 @@ Returns a distinct count estimate from a given ArrayOfDoublesSketch.
 }
 ```
 
-### Estimate of the number of distinct keys with error bounds
+### 带误差边界的去重键数量估计值 {#estimate-of-the-number-of-distinct-keys-with-error-bounds}
 
-Returns a distinct count estimate and error bounds from a given ArrayOfDoublesSketch. The result will be three double values: estimate of the number of distinct keys, lower bound and upper bound. The bounds are provided at the given number of standard deviations (optional, defaults to 1). This must be an integer value of 1, 2 or 3 corresponding to approximately 68.3%, 95.4% and 99.7% confidence intervals.
+从给定的 ArrayOfDoublesSketch 返回去重计数估计值及误差边界。结果为三个 double 值：去重键数量的估计值、下界和上界。边界以给定的标准差倍数表示（可选，默认为 1）。该值必须为整数 1、2 或 3，分别对应约 68.3%、95.4% 和 99.7% 的置信区间。
 
 ```json
 {
@@ -130,9 +129,9 @@ Returns a distinct count estimate and error bounds from a given ArrayOfDoublesSk
 }
 ```
 
-### Number of retained entries
+### 保留条目数 {#number-of-retained-entries}
 
-Returns the number of retained entries from a given ArrayOfDoublesSketch.
+从给定的 ArrayOfDoublesSketch 返回保留条目的数量。
 
 ```json
 {
@@ -142,9 +141,9 @@ Returns the number of retained entries from a given ArrayOfDoublesSketch.
 }
 ```
 
-### Mean values for each column
+### 每列的均值 {#mean-values-for-each-column}
 
-Returns a list of mean values from a given ArrayOfDoublesSketch, computed from the values on retained keys. The result will be N double values, where N is the number of double values kept in the sketch per key.
+从给定的 ArrayOfDoublesSketch 返回均值列表，均值根据保留键上的值计算得出。结果为 N 个 double 值，其中 N 是 sketch 中每个键保留的 double 值的数量。
 
 ```json
 {
@@ -154,7 +153,7 @@ Returns a list of mean values from a given ArrayOfDoublesSketch, computed from t
 }
 ```
 
-For the lifetime-value example above, this post-aggregator returns a one-element array with the mean lifetime value of the retained users:
+对于上面的生命周期价值示例，该后聚合器会返回一个只有一个元素的数组，其中包含保留用户的平均生命周期价值：
 
 ```json
 {
@@ -167,9 +166,9 @@ For the lifetime-value example above, this post-aggregator returns a one-element
 }
 ```
 
-### Variance values for each column
+### 每列的方差 {#variance-values-for-each-column}
 
-Returns a list of variance values from a given ArrayOfDoublesSketch, computed from the values on retained keys. The result will be N double values, where N is the number of double values kept in the sketch per key.
+从给定的 ArrayOfDoublesSketch 返回方差列表，方差根据保留键上的值计算得出。结果为 N 个 double 值，其中 N 是 sketch 中每个键保留的 double 值的数量。
 
 ```json
 {
@@ -179,13 +178,13 @@ Returns a list of variance values from a given ArrayOfDoublesSketch, computed fr
 }
 ```
 
-### Quantiles sketch from a column
+### 从某一列构建分位数 sketch {#quantiles-sketch-from-a-column}
 
-Returns a quantiles DoublesSketch constructed from a given column of values from a given ArrayOfDoublesSketch using optional parameter k that determines the accuracy and size of the quantiles sketch. See [Quantiles Sketch Module](datasketches-quantiles.md)
+使用可选参数 k（决定分位数 sketch 的精度和大小），从给定 ArrayOfDoublesSketch 的某一列值构建分位数 DoublesSketch。参见 [Quantiles Sketch 模块](datasketches-quantiles.md)。
 
-* The column number is 1-based and is optional (the default is 1).
-* The parameter k is optional (the default is 128).
-* The result is a quantiles sketch.
+* 列编号从 1 开始，为可选项（默认为 1）。
+* 参数 k 为可选项（默认为 128）。
+* 结果为一个分位数 sketch。
 
 ```json
 {
@@ -197,13 +196,13 @@ Returns a quantiles DoublesSketch constructed from a given column of values from
 }
 ```
 
-### Set operations
+### 集合运算 {#set-operations}
 
-Returns a result of a specified set operation on the given array of sketches. Supported operations are: union, intersection and set difference (UNION, INTERSECT, NOT).
+对给定的一组 sketch 执行指定的集合运算，并返回结果。支持的运算包括：并集、交集和差集（UNION、INTERSECT、NOT）。
 
-You must provide at least two `fields`. `nominalEntries` is optional and defaults to 4096; it must be a power of 2. `numberOfValues` is optional and defaults to 1; set it to the number of double values per key in the input sketches.
+必须至少提供两个 `fields`。`nominalEntries` 为可选项，默认为 4096，且必须为 2 的幂。`numberOfValues` 为可选项，默认为 1；请将其设置为输入 sketch 中每个键的 double 值数量。
 
-UNION and INTERSECT sum the associated values when the same key appears in more than one sketch. NOT (A-not-B, applied left to right) keeps the values from the first sketch for the keys that remain.
+当同一个键出现在多个 sketch 中时，UNION 和 INTERSECT 会对关联的值求和。NOT（A-not-B，从左到右依次应用）对于保留下来的键，保留第一个 sketch 中的值。
 
 ```json
 {
@@ -216,9 +215,9 @@ UNION and INTERSECT sum the associated values when the same key appears in more 
 }
 ```
 
-### Student's t-test
+### Student's t 检验 {#student-s-t-test}
 
-Performs Student's t-test and returns a list of p-values given two instances of ArrayOfDoublesSketch. You must provide exactly two sketches, and they must have the same number of double values per key. The result will be N double values, where N is the number of double values kept in the sketch per key. See [t-test documentation](https://commons.apache.org/proper/commons-math/javadocs/api-3.6.1/org/apache/commons/math3/stat/inference/TTest.html).
+对两个 ArrayOfDoublesSketch 实例执行 Student's t 检验，并返回 p 值列表。必须恰好提供两个 sketch，且两者每个键的 double 值数量必须相同。结果为 N 个 double 值，其中 N 是 sketch 中每个键保留的 double 值的数量。参见 [t 检验文档](https://commons.apache.org/proper/commons-math/javadocs/api-3.6.1/org/apache/commons/math3/stat/inference/TTest.html)。
 
 ```json
 {
@@ -228,9 +227,9 @@ Performs Student's t-test and returns a list of p-values given two instances of 
 }
 ```
 
-### Sketch summary
+### Sketch 摘要 {#sketch-summary}
 
-Returns a human-readable summary of a given ArrayOfDoublesSketch. This is a string returned by toString() method of the sketch. This can be useful for debugging.
+返回给定 ArrayOfDoublesSketch 的可读摘要。该结果为 sketch 的 toString() 方法返回的字符串。这对调试很有用。
 
 ```json
 {
@@ -241,9 +240,9 @@ Returns a human-readable summary of a given ArrayOfDoublesSketch. This is a stri
 ```
 
 
-### Constant ArrayOfDoublesSketch
+### 常量 ArrayOfDoublesSketch {#constant-arrayofdoublessketch}
 
-This post aggregator adds a Base64-encoded constant ArrayOfDoublesSketch value that you can use in other post aggregators.
+该后聚合器会添加一个 Base64 编码的常量 ArrayOfDoublesSketch 值，以便在其他后聚合器中使用。
 ```json
 {
   "type": "arrayOfDoublesSketchConstant",
@@ -252,9 +251,9 @@ This post aggregator adds a Base64-encoded constant ArrayOfDoublesSketch value t
 }
 ```
 
-### Base64 output of ArrayOfDoublesSketch
+### ArrayOfDoublesSketch 的 Base64 输出 {#base64-output-of-arrayofdoublessketch}
 
-This post aggregator outputs an ArrayOfDoublesSketch as a Base64-encoded string. You can use that string in other post aggregators, such as `arrayOfDoublesSketchConstant`, or as a precomputed sketch to ingest later.
+该后聚合器将 ArrayOfDoublesSketch 输出为 Base64 编码的字符串。你可以在其他后聚合器（例如 `arrayOfDoublesSketchConstant`）中使用该字符串，也可以将其作为预先计算的 sketch 在之后进行摄取。
 
 ```json
 {
@@ -264,16 +263,16 @@ This post aggregator outputs an ArrayOfDoublesSketch as a Base64-encoded string.
 }
 ```
 
-### Estimated metrics values for each column of ArrayOfDoublesSketch
+### ArrayOfDoublesSketch 每列的估计指标总和 {#estimated-metrics-values-for-each-column-of-arrayofdoublessketch}
 
-For the key-value pairs in the given ArrayOfDoublesSketch, this post aggregator estimates the sum of each metric across the keys. The estimate is the sum of the values on retained keys divided by the sketch's theta. When the sketch is not in estimation mode, theta is 1 and the result equals the exact sum of the retained values. For example, when theta is 1, the post aggregator returns `{3.0, 8.0}` for the following key-value pairs:
+对于给定 ArrayOfDoublesSketch 中的键值对，该后聚合器会估算每个指标在所有键上的总和。估计值为保留键上的值之和除以 sketch 的 theta。当 sketch 未处于估计模式时，theta 为 1，结果等于保留值的精确总和。例如，当 theta 为 1 时，对于以下键值对，该后聚合器返回 `{3.0, 8.0}`：
 
 ```
 Key_1, {1.0, 3.0}
 Key_2, {2.0, 5.0}
 ```
 
-The post aggregator returns _N_ double values, where _N_ is the number of values associated with each key.
+该后聚合器返回 _N_ 个 double 值，其中 _N_ 是每个键关联的值的数量。
 
 ```json
 {

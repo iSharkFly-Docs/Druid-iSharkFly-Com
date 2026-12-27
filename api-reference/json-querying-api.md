@@ -1,7 +1,6 @@
 ---
-title: "JSON querying API"
-sidebar_label: "JSON querying"
-untranslated: true
+title: "JSON 查询 API"
+sidebar_label: "JSON 查询"
 ---
 
 
@@ -27,46 +26,46 @@ untranslated: true
   ~ under the License.
   -->
 
-# JSON querying API
+# JSON 查询 API
 
-This topic describes the API endpoints to submit JSON-based [native queries](../querying/querying.md) to Apache&circledR; Druid.
+本文介绍向 Apache&circledR; Druid 提交基于 JSON 的[原生查询](../querying/querying.md)的 API 端点。
 
-In this topic, `http://SERVICE_IP:SERVICE_PORT` is a placeholder for the server address of deployment and the service port. For example, on the quickstart configuration, replace `http://ROUTER_IP:ROUTER_PORT` with `http://localhost:8888`.
+本文中，`http://SERVICE_IP:SERVICE_PORT` 是部署的服务器地址和服务端口的占位符。例如，在快速入门配置中，请将 `http://ROUTER_IP:ROUTER_PORT` 替换为 `http://localhost:8888`。
 
 
-## Submit a query
+## 提交查询 {#submit-a-query}
 
-Submits a JSON-based native query. The body of the request is the native query itself.
+提交基于 JSON 的原生查询。请求体即为原生查询本身。
 
-Druid supports different types of queries for different use cases. All queries require the following properties:
-* `queryType`: A string representing the type of query. Druid supports the following native query types: `timeseries`, `topN`, `groupBy`, `timeBoundaries`, `segmentMetadata`, `datasourceMetadata`, `scan`, and `search`.
-* `dataSource`: A string or object defining the source of data to query. The most common value is the name of the datasource to query. For more information, see [Datasources](../querying/datasource.md).
+Druid 针对不同的使用场景支持多种类型的查询。所有查询都需要以下属性：
+* `queryType`：表示查询类型的字符串。Druid 支持以下原生查询类型：`timeseries`、`topN`、`groupBy`、`timeBoundaries`、`segmentMetadata`、`datasourceMetadata`、`scan` 和 `search`。
+* `dataSource`：定义查询数据来源的字符串或对象。最常见的值是要查询的数据源名称。更多信息请参阅[数据源](../querying/datasource.md)。
 
-For additional properties based on your query type or use case, see [available native queries](../querying/querying.md#available-queries).
+有关根据查询类型或使用场景所需的其他属性，请参阅[可用的原生查询](../querying/querying.md#available-queries)。
 
-### URL
+### URL {#url}
 
 `POST` `/druid/v2`
 
-### Query parameters
+### 查询参数 {#query-parameters}
 
-* `pretty` (optional)
-  * Druid returns the response in a pretty-printed format using indentation and line breaks.
+* `pretty`（可选）
+  * Druid 以缩进和换行的美化格式返回响应。
 
-### Responses
+### 响应 {#responses}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"1"},{"label":"400 BAD REQUEST","value":"2"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"1"},{"label":"400 错误请求","value":"2"}]'>
 
 <TabItem value="1">
 
 
-*Successfully submitted query*
+*成功提交查询*
 
 </TabItem>
 <TabItem value="2">
 
 
-*Error thrown due to bad query. Returns a JSON object detailing the error with the following format:*
+*因查询有误而抛出的错误。返回一个描述错误的 JSON 对象，格式如下：*
 
 ```json
 {
@@ -76,16 +75,16 @@ For additional properties based on your query type or use case, see [available n
     "host": "The host on which the error occurred."
 }
 ```
-For more information on possible error messages, see [query execution failures](../querying/querying.md#query-execution-failures).
+有关可能的错误信息，请参阅[查询执行失败](../querying/querying.md#query-execution-failures)。
 
 </TabItem>
 </Tabs>
 
 ---
 
-### Example query: `topN`
+### 示例查询：`topN` {#example-query-topn}
 
-The following example shows a `topN` query. The query analyzes the `social_media` datasource to return the top five users from the `username` dimension with the highest number of views from the `views` metric.
+以下示例展示了一个 `topN` 查询。该查询分析 `social_media` 数据源，从 `username` 维度中返回按 `views` 指标计算浏览量最高的前五名用户。
 
 <Tabs :tabs='[{"label":"cURL","value":"3"},{"label":"HTTP","value":"4"}]'>
 
@@ -147,10 +146,10 @@ Content-Length: 336
 </TabItem>
 </Tabs>
 
-#### Example response: `topN`
+#### 示例响应：`topN` {#example-response-topn}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 [
@@ -183,15 +182,15 @@ Content-Length: 336
   ```
 </details>
 
-### Example query: `groupBy`
+### 示例查询：`groupBy` {#example-query-groupby}
 
-The following example submits a JSON query of the `groupBy` type to retrieve the `username` with the highest votes to posts ratio from the `social_media` datasource.
+以下示例提交一个 `groupBy` 类型的 JSON 查询，从 `social_media` 数据源中检索帖子投票比率最高的 `username`。
 
-In this query:
-* The `upvoteSum` aggregation calculates the sum of the `upvotes` for each user.
-* The `postCount` aggregation calculates the sum of posts for each user.
-* The `upvoteToPostRatio` is a post-aggregation of the `upvoteSum` and the `postCount`, divided to calculate the ratio.
-* The result is sorted based on the `upvoteToPostRatio` in descending order.
+在此查询中：
+* `upvoteSum` 聚合器计算每个用户的 `upvotes` 总和。
+* `postCount` 聚合器计算每个用户的帖子总数。
+* `upvoteToPostRatio` 是对 `upvoteSum` 和 `postCount` 进行的后聚合，通过相除计算出比率。
+* 结果按 `upvoteToPostRatio` 降序排序。
 
 <Tabs :tabs='[{"label":"cURL","value":"5"},{"label":"HTTP","value":"6"}]'>
 
@@ -276,10 +275,10 @@ Content-Length: 817
 </TabItem>
 </Tabs>
 
-#### Example response: `groupBy`
+#### 示例响应：`groupBy` {#example-response-groupby}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
 ```json
 [
@@ -297,48 +296,41 @@ Content-Length: 817
 ```
 </details>
 
-## Observe running queries
+## 查看正在运行的查询 {#observe-running-queries}
 
-While a native query is running, you can find it in the list of running queries, `GET /druid/v2/sql/queries`. The list
-is served by the Broker and covers every query that the Broker is executing, including the native queries submitted to
-`/druid/v2`. Native queries submitted to `/druid/v2` have `"engine": "native"` and a `queryId`, but no `sqlQueryId`;
-native queries that execute a SQL statement also carry the `sqlQueryId` of that statement.
+原生查询运行期间，你可以在正在运行的查询列表 `GET /druid/v2/sql/queries` 中找到它。该列表由 Broker 提供，涵盖 Broker 正在执行的所有查询，包括提交到 `/druid/v2` 的原生查询。提交到 `/druid/v2` 的原生查询带有 `"engine": "native"` 和 `queryId`，但没有 `sqlQueryId`；执行 SQL 语句的原生查询还会携带该语句的 `sqlQueryId`。
 
-You can retrieve the text of a running query by its `queryId` from
-`GET /druid/v2/sql/queries/{queryId}/reports?engine=native`. The `engine` parameter is required for native queries,
-because query IDs are not unique across engines. The text is only returned to users that are allowed to see the query:
-users with READ permission on the `STATE` resource see every query, and other users see only their own queries.
+你可以通过 `GET /druid/v2/sql/queries/{queryId}/reports?engine=native` 并使用 `queryId` 获取正在运行的查询文本。由于查询 ID 在不同引擎之间并不唯一，因此原生查询必须提供 `engine` 参数。只有有权查看该查询的用户才能获取其文本：对 `STATE` 资源具有 READ 权限的用户可以查看所有查询，其他用户只能查看自己的查询。
 
-For the full API description, see [List running queries](sql-api.md#list-running-queries) and
-[Get running query details](sql-api.md#get-running-query-details).
+完整的 API 说明，请参阅[列出正在运行的查询](sql-api.md#list-running-queries)和[获取正在运行查询的详细信息](sql-api.md#get-running-query-details)。
 
-## Get segment information for query
+## 获取查询的段信息 {#get-segment-information-for-query}
 
-Retrieves an array that contains objects with segment information, including the server locations associated with the query provided in the request body.
+检索一个数组，其中包含段信息对象，包括与请求体中提供的查询相关联的服务器位置。
 
-### URL
+### URL {#url-1}
 
 `POST` `/druid/v2/candidates`
 
-### Query parameters
+### 查询参数 {#query-parameters-1}
 
-* `pretty` (optional)
-  *  Druid returns the response in a pretty-printed format using indentation and line breaks.
+* `pretty`（可选）
+  *  Druid 以缩进和换行的美化格式返回响应。
 
-### Responses
+### 响应 {#responses-1}
 
-<Tabs :tabs='[{"label":"200 SUCCESS","value":"7"},{"label":"400 BAD REQUEST","value":"8"}]'>
+<Tabs :tabs='[{"label":"200 成功","value":"7"},{"label":"400 错误请求","value":"8"}]'>
 
 <TabItem value="7">
 
 
-*Successfully retrieved segment information*
+*成功检索段信息*
 
 </TabItem>
 <TabItem value="8">
 
 
-*Error thrown due to bad query. Returns a JSON object detailing the error with the following format:*
+*因查询有误而抛出的错误。返回一个描述错误的 JSON 对象，格式如下：*
 
 ```json
 {
@@ -349,14 +341,14 @@ Retrieves an array that contains objects with segment information, including the
 }
 ```
 
-For more information on possible error messages, see [query execution failures](../querying/querying.md#query-execution-failures).
+有关可能的错误信息，请参阅[查询执行失败](../querying/querying.md#query-execution-failures)。
 
 </TabItem>
 </Tabs>
 
 ---
 
-### Sample request
+### 请求示例 {#sample-request}
 
 <Tabs :tabs='[{"label":"cURL","value":"9"},{"label":"HTTP","value":"10"}]'>
 
@@ -420,10 +412,10 @@ Content-Length: 336
 </TabItem>
 </Tabs>
 
-### Sample response
+### 响应示例 {#sample-response}
 
 <details>
-  <summary>View the response</summary>
+  <summary>查看响应</summary>
 
   ```json
 [
